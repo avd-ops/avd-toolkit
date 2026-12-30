@@ -2052,7 +2052,7 @@ function Get-AvdProfileBackupVerdict {
     if ($p.healthStatus -and $p.healthStatus -notin 'Passed') { $problems += "$name health $($p.healthStatus)" }
     if (-not $p.lastBackupTime) { $problems += "$name has no backup yet" }
     else {
-      $age = ($Now - ([datetime]$p.lastBackupTime).ToUniversalTime()).TotalHours
+      $age = ($Now.ToUniversalTime() - ([datetime]$p.lastBackupTime).ToUniversalTime()).TotalHours
       if ($age -gt $MaxAgeHours) { $problems += ('{0} last backup {1:N0} hours ago' -f $name, $age) }
     }
   }
@@ -4143,7 +4143,7 @@ function Get-AvdRunPosition {
   if ($mine.Count) { $runs = $mine }
   $latest = $runs | Sort-Object { [datetime]$_.properties.timestamp } -Descending | Select-Object -First 1
   $core = @('Network', 'Management', 'Storage', 'ControlPlane', 'Hosts' | Where-Object { $RgExists[$_] })
-  $ago = { param($t, $n) $m = [math]::Max(0, [math]::Round(($n - ([datetime]$t).ToUniversalTime()).TotalMinutes)); if ($m -lt 120) { "$m minutes ago" } else { "$([math]::Round($m / 60)) hours ago" } }
+  $ago = { param($t, $n) $m = [math]::Max(0, [math]::Round(($n.ToUniversalTime() - ([datetime]$t).ToUniversalTime()).TotalMinutes)); if ($m -lt 120) { "$m minutes ago" } else { "$([math]::Round($m / 60)) hours ago" } }
 
   if ($latest) {
     $o.DeploymentName = $latest.name

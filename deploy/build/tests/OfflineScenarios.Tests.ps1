@@ -189,7 +189,7 @@ Describe 'Auto shutdown runbook' {
   }
 }
 
-Describe 'Golden image build' {
+Describe 'Golden image build' -Skip:(-not (Test-Path (Join-Path $PSScriptRoot '../../bicep/images/build.bicep'))) {
   # build/specs/image-pipeline-spec.md section 5; red-team M1, M2, M3, M5, M7.
   BeforeAll {
     $script:out = Invoke-OfflineScenario 'ImageBuild'

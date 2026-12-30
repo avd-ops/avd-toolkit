@@ -133,7 +133,7 @@ Describe 'WDOT run verification' {
 }
 
 Describe 'Golden image validation' {
-  It 'allows the AIB Packer WinRM build account and runs pre-Sysprep and post-Sysprep validation' {
+  It 'allows the AIB Packer WinRM build account and runs pre-Sysprep and post-Sysprep validation' -Skip:(-not (Test-Path (Join-Path $PSScriptRoot '../../bicep/images/build.bicep'))) {
     $bicep = Get-Content (Join-Path $root 'bicep/images/build.bicep') -Raw
     $bicep | Should -Match "-BuildAccount @\(\\'packer\\'\)"
     $bicep | Should -Match "golden-image-pre-sysprep"

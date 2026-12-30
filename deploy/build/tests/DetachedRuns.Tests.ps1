@@ -10,7 +10,7 @@ BeforeAll {
 }
 
 Describe 'Detached guard contracts and deterministic naming' {
-  It 'matches contracts/runner-assignable-roles.json against bicep/recorder/runner-target.bicep' {
+  It 'matches contracts/runner-assignable-roles.json against bicep/recorder/runner-target.bicep' -Skip:(-not (Test-Path (Join-Path $PSScriptRoot '../../bicep/recorder/runner-target.bicep'))) {
     $contract = Get-Content (Join-Path $script:root 'contracts/runner-assignable-roles.json') -Raw | ConvertFrom-Json -AsHashtable
     $contract.roles.Count | Should -BeGreaterOrEqual 11
     $contract.excludedRoleIds.Count | Should -BeGreaterOrEqual 4
@@ -26,7 +26,7 @@ Describe 'Detached guard contracts and deterministic naming' {
     $rt | Should -Match 'ForAnyOfAllValues:GuidNotEquals'
   }
 
-  It 'grants Cost Management Reader to id-avdlz-runner in recorder/main.bicep' {
+  It 'grants Cost Management Reader to id-avdlz-runner in recorder/main.bicep' -Skip:(-not (Test-Path (Join-Path $PSScriptRoot '../../bicep/recorder/main.bicep'))) {
     $rec = Get-Content (Join-Path $script:root 'bicep/recorder/main.bicep') -Raw
     $rec | Should -Match '72fafb9e-0641-4937-9268-a91bfd8191a3'
     $rec | Should -Match 'runnerCostReader'

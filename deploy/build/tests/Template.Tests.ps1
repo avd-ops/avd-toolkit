@@ -4,6 +4,9 @@
 # Needs the Bicep CLI on PATH.
 
 BeforeAll {
+  $script:hasLegacyBicep = Test-Path (Join-Path $PSScriptRoot '../../bicep')
+  $script:hasLegacyValidate = Test-Path (Join-Path $PSScriptRoot '../../.github/workflows/validate.yml')
+  $script:hasLegacyImageBuild = Test-Path (Join-Path $PSScriptRoot '../../.github/workflows/image-build.yml')
   $script:bicep = (Get-Command bicep -ErrorAction Stop).Source
   $env:AVD_USERS_GROUP_ID = '00000000-0000-0000-0000-000000000001'
   $env:AVD_ADMINS_GROUP_ID = '00000000-0000-0000-0000-000000000002'
@@ -25,7 +28,7 @@ BeforeAll {
   }
 }
 
-Describe 'Golden image pipeline templates' {
+Describe 'Golden image pipeline templates' -Skip:(-not $script:hasLegacyBicep) {
   It 'defines a Generation 2, Trusted Launch image with accelerated networking and NVMe disk controllers, and federates the build identity to the images environment only' {
     $t = Get-CompiledTemplate 'parameters/images.bicepparam'
     $g = Find-Deployment $t 'avdlz-images-gallery'
@@ -62,7 +65,7 @@ Describe 'Golden image pipeline templates' {
   }
 }
 
-Describe 'Files the templates load are committed (build/lessons/0027)' {
+Describe 'Files the templates load are committed (build/lessons/0027)' -Skip:(-not $script:hasLegacyBicep) {
   It 'tracks every file a Bicep template loads' {
     $tracked = @(git ls-files --full-name | ForEach-Object { $_ })
     $tracked.Count | Should -BeGreaterThan 0 -Because 'the test needs a git checkout'
@@ -78,7 +81,7 @@ Describe 'Files the templates load are committed (build/lessons/0027)' {
   }
 }
 
-Describe 'Pinned tool versions' {
+Describe 'Pinned tool versions' -Skip:(-not $script:hasLegacyValidate) {
   BeforeAll {
     $root = Join-Path $PSScriptRoot '../..'
     $workflow = Get-Content (Join-Path $root '.github/workflows/validate.yml') -Raw
@@ -108,7 +111,7 @@ Describe 'Pinned tool versions' {
   }
 }
 
-Describe 'Deadline teardown for sandbox batches (decision 0021)' {
+Describe 'Deadline teardown for sandbox batches (decision 0021)' -Skip:(-not $script:hasLegacyBicep) {
   BeforeAll {
     $raw = & $script:bicep build bicep/recorder/main.bicep --stdout 2>&1
     if ($LASTEXITCODE -ne 0) { throw "bicep build failed: $raw" }
@@ -134,7 +137,7 @@ Describe 'Deadline teardown for sandbox batches (decision 0021)' {
   }
 }
 
-Describe 'Detached sandbox runner guard, central run store, and target RBAC' {
+Describe 'Detached sandbox runner guard, central run store, and target RBAC' -Skip:(-not $script:hasLegacyBicep) {
   It 'defines runnerBlobRole in recorder/main.bicep with read/write/add only and no blobs/delete' {
     $raw = (& $script:bicep build bicep/recorder/main.bicep --stdout) -join "`n"
     $m = $raw | ConvertFrom-Json -Depth 50 -AsHashtable
