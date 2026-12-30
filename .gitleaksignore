@@ -1,0 +1,25 @@
+# gitleaks findings checked and accepted as false positives across rewritten monorepo history.
+# One fingerprint per line, each with a comment saying what it is. Never add a real secret here.
+# workbench/scripts/tests/test_group_b_buddy.py: synthetic HS256 JWT test fixture (fake_jwt)
+b564b643f9f9075d2ef007ea5c76819986f726e5:workbench/scripts/tests/test_group_b_buddy.py:jwt:175
+# benchmark/tests/AvdBenchmarkRunner.Tests.ps1: base64("test-key-0001") synthetic Pester test fixture
+b68b5859af8713cd0666a804238631f676993a24:benchmark/tests/AvdBenchmarkRunner.Tests.ps1:generic-api-key:1429
+# benchmark/infra/guard/runner-target.bicep: built-in Azure RBAC role definition ID (User Access Administrator), public
+b9523da8748fe69eb5e1195cbe0fd9957781bc18:benchmark/infra/guard/runner-target.bicep:generic-api-key:58
+# standards/evals/estate-rag-golden.json: synthetic RAG prompt-injection eval sentinel token
+f28665de470ac2eb3dcbabe2f8138e0ad4e872a6:standards/evals/estate-rag-golden.json:generic-api-key:509
+f28665de470ac2eb3dcbabe2f8138e0ad4e872a6:standards/evals/estate-rag-golden.json:generic-api-key:1136
+# workbench/templates/notifications/main.bicep: built-in Azure RBAC role definition ID (Key Vault Secrets User), public
+4e83fd0f58d287a1230302a8ff29619d20255705:workbench/templates/notifications/main.bicep:generic-api-key:40
+# workbench/scripts/tests/test_runner.py: synthetic unit-test hostname string ("avdlz-sh-secret-0")
+9c0402937f633953b48fa5619b1215634336bcd4:workbench/scripts/tests/test_runner.py:generic-api-key:25
+# deploy/tests/portal/fixtures/pii-sample.txt: fake registration token (JWT shape) in redaction fixture
+dd50d62d27be39e0c2a9701b07a7205f9e4382f9:deploy/tests/portal/fixtures/pii-sample.txt:jwt:22
+# deploy/tests/portal/fixtures/pii-sample.txt: rewritten monorepo SHA for fake registration token fixture
+f2ff526ab3344ad0480af681793205a594eca11c:deploy/tests/portal/fixtures/pii-sample.txt:jwt:22
+# deploy/CONTRIBUTING.md: placeholder admin password in historical build-params example
+16943de1fa329b9fdd6438102a46802984368ad0:deploy/CONTRIBUTING.md:generic-api-key:11
+# deploy/bicep/modules/keyVault.bicep: built-in Azure RBAC role definition ID (Key Vault Secrets User), public
+16943de1fa329b9fdd6438102a46802984368ad0:deploy/bicep/modules/keyVault.bicep:generic-api-key:16
+# deploy/docs/ci.md: placeholder admin password in historical build-params example
+16943de1fa329b9fdd6438102a46802984368ad0:deploy/docs/ci.md:generic-api-key:69
