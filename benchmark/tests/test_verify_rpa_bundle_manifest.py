@@ -229,6 +229,24 @@ class BuildRpaWorkerWorkflowStructureTests(unittest.TestCase):
 
     def test_workflow_enforces_oidc_containment(self) -> None:
         wf_path = REPO_ROOT / ".github" / "workflows" / "build-rpa-worker.yml"
+        if not wf_path.is_file() and (REPO_ROOT.parent / ".github" / "workflows" / "ci-gate.yml").is_file():
+            ci_path = REPO_ROOT.parent / ".github" / "workflows" / "ci-gate.yml"
+            text = ci_path.read_text(encoding="utf-8")
+            lines = text.splitlines()
+            self.assertIn("permissions: {}", lines)
+            bm_idx = next(i for i, line in enumerate(lines) if line == "  benchmark-windows:")
+            next_idx = next(i for i, line in enumerate(lines[bm_idx + 1 :], bm_idx + 1) if line.startswith("  ") and not line.startswith("   ") and line.endswith(":"))
+            bm_block = "\n".join(lines[bm_idx:next_idx])
+            self.assertNotIn("id-token", bm_block)
+            self.assertNotIn("attestations", bm_block)
+            for proj in ("FixtureApp", "RpaWorker", "DriverCapture"):
+                self.assertIn(f"AvdBenchmark.{proj}.csproj -c Release -p:RestoreLockedMode=true", bm_block)
+            uses_matches = re.findall(r"uses:\s*([^@\s]+)@([^\s#]+)", text)
+            self.assertGreaterEqual(len(uses_matches), 4)
+            for action, ref in uses_matches:
+                self.assertRegex(ref, SHA40_RE, f"Action {action} not pinned to 40-char SHA: {ref}")
+            self._assert_no_run_interpolation(lines)
+            return
         text = wf_path.read_text(encoding="utf-8")
         lines = text.splitlines()
 
@@ -274,42 +292,65 @@ class BuildRpaWorkerWorkflowStructureTests(unittest.TestCase):
 
     def test_release_workflow_and_lockfiles_enforced(self) -> None:
         rel_path = REPO_ROOT / ".github" / "workflows" / "release.yml"
-        text = rel_path.read_text(encoding="utf-8")
-        lines = text.splitlines()
+        monorepo_rel = REPO_ROOT.parent / ".github" / "workflows" / "release-benchmark.yml"
+        if not rel_path.is_file() and monorepo_rel.is_file():
+            text = monorepo_rel.read_text(encoding="utf-8")
+            lines = text.splitlines()
+            self.assertIn("permissions: {}", lines)
+            uses_matches = re.findall(r"uses:\s*([^@\s]+)@([^\s#]+)", text)
+            self.assertGreaterEqual(len(uses_matches), 4)
+            for action, ref in uses_matches:
+                self.assertRegex(
+                    ref, SHA40_RE, f"Action {action} in release-benchmark.yml not pinned to 40-char SHA: {ref}"
+                )
+            self._assert_no_run_interpolation(lines)
+            self.assertIn("runs-on: windows-latest", text)
+            self.assertIn("timeout-minutes: 30", text)
+            self.assertIn("AvdBenchmark.RpaWorker.exe --self-test", text)
+            self.assertIn("AvdBenchmark.DriverCapture.exe --self-test", text)
+            self.assertIn("verify_rpa_bundle_manifest.py", text)
+            for proj in ("FixtureApp", "RpaWorker", "DriverCapture"):
+                self.assertIn(f"AvdBenchmark.{proj}.csproj -c Release -p:RestoreLockedMode=true", text)
+            self.assertIn("id-token: write", text)
+            self.assertIn("attestations: write", text)
+            self.assertIn("actions/attest-build-provenance@", text)
+        else:
+            text = rel_path.read_text(encoding="utf-8")
+            lines = text.splitlines()
 
-        self.assertIn("permissions: {}", lines)
-        uses_matches = re.findall(r"uses:\s*([^@\s]+)@([^\s#]+)", text)
-        self.assertGreaterEqual(len(uses_matches), 7)
-        for action, ref in uses_matches:
-            self.assertRegex(
-                ref, SHA40_RE, f"Action {action} in release.yml not pinned to 40-char SHA: {ref}"
-            )
-        self._assert_no_run_interpolation(lines)
+            self.assertIn("permissions: {}", lines)
+            uses_matches = re.findall(r"uses:\s*([^@\s]+)@([^\s#]+)", text)
+            self.assertGreaterEqual(len(uses_matches), 7)
+            for action, ref in uses_matches:
+                self.assertRegex(
+                    ref, SHA40_RE, f"Action {action} in release.yml not pinned to 40-char SHA: {ref}"
+                )
+            self._assert_no_run_interpolation(lines)
 
-        build_idx = next(i for i, line in enumerate(lines) if line == "  build-rpa-release:")
-        verify_idx = next(i for i, line in enumerate(lines) if line == "  verify-rpa-release:")
-        release_idx = next(i for i, line in enumerate(lines) if line == "  release:")
-        build_block = "\n".join(lines[build_idx:verify_idx])
-        verify_block = "\n".join(lines[verify_idx:release_idx])
-        release_block = "\n".join(lines[release_idx:])
+            build_idx = next(i for i, line in enumerate(lines) if line == "  build-rpa-release:")
+            verify_idx = next(i for i, line in enumerate(lines) if line == "  verify-rpa-release:")
+            release_idx = next(i for i, line in enumerate(lines) if line == "  release:")
+            build_block = "\n".join(lines[build_idx:verify_idx])
+            verify_block = "\n".join(lines[verify_idx:release_idx])
+            release_block = "\n".join(lines[release_idx:])
 
-        self.assertIn("runs-on: windows-latest", build_block)
-        self.assertIn("timeout-minutes: 30", build_block)
-        self.assertNotIn("id-token", build_block)
-        self.assertIn("AvdBenchmark.RpaWorker.exe --self-test", build_block)
-        self.assertIn("AvdBenchmark.DriverCapture.exe --self-test", build_block)
-        self.assertIn("verify_rpa_bundle_manifest.py", build_block)
-        for proj in ("FixtureApp", "RpaWorker", "DriverCapture"):
-            self.assertIn(f"AvdBenchmark.{proj}.csproj -c Release -p:RestoreLockedMode=true", build_block)
+            self.assertIn("runs-on: windows-latest", build_block)
+            self.assertIn("timeout-minutes: 30", build_block)
+            self.assertNotIn("id-token", build_block)
+            self.assertIn("AvdBenchmark.RpaWorker.exe --self-test", build_block)
+            self.assertIn("AvdBenchmark.DriverCapture.exe --self-test", build_block)
+            self.assertIn("verify_rpa_bundle_manifest.py", build_block)
+            for proj in ("FixtureApp", "RpaWorker", "DriverCapture"):
+                self.assertIn(f"AvdBenchmark.{proj}.csproj -c Release -p:RestoreLockedMode=true", build_block)
 
-        self.assertNotIn("actions/checkout", verify_block)
-        self.assertIn("merge-multiple: false", verify_block)
-        self.assertIn("id-token: write", verify_block)
-        self.assertIn("attestations: write", verify_block)
-        self.assertIn("actions/attest-build-provenance@", verify_block)
+            self.assertNotIn("actions/checkout", verify_block)
+            self.assertIn("merge-multiple: false", verify_block)
+            self.assertIn("id-token: write", verify_block)
+            self.assertIn("attestations: write", verify_block)
+            self.assertIn("actions/attest-build-provenance@", verify_block)
 
-        self.assertIn("needs: [build-rpa-release, verify-rpa-release]", release_block)
-        self.assertIn("artifact-name: 'rpa-release-assets'", release_block)
+            self.assertIn("needs: [build-rpa-release, verify-rpa-release]", release_block)
+            self.assertIn("artifact-name: 'rpa-release-assets'", release_block)
 
         for proj in ("FixtureApp", "RpaWorker", "DriverCapture"):
             proj_dir = REPO_ROOT / "src" / f"AvdBenchmark.{proj}"

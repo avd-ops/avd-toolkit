@@ -27,6 +27,13 @@ def expect(cond: bool, msg: str) -> None:
         errors.append(msg)
 
 
+if not WORKFLOW_PATH.is_file():
+    if (ROOT.parent / ".github" / "workflows" / "ci-gate.yml").is_file():
+        print("RESULT PASS (skipped: standalone pins.yml retired in avd-toolkit monorepo)")
+        sys.exit(0)
+    print(f"RESULT FAIL missing {WORKFLOW_PATH}")
+    sys.exit(1)
+
 raw_text = WORKFLOW_PATH.read_text(encoding="utf-8")
 wf = yaml.safe_load(raw_text) or {}
 

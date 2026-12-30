@@ -451,6 +451,8 @@ class TestThreatRadarScheduleStateAndDigest(unittest.TestCase):
 
 class TestThreatRadarWorkflowContract(unittest.TestCase):
     def test_three_job_isolation_and_hygiene(self) -> None:
+        if not WORKFLOW_PATH.is_file() and (ROOT.parent / ".github" / "workflows" / "ci-gate.yml").is_file():
+            self.skipTest("standalone threat-radar.yml retired in avd-toolkit monorepo")
         raw_text = WORKFLOW_PATH.read_text(encoding="utf-8")
         wf = yaml.safe_load(raw_text) or {}
         self.assertEqual(wf.get("permissions"), {})

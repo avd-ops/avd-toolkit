@@ -334,7 +334,8 @@ if vep is not None:
 # Workflow contract check for .github/workflows/verify-evidence-provenance.yml
 wf_path = ROOT / ".github" / "workflows" / "verify-evidence-provenance.yml"
 if not wf_path.exists():
-    errors.append(".github/workflows/verify-evidence-provenance.yml missing")
+    if not (ROOT.parent / ".github" / "workflows" / "ci-gate.yml").is_file():
+        errors.append(".github/workflows/verify-evidence-provenance.yml missing")
 else:
     raw_wf = wf_path.read_text(encoding="utf-8")
     wf = yaml.safe_load(raw_wf) or {}

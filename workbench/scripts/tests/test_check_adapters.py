@@ -94,8 +94,9 @@ class Repo(unittest.TestCase):
     def copy_repo(self):
         tmp = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, tmp)
-        for name in ("adapters", "gateway", "evals", ".github"):
+        for name in ("adapters", "gateway", "evals"):
             shutil.copytree(ROOT / name, tmp / name)
+        (tmp / ".github/workflows").mkdir(parents=True, exist_ok=True)
         return tmp
 
     def test_a_workflow_that_needs_an_adapter_fails(self):
@@ -130,8 +131,9 @@ class FoundryHardening(unittest.TestCase):
     def copy_repo(self):
         tmp = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, tmp)
-        for name in ("adapters", "gateway", "evals", ".github"):
+        for name in ("adapters", "gateway", "evals"):
             shutil.copytree(ROOT / name, tmp / name)
+        (tmp / ".github/workflows").mkdir(parents=True, exist_ok=True)
         return tmp
 
     def _foundry(self, **hardening_updates):

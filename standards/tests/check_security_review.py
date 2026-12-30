@@ -127,7 +127,9 @@ for owner, ev in evidence:
     if ev["kind"] in KIND_PATH and not KIND_PATH[ev["kind"]].search(path):
         err(f"{owner}: {path} is labeled {ev['kind']}, which its path doesn't look like")
     if repo == "avd-assess":
-        if not (ROOT / path).is_file():
+        root_ok = (ROOT / path).is_file()
+        monorepo_ok = path.startswith(".github/") and (ROOT.parent / ".github/workflows/ci-gate.yml").is_file() and (ROOT.parent / path).is_file()
+        if not (root_ok or monorepo_ok):
             err(f"{owner}: {path} is not a file here")
     elif repo not in pins:
         err(f"{owner}: {repo} has no pin")

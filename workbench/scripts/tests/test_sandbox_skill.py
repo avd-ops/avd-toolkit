@@ -38,8 +38,9 @@ class SandboxSkillTests(unittest.TestCase):
 
     def test_security_policy_and_sha_pinned_workflows_exist(self):
         self.assertTrue((ROOT / "SECURITY.md").is_file())
-        self.assertTrue((ROOT / ".github/workflows/secrets.yml").is_file())
-        for wf in list((ROOT / ".github/workflows").glob("*.yml")) + list((ROOT / "templates/workflows").glob("*.yml")):
+        wf_dir = (ROOT / ".github/workflows") if (ROOT / ".github/workflows").is_dir() else (ROOT.parent / ".github/workflows")
+        self.assertTrue((wf_dir / "secrets.yml").is_file() or (wf_dir / "ci-gate.yml").is_file())
+        for wf in list(wf_dir.glob("*.yml")) + list((ROOT / "templates/workflows").glob("*.yml")):
             txt = wf.read_text(encoding="utf-8")
             for m in re.finditer(r"^\s*-?\s*uses:\s*([^\s#]+)", txt, flags=re.MULTILINE):
                 self.assertRegex(m.group(1), r"@[0-9a-f]{40}$", f"{wf.name} has unpinned action: {m.group(1)}")

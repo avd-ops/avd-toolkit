@@ -1409,6 +1409,8 @@ class DockerfileParityWorkflowAndHygieneTests(unittest.TestCase):
             )
 
     def test_alert_job_image_workflow_compliance(self) -> None:
+        if not ALERT_IMAGE_WF_PATH.is_file() and (ROOT.parent / ".github/workflows/ci-gate.yml").is_file():
+            self.skipTest("standalone alert-job-image.yml retired in avd-toolkit monorepo")
         self.assertTrue(ALERT_IMAGE_WF_PATH.is_file(), ".github/workflows/alert-job-image.yml missing")
         wf_text = ALERT_IMAGE_WF_PATH.read_text(encoding="utf-8")
         self.assertEqual(check_workflows.check(str(ALERT_IMAGE_WF_PATH), wf_text, public=True, template=False), [])

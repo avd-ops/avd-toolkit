@@ -437,7 +437,7 @@ areas:
           - {repo: avd-current-state, path: .github/workflows/secrets.yml, kind: ci}
           - {repo: avd-second-brain, path: .github/workflows/secrets.yml, kind: ci}
           - {repo: avd-swarm, path: .github/workflows/secrets.yml, kind: ci}
-          - {repo: avd-assess, path: .github/workflows/secrets.yml, kind: ci}
+          - {repo: avd-assess, path: .github/workflows/ci-gate.yml, kind: ci}
           - {repo: avd-ops, path: .github/workflows/secrets.yml, kind: ci}
       - id: lz-actions-pinned
         repo: avd-landing-zone
@@ -454,8 +454,8 @@ areas:
           - {repo: avd-second-brain, path: sbom.spdx.json, kind: code}
           - {repo: avd-swarm, path: .github/dependabot.yml, kind: code}
           - {repo: avd-swarm, path: sbom.spdx.json, kind: code}
-          - {repo: avd-assess, path: .github/workflows/check.yml, kind: ci}
-          - {repo: avd-assess, path: .github/workflows/evidence-intake.yml, kind: ci}
+          - {repo: avd-assess, path: .github/workflows/ci-gate.yml, kind: ci}
+          - {repo: avd-assess, path: .github/workflows/release-standards.yml, kind: ci}
           - {repo: avd-assess, path: .github/dependabot.yml, kind: code}
           - {repo: avd-assess, path: sbom.spdx.json, kind: code}
           - {repo: avd-ops, path: .github/workflows/kb-feedback.yml, kind: ci}
@@ -466,7 +466,7 @@ areas:
         says: Every source the method reads is pinned to a commit or a Learn page's git_commit_id, and the family's shared contracts are byte-identical copies whose hashes each consumer's tests check.
         standing: guarded
         evidence:
-          - {repo: avd-assess, path: .github/workflows/pins.yml, kind: ci}
+          - {repo: avd-assess, path: .github/workflows/ci-gate.yml, kind: ci}
           - {repo: avd-assess, path: scripts/check_pins.py, kind: code}
           - {repo: avd-assess, path: contracts/README.md#how-other-repos-use-these-files, kind: doc}
           - {repo: avd-current-state, path: tests/Facts.Tests.ps1#L203, kind: test}
