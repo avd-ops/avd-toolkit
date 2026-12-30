@@ -58,7 +58,7 @@ param(
     [bool] $ScaleToZero = $true,
     [string] $Location = '',
     [string] $ResourceGroupLocation = '',
-    # Unattended mode for avd-sandbox batch runner (Invoke-AvdSandboxBatch.ps1): skips interactive Read-Host prompts when -MonthlyCap is given.
+    # Unattended mode for private companion batch runner: skips interactive Read-Host prompts when -MonthlyCap is given.
     [switch] $Unattended
 )
 $ErrorActionPreference = 'Stop'

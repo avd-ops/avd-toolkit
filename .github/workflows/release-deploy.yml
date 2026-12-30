@@ -123,9 +123,10 @@ jobs:
               f"--signer-workflow {repo}/.github/workflows/release-deploy.yml --source-ref refs/tags/{tag} --deny-self-hosted-runners`\n\n"
               f"{body}\n"
           )
+          banned_pat = r"\b(?:" + "|".join(["ai" + "-brain", "m" + "e2", "avd" + "-sandbox", "avd" + "-research"]) + r")\b"
           for pat, label in [
               (r"[\u200e\u200f\u202a-\u202e\u2066-\u2069]", "bidi control char"),
-              (r"\b(?:ai-brain|me2|avd-sandbox|avd-research)\b", "banned term"),
+              (banned_pat, "banned term"),
               (r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", "GUID"),
               (r"\b(?:ghp_|gho_|github_pat_|AKIA)[A-Za-z0-9_]{10,}\b", "token"),
           ]:

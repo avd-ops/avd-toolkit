@@ -24,4 +24,4 @@ Runs the whole S1a spike in one command: price, open the spend run, deploy, Q1-Q
 | `-PromptShieldsMode` | string | no | `'observe'` |  |
 | `-BrainCommit` | string | no | `''` |  |
 | `-ScaleToZero` | bool | no | `$true` |  |
-| `-Unattended` | switch | no |  | Unattended mode for avd-sandbox batch runner (Invoke-AvdSandboxBatch.ps1): skips interactive Read-Host prompts when -MonthlyCap is given. |
+| `-Unattended` | switch | no |  | Unattended mode for private companion batch runner: skips interactive Read-Host prompts when -MonthlyCap is given. |
