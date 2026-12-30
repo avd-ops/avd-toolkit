@@ -5,8 +5,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const root = new URL('../../../', import.meta.url).pathname;
+const root = fileURLToPath(new URL('../../../', import.meta.url));
 const SKIP = new Set(['.git', 'node_modules', 'fixtures']);
 const TEXT = /\.(md|js|mjs|html|ps1|psm1|psd1|sh|bicep|bicepparam|ya?ml|json)$/;
 // British spellings seen in this repository, and their common relatives.

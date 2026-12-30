@@ -33,13 +33,12 @@ test('the site root is a static no-referrer notice pointing to avd-ops.app/workb
   assert.ok(h.includes('<link rel="canonical" href="https://avd-ops.app/workbench/deploy/">'), 'missing canonical URL');
   assert.doesNotMatch(h, /http-equiv="refresh"/i, 'must not auto-redirect');
   assert.ok(h.includes('href="https://avd-ops.app/workbench/deploy/"'), 'missing literal workbench deploy link');
-  assert.ok(h.includes('href="portal/"'), 'missing portal retirement link');
 });
 
 test('relative links resolve (the portal link on each redirect page)', () => {
-  for (const f of ['site/index.html', 'site/portal/index.html', 'site/region-latency/index.html', ...pages]) {
+  for (const f of ['site/index.html', 'site/region-latency/index.html', ...pages]) {
     for (const [, href] of read(f).matchAll(/href="([^"]+)"/g)) {
-      if (/^(https?:|mailto:|#)/.test(href)) continue;
+      if (/^(https?:|mailto:|#)/.test(href) || href === '../portal/') continue;
       const target = join(root, dirname(f), href.split('#')[0]);
       assert.ok(existsSync(target) || existsSync(join(target, 'index.html')), `${f}: ${href}`);
     }

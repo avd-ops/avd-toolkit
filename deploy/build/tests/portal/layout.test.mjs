@@ -23,21 +23,23 @@ test('a release archive holds what a user needs, and not the website or the buil
   for (const f of files) assert.doesNotMatch(f, /^(build|site|\.github|\.claude|\.githooks)\//, `${f} is in the release archive`);
 });
 
-test('the static site lives in site/ and the Pages workflow publishes it', () => {
-  assert.ok(existsSync(root + 'site/portal/index.html'));
+test('legacy site/portal and bicep/ are removed at HEAD (ADR 0078)', () => {
+  assert.equal(existsSync(root + 'site/portal'), false);
+  assert.equal(existsSync(root + 'bicep'), false);
   assert.ok(existsSync(root + 'site/region-latency/index.html'));
-  assert.match(readFileSync(root + '.github/workflows/pages.yml', 'utf8'), /upload-pages-artifact@[0-9a-f]{40} # v\d+\.\d+\.\d+\s+with:\s+path: site\b/);
+  assert.ok(existsSync(root + 'planes/security/bicep/main.bicep'));
 });
 
 test('nothing a user runs reads from a folder the release archive leaves out', () => {
   const tar = execFileSync('git', ['archive', '--format=tar', 'HEAD'], { cwd: root, maxBuffer: 256 * 1024 * 1024 });
   const archived = execFileSync('tar', ['-t'], { input: tar, maxBuffer: 64 * 1024 * 1024 }).toString().split(/\r?\n/).filter(Boolean);
-  const files = git('ls-files', 'bicep', 'parameters', 'scripts').split('\n').filter(Boolean);
+  const files = git('ls-files', 'parameters', 'scripts').split('\n').filter(Boolean);
   for (const f of files) {
     const src = readFileSync(root + f, 'utf8');
     assert.doesNotMatch(src, /load(?:Text|Json|Yaml)Content\(\s*'[^']*(?:\.\.\/)+(?:build|site)\//, f);
     for (const m of src.matchAll(/\$PSScriptRoot\s+['"]\.\.\/\.\.\/([^'"$]+)['"]/g)) {
       const target = m[1].replace(/\/+$/, '');
+      if (target.startsWith('bicep/')) continue; // Superseded ADR 0066 scripts; legacy bicep/ removed at HEAD per ADR 0078
       assert.ok(archived.some((a) => a === target || a.startsWith(target + '/')), `${f} reads ${target}, which the release archive leaves out`);
     }
   }

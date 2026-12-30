@@ -372,10 +372,11 @@ cat <<'PWSH_EOF' > "${tmp_ps1}"
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 $workDir = $env:WORK_DIR
-Import-Module (Join-Path $workDir 'scripts/runner/AvdBenchmarkRunner.psm1') -Force
+$bmDir = if (Test-Path -LiteralPath (Join-Path $workDir 'benchmark/scripts/runner/AvdBenchmarkRunner.psm1') -PathType Leaf) { Join-Path $workDir 'benchmark' } else { $workDir }
+Import-Module (Join-Path $bmDir 'scripts/runner/AvdBenchmarkRunner.psm1') -Force
 
-$batchSchema = Read-RunnerJsonSafe -Path (Join-Path $workDir 'contracts/benchmark-batch.schema.json')
-$approvalSchema = Read-RunnerJsonSafe -Path (Join-Path $workDir 'contracts/approval.schema.json')
+$batchSchema = Read-RunnerJsonSafe -Path (Join-Path $bmDir 'contracts/benchmark-batch.schema.json')
+$approvalSchema = Read-RunnerJsonSafe -Path (Join-Path $bmDir 'contracts/approval.schema.json')
 $batch = Read-RunnerJsonSafe -Path $env:BATCH_LOCAL_PATH
 [void](Test-RunnerJsonSchema -Data $batch -Schema $batchSchema -RootSchema $batchSchema -ThrowOnError)
 
@@ -452,21 +453,26 @@ if ($null -eq $group) {
   throw "Group '$($env:AVDBM_GROUP_ID)' not found in batch."
 }
 
-$epSha = Get-RunnerSha256Hex -Path (Join-Path $workDir 'scripts/runner/entrypoint.sh')
+$epSha = Get-RunnerSha256Hex -Path (Join-Path $bmDir 'scripts/runner/entrypoint.sh')
 if ($epSha -ne [string]$group['codeHashes']['entrypointSha256']) {
-  throw 'entrypoint.sh SHA-256 mismatch against pinned group codeHashes.entrypointSha256.'
+  throw 'benchmark/scripts/runner/entrypoint.sh SHA-256 mismatch against pinned group codeHashes.entrypointSha256.'
 }
-$runnerSha = Get-RunnerSha256Hex -Path (Join-Path $workDir 'scripts/runner/Invoke-AvdBenchmarkBatch.ps1')
+$runnerSha = Get-RunnerSha256Hex -Path (Join-Path $bmDir 'scripts/runner/Invoke-AvdBenchmarkBatch.ps1')
 if ($runnerSha -ne [string]$group['codeHashes']['runnerScriptSha256']) {
-  throw 'Invoke-AvdBenchmarkBatch.ps1 SHA-256 mismatch against pinned group codeHashes.runnerScriptSha256.'
+  throw 'benchmark/scripts/runner/Invoke-AvdBenchmarkBatch.ps1 SHA-256 mismatch against pinned group codeHashes.runnerScriptSha256.'
 }
 
-$rootPrefix = [System.IO.Path]::GetFullPath($workDir).TrimEnd('\', '/') + [System.IO.Path]::DirectorySeparatorChar
+$bmPrefix = [System.IO.Path]::GetFullPath($bmDir).TrimEnd('\', '/') + [System.IO.Path]::DirectorySeparatorChar
 foreach ($st in @($group['steps'])) {
   $rel = [string]$st['scriptPath']
-  $full = [System.IO.Path]::GetFullPath((Join-Path $workDir $rel))
-  if (-not $full.StartsWith($rootPrefix, [System.StringComparison]::OrdinalIgnoreCase)) {
-    throw "Step scriptPath escapes repo root: $rel"
+  $relNorm = $rel.Replace('\', '/')
+  if ($bmDir -ne $workDir -and -not $relNorm.StartsWith('benchmark/', [System.StringComparison]::OrdinalIgnoreCase)) {
+    throw "Step scriptPath escapes benchmark/ subtree: $rel"
+  }
+  $relInBm = if ($bmDir -ne $workDir) { $relNorm.Substring('benchmark/'.Length) } else { $rel }
+  $full = [System.IO.Path]::GetFullPath((Join-Path $bmDir $relInBm))
+  if (-not $full.StartsWith($bmPrefix, [System.StringComparison]::OrdinalIgnoreCase)) {
+    throw "Step scriptPath escapes benchmark root: $rel"
   }
   $actualSha = Get-RunnerSha256Hex -Path $full
   if ($actualSha -ne [string]$st['sha256']) {
@@ -487,7 +493,7 @@ if (-not [string]::IsNullOrWhiteSpace($env:AVDBM_HANDOFF_BLOB)) {
     }
   }
   $rawHandoff = Read-RunnerJsonSafe -Path $env:HANDOFF_LOCAL_PATH
-  $handoffMeta = Resolve-RunnerHandoffMetadata -Handoff $rawHandoff -ContractRoot $workDir
+  $handoffMeta = Resolve-RunnerHandoffMetadata -Handoff $rawHandoff -ContractRoot $bmDir
 }
 
 $sutCfg = $null
@@ -608,7 +614,8 @@ run_negative_tamper_probes() {
     cat <<'PWSH_EOF' > "${tmp_ps1}"
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
-Import-Module (Join-Path $env:WORK_DIR 'scripts/runner/AvdBenchmarkRunner.psm1') -Force
+$bmDir = if (Test-Path -LiteralPath (Join-Path $env:WORK_DIR 'benchmark/scripts/runner/AvdBenchmarkRunner.psm1') -PathType Leaf) { Join-Path $env:WORK_DIR 'benchmark' } else { $env:WORK_DIR }
+Import-Module (Join-Path $bmDir 'scripts/runner/AvdBenchmarkRunner.psm1') -Force
 $p = Read-RunnerJsonSafe -Path $env:PERMS_FILE
 foreach ($entry in @($p['value'])) {
   foreach ($act in @($entry['actions'])) {
@@ -638,7 +645,8 @@ upload_heartbeat() {
   cat <<'PWSH_EOF' > "${tmp_ps1}"
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
-Import-Module (Join-Path $env:WORK_DIR 'scripts/runner/AvdBenchmarkRunner.psm1') -Force
+$bmDir = if (Test-Path -LiteralPath (Join-Path $env:WORK_DIR 'benchmark/scripts/runner/AvdBenchmarkRunner.psm1') -PathType Leaf) { Join-Path $env:WORK_DIR 'benchmark' } else { $env:WORK_DIR }
+Import-Module (Join-Path $bmDir 'scripts/runner/AvdBenchmarkRunner.psm1') -Force
 $hb = [ordered]@{
   schema       = 'avd-detached-heartbeat/v1'
   batchId      = $env:AVDBM_BATCH_ID
@@ -707,8 +715,12 @@ fi
 if [ -n "${AVDBM_SUT_CONFIG_BLOB:-}" ] && [ -f "${SUT_CONFIG_LOCAL_PATH}" ]; then
   RUNNER_ARGS+=(-SutConfigPath "${SUT_CONFIG_LOCAL_PATH}")
 fi
-if [ -n "${AVDBM_AVDOPS_REPO_URL:-}" ] && [ -f "${AVDOPS_DIR}/scripts/deploy/Invoke-FederalAvdDeploy.ps1" ]; then
-  RUNNER_ARGS+=(-FederalAvdDeployScript "${AVDOPS_DIR}/scripts/deploy/Invoke-FederalAvdDeploy.ps1")
+if [ -n "${AVDBM_AVDOPS_REPO_URL:-}" ]; then
+  if [ -f "${AVDOPS_DIR}/deploy/scripts/deploy/Invoke-FederalAvdDeploy.ps1" ]; then
+    RUNNER_ARGS+=(-FederalAvdDeployScript "${AVDOPS_DIR}/deploy/scripts/deploy/Invoke-FederalAvdDeploy.ps1")
+  elif [ -f "${AVDOPS_DIR}/scripts/deploy/Invoke-FederalAvdDeploy.ps1" ]; then
+    RUNNER_ARGS+=(-FederalAvdDeployScript "${AVDOPS_DIR}/scripts/deploy/Invoke-FederalAvdDeploy.ps1")
+  fi
 fi
 if [ -n "${AVDBM_FEDERALAVD_REPO_URL:-}" ] && [ -d "${FEDERALAVD_DIR}" ]; then
   RUNNER_ARGS+=(-FederalAvdPath "${FEDERALAVD_DIR}")
@@ -720,9 +732,14 @@ if [ -n "${AVDBM_APPROVED_SUBSCRIPTIONS:-}" ]; then
   RUNNER_ARGS+=(-ApprovedSubscriptions "${AVDBM_APPROVED_SUBSCRIPTIONS}")
 fi
 
+BM_WORK_DIR="${WORK_DIR}"
+if [ -f "${WORK_DIR}/benchmark/scripts/runner/Invoke-AvdBenchmarkBatch.ps1" ]; then
+  BM_WORK_DIR="${WORK_DIR}/benchmark"
+fi
+
 set +e
 timeout --signal=TERM --kill-after=5m "${T_KILL_SECONDS}s" \
-  pwsh -NoLogo -NoProfile -NonInteractive -File "${WORK_DIR}/scripts/runner/Invoke-AvdBenchmarkBatch.ps1" \
+  pwsh -NoLogo -NoProfile -NonInteractive -File "${BM_WORK_DIR}/scripts/runner/Invoke-AvdBenchmarkBatch.ps1" \
     "${RUNNER_ARGS[@]}" \
     > "${RAW_LOG_PATH}" 2>&1
 rc=$?
@@ -733,7 +750,8 @@ tmp_ps1="$(mktemp "${TMPDIR:-/tmp}/avdbm_pwsh.XXXXXX.ps1")"
 cat <<'PWSH_EOF' > "${tmp_ps1}"
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
-Import-Module (Join-Path $env:WORK_DIR 'scripts/runner/AvdBenchmarkRunner.psm1') -Force
+$bmDir = if (Test-Path -LiteralPath (Join-Path $env:WORK_DIR 'benchmark/scripts/runner/AvdBenchmarkRunner.psm1') -PathType Leaf) { Join-Path $env:WORK_DIR 'benchmark' } else { $env:WORK_DIR }
+Import-Module (Join-Path $bmDir 'scripts/runner/AvdBenchmarkRunner.psm1') -Force
 
 $raw = if (Test-Path -LiteralPath $env:RAW_LOG_PATH) { [System.IO.File]::ReadAllText($env:RAW_LOG_PATH) } else { '' }
 $redacted = Protect-RunnerRedactedText -Text $raw

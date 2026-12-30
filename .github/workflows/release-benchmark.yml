@@ -1,0 +1,180 @@
+name: Release Benchmark (V2)
+
+on:
+  push:
+    tags:
+      - 'benchmark/v*'
+
+permissions: {}
+
+concurrency:
+  group: release-benchmark-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Build net48 RPA bundle, SBOM, attest & publish benchmark
+    runs-on: windows-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Verify strict 3-part SemVer tag on main
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^benchmark/v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || {
+            echo "::error::$TAG must match benchmark/vMAJOR.MINOR.PATCH"
+            exit 1
+          }
+          git fetch --no-tags origin main
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || {
+            echo "::error::$TAG ($GITHUB_SHA) is not an ancestor of origin/main"
+            exit 1
+          }
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '8.0.x'
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+
+      - name: Build net48 RPA projects and run self-tests (--no-cache)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          dotnet build benchmark/src/AvdBenchmark.FixtureApp/AvdBenchmark.FixtureApp.csproj -c Release -p:RestoreLockedMode=true -o out-benchmark/rpa-bundle
+          dotnet build benchmark/src/AvdBenchmark.RpaWorker/AvdBenchmark.RpaWorker.csproj -c Release -p:RestoreLockedMode=true -o out-benchmark/rpa-bundle
+          dotnet build benchmark/src/AvdBenchmark.DriverCapture/AvdBenchmark.DriverCapture.csproj -c Release -p:RestoreLockedMode=true -o out-benchmark/rpa-bundle
+          .\out-benchmark\rpa-bundle\AvdBenchmark.RpaWorker.exe --self-test
+          if ($LASTEXITCODE -ne 0) { throw "RpaWorker --self-test failed" }
+          .\out-benchmark\rpa-bundle\AvdBenchmark.DriverCapture.exe --self-test
+          if ($LASTEXITCODE -ne 0) { throw "DriverCapture --self-test failed" }
+
+      - name: Validate labOnly notice, build manifest, zip, SBOM & SHA-256 checksums
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ver = $env:TAG.Substring('benchmark/v'.Length)
+          $bundleRoot = (Resolve-Path -LiteralPath 'out-benchmark/rpa-bundle').Path
+          $files = @(Get-ChildItem -LiteralPath $bundleRoot -Recurse -File |
+            Where-Object { $_.Name -ne 'manifest.sha256.json' } |
+            ForEach-Object {
+              $rel = [System.IO.Path]::GetRelativePath($bundleRoot, $_.FullName).Replace('\', '/')
+              [ordered]@{
+                path   = $rel
+                sha256 = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+              }
+            } | Sort-Object { $_['path'] })
+          $manifestPath = Join-Path $bundleRoot 'manifest.sha256.json'
+          $json = (@{ schema = 'avd-benchmark-rpa-manifest/v1'; files = @($files) } | ConvertTo-Json -Depth 4) + "`n"
+          [System.IO.File]::WriteAllText($manifestPath, $json, [System.Text.UTF8Encoding]::new($false))
+          python benchmark/scripts/ci/verify_rpa_bundle_manifest.py --bundle-dir out-benchmark/rpa-bundle
+          if ($LASTEXITCODE -ne 0) { throw "verify_rpa_bundle_manifest.py failed" }
+
+          $assetsDir = 'out-benchmark/assets'
+          New-Item -ItemType Directory -Path $assetsDir -Force | Out-Null
+          $zipPath = Join-Path $assetsDir "avd-benchmark-rpa-net48.zip"
+          Compress-Archive -Path 'out-benchmark/rpa-bundle/*' -DestinationPath $zipPath -CompressionLevel Optimal -Force
+
+          python - "$ver" "$env:GITHUB_SHA" <<'PY'
+          import hashlib, json, sys
+          from datetime import datetime, timezone
+          from pathlib import Path
+
+          ver, sha = sys.argv[1], sys.argv[2]
+          disc = json.loads(Path("disclaimer.json").read_text(encoding="utf-8"))
+          readme = Path("benchmark/README.md").read_text(encoding="utf-8")
+          for phrase in disc["retiredPhrases"]["labOnly"]:
+              if phrase in readme:
+                  sys.exit(f"::error::benchmark/README.md contains retired labOnly phrase {phrase!r}")
+          if disc["profiles"]["labOnly"]["summaryLong"] not in readme:
+              sys.exit("::error::benchmark/README.md missing profiles.labOnly.summaryLong")
+
+          std_idx_sha = hashlib.sha256(Path("standards/index.json").read_bytes()).hexdigest()
+          bm_pins_sha = hashlib.sha256(Path("benchmark/PINS.json").read_bytes()).hexdigest()
+          zip_path = Path("out-benchmark/assets/avd-benchmark-rpa-net48.zip")
+          zip_sha = hashlib.sha256(zip_path.read_bytes()).hexdigest()
+          (Path("out-benchmark/assets") / f"{zip_path.name}.sha256").write_text(f"{zip_sha}  {zip_path.name}\n", encoding="utf-8")
+
+          sbom = {
+              "bomFormat": "CycloneDX",
+              "specVersion": "1.5",
+              "version": 1,
+              "metadata": {
+                  "timestamp": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                  "component": {
+                      "type": "application",
+                      "name": "avd-toolkit-benchmark",
+                      "version": ver,
+                      "hashes": [{"alg": "SHA-256", "content": zip_sha}],
+                  },
+                  "properties": [
+                      {"name": "avd:benchmarkCommit", "value": sha},
+                      {"name": "avd:standardsIndexSha256", "value": std_idx_sha},
+                      {"name": "avd:benchmarkPinsSha256", "value": bm_pins_sha},
+                  ],
+              },
+              "components": [],
+          }
+          sbom_path = Path(f"out-benchmark/assets/avd-toolkit-benchmark-{ver}.cdx.json")
+          sbom_path.write_text(json.dumps(sbom, indent=2) + "\n", encoding="utf-8")
+          sbom_sha = hashlib.sha256(sbom_path.read_bytes()).hexdigest()
+          (Path("out-benchmark/assets") / f"{sbom_path.name}.sha256").write_text(f"{sbom_sha}  {sbom_path.name}\n", encoding="utf-8")
+          PY
+
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: 'out-benchmark/assets/*'
+
+      - name: Generate and leak-scan release notes
+        shell: bash
+        run: |
+          set -euo pipefail
+          VER="${TAG#benchmark/v}"
+          python - "$VER" "$GITHUB_SHA" "$GH_REPO" "$TAG" <<'PY'
+          import json, re, subprocess, sys
+          from pathlib import Path
+          ver, sha, repo, tag = sys.argv[1:]
+          raw = subprocess.check_output(["gh", "api", f"repos/{repo}/releases/generate-notes", "-f", f"tag_name={tag}"], text=True)
+          body = json.loads(raw).get("body", "").strip()
+          notes = (
+              f"`{repo}` `{tag}` (benchmark `{ver}`, commit `{sha}`).\n\n"
+              "Artifacts are **unsigned, SLSA/provenance-attested (`$0/mo`)** with `.sha256` checksums and a CycloneDX SBOM.\n\n"
+              "Community research project. Use at your own risk. No warranty. Provided \"as is\" under MIT; not affiliated with employer or Microsoft.\n\n"
+              f"Verify: `gh attestation verify avd-benchmark-rpa-net48.zip --repo {repo} "
+              f"--signer-workflow {repo}/.github/workflows/release-benchmark.yml --source-ref refs/tags/{tag} --deny-self-hosted-runners`\n\n"
+              f"{body}\n"
+          )
+          for pat, label in [
+              (r"[\u200e\u200f\u202a-\u202e\u2066-\u2069]", "bidi control char"),
+              (r"\b(?:ai-brain|me2|avd-sandbox|avd-research)\b", "banned term"),
+              (r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", "GUID"),
+              (r"\b(?:ghp_|gho_|github_pat_|AKIA)[A-Za-z0-9_]{10,}\b", "token"),
+          ]:
+              if re.search(pat, notes, re.I):
+                  sys.exit(f"::error::Release notes matched {label}")
+          Path("out-benchmark/notes.md").write_text(notes, encoding="utf-8")
+          PY
+
+      - name: Publish immutable GitHub Release
+        shell: bash
+        run: |
+          set -euo pipefail
+          VER="${TAG#benchmark/v}"
+          gh release create "$TAG" out-benchmark/assets/* --draft --verify-tag --title "benchmark v${VER}" --notes-file out-benchmark/notes.md
+          gh release edit "$TAG" --draft=false

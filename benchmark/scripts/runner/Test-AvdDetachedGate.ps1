@@ -359,16 +359,18 @@ try {
         throw "Group '$GroupId' missing."
     }
     $bashBin = Find-BashBinary
-    $entrypointPath = Join-Path $resolvedRepoRoot 'scripts\runner\entrypoint.sh'
+    $isMonorepoRoot = Test-Path -LiteralPath (Join-Path $resolvedRepoRoot 'benchmark\scripts\runner\entrypoint.sh') -PathType Leaf
+    $bmRoot = if ($isMonorepoRoot) { Join-Path $resolvedRepoRoot 'benchmark' } else { $resolvedRepoRoot }
+    $entrypointPath = Join-Path $bmRoot 'scripts\runner\entrypoint.sh'
     if (Test-Path -LiteralPath $entrypointPath -PathType Leaf) {
         $epBytes = [System.IO.File]::ReadAllBytes($entrypointPath)
         if ($epBytes -contains [byte]13) {
-            throw 'scripts/runner/entrypoint.sh contains CR (\r) characters; must be strictly LF.'
+            throw 'benchmark/scripts/runner/entrypoint.sh contains CR (\r) characters; must be strictly LF.'
         }
         if ($bashBin) {
             $null = & $bashBin -n $entrypointPath 2>&1
             if ($LASTEXITCODE -ne 0) {
-                throw 'bash -n failed on scripts/runner/entrypoint.sh.'
+                throw 'bash -n failed on benchmark/scripts/runner/entrypoint.sh.'
             }
         }
     }
@@ -378,7 +380,12 @@ try {
     }
     foreach ($step in $steps) {
         $relPath = [string](Get-MapValue $step 'scriptPath' '')
-        $confined = Resolve-ConfinedPath -RootPath $resolvedRepoRoot -RelativePath $relPath
+        $relNorm = $relPath.Replace('\', '/')
+        if ($isMonorepoRoot -and -not $relNorm.StartsWith('benchmark/', [System.StringComparison]::OrdinalIgnoreCase)) {
+            throw "Step scriptPath must be confined under benchmark/ in avd-toolkit: $relPath"
+        }
+        $relInBm = if ($isMonorepoRoot) { $relNorm.Substring('benchmark/'.Length) } else { $relPath }
+        $confined = Resolve-ConfinedPath -RootPath $bmRoot -RelativePath $relInBm
         if (Test-Path -LiteralPath $confined -PathType Leaf) {
             if ($confined.EndsWith('.ps1', [System.StringComparison]::OrdinalIgnoreCase)) {
                 Test-PsScriptHelpAndAst -ScriptPath $confined
@@ -407,9 +414,10 @@ catch {
 try {
     $bicepBin = Find-BicepBinary
     $requiredTemplates = [System.Collections.Generic.List[string]]::new()
-    $guardMain = Join-Path $resolvedRepoRoot 'infra\guard\main.bicep'
-    $guardTarget = Join-Path $resolvedRepoRoot 'infra\guard\runner-target.bicep'
-    $driverMain = Join-Path $resolvedRepoRoot 'infra\driver-vm\main.bicep'
+    $bmRootP4 = if (Test-Path -LiteralPath (Join-Path $resolvedRepoRoot 'benchmark\infra\guard\main.bicep') -PathType Leaf) { Join-Path $resolvedRepoRoot 'benchmark' } else { $resolvedRepoRoot }
+    $guardMain = Join-Path $bmRootP4 'infra\guard\main.bicep'
+    $guardTarget = Join-Path $bmRootP4 'infra\guard\runner-target.bicep'
+    $driverMain = Join-Path $bmRootP4 'infra\driver-vm\main.bicep'
     foreach ($t in @($guardMain, $guardTarget, $driverMain)) {
         if (Test-Path -LiteralPath $t -PathType Leaf) {
             $requiredTemplates.Add($t)
@@ -421,7 +429,7 @@ try {
         $requiresSidecar = [bool](Get-MapValue $tp 'requiresSidecar' $false)
     }
     if ($requiresSidecar) {
-        $sidecarMain = Join-Path $resolvedRepoRoot 'infra\sidecar-vm\main.bicep'
+        $sidecarMain = Join-Path $bmRootP4 'infra\sidecar-vm\main.bicep'
         if (-not (Test-Path -LiteralPath $sidecarMain -PathType Leaf)) {
             throw 'requiresSidecar is true but infra/sidecar-vm/main.bicep is missing.'
         }

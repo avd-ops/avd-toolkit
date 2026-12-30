@@ -1,0 +1,5 @@
+name: "CodeQL JS/TS (standards + portals + workbench)"
+paths:
+  - standards
+  - portals
+  - workbench

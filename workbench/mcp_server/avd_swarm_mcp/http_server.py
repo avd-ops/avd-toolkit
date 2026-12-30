@@ -871,6 +871,14 @@ class BoundedThreadingHTTPServer(ThreadingHTTPServer):
             raise
 
 
+def _safe_header_value(value: str) -> str:
+    """Strip CR/LF/NUL characters and reject control chars to prevent HTTP response splitting."""
+    cleaned = str(value).replace("\r", "").replace("\n", "").replace("\x00", "").strip()
+    if any(ord(ch) < 32 or ord(ch) == 127 for ch in cleaned):
+        raise ValueError("Invalid control character in HTTP header value")
+    return cleaned
+
+
 def make_http_handler(state: HttpMcpState):
     class HostedMcpHandler(BaseHTTPRequestHandler):
         def setup(self) -> None:
@@ -888,8 +896,9 @@ def make_http_handler(state: HttpMcpState):
         def _cors_headers(self) -> dict[str, str]:
             origin = self.headers.get("Origin")
             if origin and state.is_origin_allowed(origin, has_valid_bearer=False):
+                safe_origin = _safe_header_value(origin)
                 return {
-                    "Access-Control-Allow-Origin": origin.strip(),
+                    "Access-Control-Allow-Origin": safe_origin,
                     "Vary": "Origin",
                     "Access-Control-Expose-Headers": "WWW-Authenticate, Mcp-Session-Id",
                 }
@@ -922,7 +931,7 @@ def make_http_handler(state: HttpMcpState):
             if extra_headers:
                 headers_out.update(extra_headers)
             for k, v in headers_out.items():
-                self.send_header(k, v)
+                self.send_header(_safe_header_value(k), _safe_header_value(v))
             self.end_headers()
             self.wfile.write(raw)
 
@@ -940,7 +949,7 @@ def make_http_handler(state: HttpMcpState):
             if extra_headers:
                 headers_out.update(extra_headers)
             for k, v in headers_out.items():
-                self.send_header(k, v)
+                self.send_header(_safe_header_value(k), _safe_header_value(v))
             self.end_headers()
 
         def _drain_small_body(self) -> None:
@@ -1325,7 +1334,7 @@ def make_http_handler(state: HttpMcpState):
             if origin and state.is_origin_allowed(origin, has_valid_bearer=False):
                 self.send_response(204)
                 self._security_headers()
-                self.send_header("Access-Control-Allow-Origin", origin.strip())
+                self.send_header("Access-Control-Allow-Origin", _safe_header_value(origin))
                 self.send_header("Vary", "Origin")
                 self.send_header("Access-Control-Allow-Methods", "POST, OPTIONS")
                 self.send_header(

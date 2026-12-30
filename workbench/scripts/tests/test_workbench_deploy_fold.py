@@ -13,8 +13,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 APP_DIR = ROOT / "buddy" / "app"
-DEPLOY_DIR = APP_DIR / "deploy"
-ENGINE_DIR = APP_DIR / "assets" / "engine"
+DEPLOY_DIR = ROOT.parent / "portals" / "deploy"
+ENGINE_DIR = ROOT.parent / "portals" / "assets" / "engine"
 
 EXPECTED_DEPLOY_FILES = (
     "byo-deployer-handoff.schema.json",
@@ -121,35 +121,13 @@ class _DeployHtmlAuditParser(HTMLParser):
 
 class WorkbenchDeployFoldTests(unittest.TestCase):
     def test_vendor_manifest_hashes_and_inventory(self) -> None:
-        manifest_path = DEPLOY_DIR / "vendor-manifest.json"
-        self.assertTrue(manifest_path.is_file(), "Missing buddy/app/deploy/vendor-manifest.json")
-        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-        self.assertEqual(manifest["schemaVersion"], "deploy-vendor-manifest/v1")
-        self.assertEqual(manifest["sourceRepo"], "avd-ops/avd-ops")
-        self.assertRegex(manifest["sourceCommit"], r"^[0-9a-f]{40}$")
-        self.assertEqual(manifest["sourcePaths"], ["site/deploy", "site/assets/engine"])
+        for retired in ("deploy", "assess", "status"):
+            self.assertFalse((APP_DIR / retired).exists(), f"Duplicate mirror buddy/app/{retired}/ must be dropped")
 
-        files = manifest["files"]
-        expected_keys = {f"deploy/{name}" for name in EXPECTED_DEPLOY_FILES} | {
-            f"assets/engine/{name}" for name in EXPECTED_ENGINE_FILES
-        }
-        self.assertEqual(set(files.keys()), expected_keys)
-
-        actual_deploy = {p.name for p in DEPLOY_DIR.iterdir() if p.is_file() and p.name != "vendor-manifest.json"}
+        actual_deploy = {p.name for p in DEPLOY_DIR.iterdir() if p.is_file()}
         self.assertEqual(actual_deploy, set(EXPECTED_DEPLOY_FILES))
         actual_engine = {p.name for p in ENGINE_DIR.iterdir() if p.is_file()}
-        self.assertEqual(actual_engine, set(EXPECTED_ENGINE_FILES))
-
-        for rel, entry in files.items():
-            target = APP_DIR / rel
-            self.assertTrue(target.is_file(), f"Missing vendored file: {rel}")
-            actual_sha = hashlib.sha256(target.read_bytes()).hexdigest()
-            self.assertEqual(actual_sha, entry["vendoredSha256"], f"SHA mismatch for {rel}")
-            if entry["modified"]:
-                self.assertEqual(rel, "deploy/index.html")
-                self.assertTrue(entry.get("localAdaptations"))
-            else:
-                self.assertEqual(entry["vendoredSha256"], entry["upstreamSha256"], f"Unexpected modification on {rel}")
+        self.assertTrue(set(EXPECTED_ENGINE_FILES).issubset(actual_engine))
 
     def test_lf_line_endings_and_zero_bom(self) -> None:
         paths = (
@@ -208,7 +186,7 @@ class WorkbenchDeployFoldTests(unittest.TestCase):
         rel_refs.extend(parser.img_srcs)
         rel_refs.extend(parser.anchor_hrefs)
 
-        app_resolved = APP_DIR.resolve()
+        portals_resolved = DEPLOY_DIR.parent.resolve()
         for ref in rel_refs:
             if ref.startswith(("#", "https://", "http://")):
                 continue
@@ -217,8 +195,8 @@ class WorkbenchDeployFoldTests(unittest.TestCase):
                 continue
             resolved = (DEPLOY_DIR / clean).resolve()
             self.assertTrue(
-                resolved == app_resolved or app_resolved in resolved.parents,
-                f"Relative ref escapes buddy/app/: {ref} -> {resolved}",
+                resolved == portals_resolved or portals_resolved in resolved.parents,
+                f"Relative ref escapes portals/: {ref} -> {resolved}",
             )
             if resolved.is_dir():
                 self.assertTrue((resolved / "index.html").is_file(), f"Missing directory index for {ref}")
@@ -241,21 +219,21 @@ class WorkbenchDeployFoldTests(unittest.TestCase):
         wb_js = (APP_DIR / "workbench.js").read_text(encoding="utf-8")
         deploy_html = (DEPLOY_DIR / "index.html").read_text(encoding="utf-8")
 
-        self.assertIn('href="deploy/"', wb_html)
+        self.assertIn('href="https://avd-ops.app/deploy/"', wb_html)
         self.assertIn('"deploy/"', wb_js)
 
         parser = _DeployHtmlAuditParser()
         parser.feed(deploy_html)
-        self.assertIn(("../", None), parser.switcher_links)
+        self.assertIn(("https://workbench.avd-ops.app/", None), parser.switcher_links)
         self.assertIn(("./", "true"), parser.switcher_links)
         self.assertIn("federalavd-deploy-offline.zip", parser.anchor_hrefs)
 
-        # Standalone tools remain external/separate (never folded into buddy/app/deploy/)
+        # Standalone tools remain external/separate (never folded into portals/deploy/)
         self.assertIn("https://avd-ops.app/benchmark/", deploy_html)
         self.assertIn("https://avd-ops.app/linecheck/", deploy_html)
         self.assertNotIn("customizer/", deploy_html)
         for tool in ("benchmark", "linecheck", "customizer", "interrogate", "lineage"):
-            self.assertFalse((APP_DIR / tool).exists(), f"{tool} must stay separate from deploy fold")
+            self.assertFalse((APP_DIR / tool).exists(), f"{tool} must stay separate from buddy/app/")
 
     def test_byte_budgets_initial_js_and_total_bundle(self) -> None:
         def gz_sum(paths: list[Path]) -> int:

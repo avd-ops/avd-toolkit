@@ -66,7 +66,7 @@ test('portal HTML follows all avd-ops portal rules: shell portal class, notice b
 test('vendored design system in site/assets/ matches MANIFEST.json hashes and portal.css uses only design-system tokens', () => {
   const manifest = JSON.parse(read('site/assets/MANIFEST.json'));
   const baseCss = read('site/assets/avd-ops.css');
-  assert.match(baseCss, new RegExp(`^/\\* avd-ops design system v${manifest.version.replace(/\./g, '\\.')} `));
+  assert.ok(baseCss.startsWith(`/* avd-ops design system v${manifest.version} `), 'avd-ops.css header version mismatch');
 
   for (const [relPath, expectedSha] of Object.entries(manifest.files)) {
     const full = join(root, 'site/assets', relPath);

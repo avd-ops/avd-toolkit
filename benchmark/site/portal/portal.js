@@ -310,7 +310,28 @@
     }
   }
 
+  function refuseGitHubPagesBoot() {
+    if (typeof location !== 'undefined' && typeof location.hostname === 'string' && location.hostname.toLowerCase().endsWith('.github.io')) {
+      const target = document.getElementById('main') || document.body;
+      if (target) {
+        clearChildren(target);
+        const box = document.createElement('section');
+        box.setAttribute('role', 'alert');
+        const h1 = document.createElement('h1');
+        h1.textContent = 'Direct github.io hosting is disabled';
+        const p = document.createElement('p');
+        p.textContent = 'GitHub Pages ignores HTTP CSP response headers and frame-ancestors. Open this portal via https://avd-ops.app/benchmark/ or a local offline copy.';
+        box.appendChild(h1);
+        box.appendChild(p);
+        target.appendChild(box);
+      }
+      return true;
+    }
+    return false;
+  }
+
   function init() {
+    if (refuseGitHubPagesBoot()) return;
     renderStepper();
     window.addEventListener('avd-ops-devmode', function () {
       renderStepper();

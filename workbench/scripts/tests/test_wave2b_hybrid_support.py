@@ -47,7 +47,7 @@ def _valid_byo_payload(
     pricing_status: str = "unknown",
     manual_ceiling: float | None = None,
 ) -> dict:
-    contract_data = json.loads((ROOT / "buddy/app/deploy/deploy-contract.json").read_text(encoding="utf-8"))
+    contract_data = json.loads((ROOT.parent / "portals/deploy/deploy-contract.json").read_text(encoding="utf-8"))
     handoff = contract_data["byoDeployerHandoff"]
     billing = copy.deepcopy(handoff["billingDisclosures"])
     if pricing_status == "manual-ceiling":
@@ -224,29 +224,28 @@ class R1PinAndVendorSyncTests(unittest.TestCase):
         )
         self.assertEqual(proc.returncode, 0, proc.stderr)
         report = json.loads(proc.stdout)
-        self.assertEqual(report["assess"]["fileCount"], 8)
-        self.assertEqual(report["status"]["fileCount"], 5)
-        self.assertEqual(report["deploy"]["fileCount"], 23)
+        self.assertEqual(report["status"], "retired-mirrors-verified")
+        self.assertTrue(report["zoneBOnly"])
+        self.assertEqual(report["retiredMirrors"], ["deploy", "assess", "status"])
 
         with tempfile.TemporaryDirectory() as tmp:
             app_copy = Path(tmp) / "app"
             shutil.copytree(ROOT / "buddy/app", app_copy)
-            self.assertEqual(vendor_sync.verify_vendored_manifests(app_copy)["deploy"]["fileCount"], 23)
+            self.assertTrue(vendor_sync.verify_vendored_manifests(app_copy)["zoneBOnly"])
 
-            # 1. Tampered SHA-256 detected
-            status_js = app_copy / "status/status.js"
-            status_js.write_text(status_js.read_text(encoding="utf-8") + "\n// tamper\n", encoding="utf-8", newline="\n")
+            # 1. Tampered locked design-system CSS detected
+            ds_css = app_copy / "assets/avd-ops.css"
+            ds_css.write_text(ds_css.read_text(encoding="utf-8") + "\n/* tamper */\n", encoding="utf-8", newline="\n")
             with self.assertRaises(ValueError) as ctx_sha:
                 vendor_sync.verify_vendored_manifests(app_copy)
-            self.assertIn("vendoredSha256 mismatch", str(ctx_sha.exception))
+            self.assertIn("SHA-256 mismatch", str(ctx_sha.exception))
 
         with tempfile.TemporaryDirectory() as tmp:
             app_copy = Path(tmp) / "app"
             shutil.copytree(ROOT / "buddy/app", app_copy)
-            # 2. CRLF line ending detected
-            deploy_core = app_copy / "deploy/deploy-core.js"
-            raw_crlf = deploy_core.read_bytes().replace(b"\n", b"\r\n")
-            deploy_core.write_bytes(raw_crlf)
+            # 2. CRLF line ending detected on portal-theme.js
+            pt_js = app_copy / "assets/portal-theme.js"
+            pt_js.write_bytes(pt_js.read_bytes().replace(b"\n", b"\r\n"))
             with self.assertRaises(ValueError) as ctx_crlf:
                 vendor_sync.verify_vendored_manifests(app_copy)
             self.assertIn("CRLF", str(ctx_crlf.exception))
@@ -254,13 +253,11 @@ class R1PinAndVendorSyncTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             app_copy = Path(tmp) / "app"
             shutil.copytree(ROOT / "buddy/app", app_copy)
-            # 3. Missing SRI detected on deploy/index.html
-            deploy_html_path = app_copy / "deploy/index.html"
-            stripped_html = re.sub(r'\s+integrity="sha384-[^"]+"', "", deploy_html_path.read_text(encoding="utf-8"), count=1)
-            deploy_html_path.write_text(stripped_html, encoding="utf-8", newline="\n")
-            with self.assertRaises(ValueError) as ctx_sri:
+            # 3. Partial retired mirror directory rejected
+            (app_copy / "deploy").mkdir()
+            with self.assertRaises(ValueError) as ctx_partial:
                 vendor_sync.verify_vendored_manifests(app_copy)
-            self.assertIn("integrity mismatch", str(ctx_sri.exception))
+            self.assertIn("Partial Zone A mirror", str(ctx_partial.exception))
 
 
 class R2SchemaAndValidatorTests(unittest.TestCase):

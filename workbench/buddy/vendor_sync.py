@@ -652,6 +652,42 @@ def verify_vendored_manifests(
     deploy_source_dir: Path | None = None,
 ) -> dict[str, Any]:
     resolved_app = app_dir.resolve()
+    present = [sub for sub in ("deploy", "assess", "status") if (resolved_app / sub).exists()]
+    if not present:
+        # ADR 0084: duplicate Zone A deploy/assess/status mirrors removed from buddy/app/.
+        errors: list[str] = []
+        pt = resolved_app / SHARED_THEME_KEY
+        if not pt.is_file():
+            errors.append(f"Missing {SHARED_THEME_KEY}")
+        else:
+            raw = pt.read_bytes()
+            if raw.startswith(b"\xef\xbb\xbf") or b"\r\n" in raw:
+                errors.append(f"{SHARED_THEME_KEY}: BOM or CRLF forbidden")
+        lock_path = resolved_app / "assets" / "design-system.lock.json"
+        if not lock_path.is_file():
+            errors.append("Missing assets/design-system.lock.json")
+            tag = ""
+        else:
+            lock = json.loads(lock_path.read_text(encoding="utf-8"))
+            tag = str(lock.get("tag") or "")
+            for rel, expected_sha in (lock.get("files") or {}).items():
+                fpath = resolved_app / "assets" / rel
+                if not fpath.is_file():
+                    errors.append(f"Missing locked design-system asset: assets/{rel}")
+                elif _sha256_bytes(fpath.read_bytes()) != expected_sha:
+                    errors.append(f"SHA-256 mismatch for assets/{rel}")
+        if errors:
+            raise ValueError("Zone B asset verification failed:\n- " + "\n- ".join(errors))
+        return {
+            "status": "retired-mirrors-verified",
+            "zoneBOnly": True,
+            "retiredMirrors": ["deploy", "assess", "status"],
+            "designSystemTag": tag,
+        }
+    if len(present) != 3:
+        raise ValueError(
+            f"Partial Zone A mirror directories present ({present}); expected none under ADR 0084."
+        )
     assess_res = _verify_single_manifest(
         resolved_app,
         "assess",

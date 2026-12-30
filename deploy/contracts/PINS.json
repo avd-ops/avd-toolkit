@@ -2,7 +2,8 @@
   "description": "Vendored contracts, each byte-identical to its source repo at the pinned commit: C15 (fact register) and C17 (run records) from avd-assess, which authors them since avd-second-brain decision 0021; C14 (target state and approval) from avd-second-brain; and the five control-plane handoff schemas from avd-entra, avd-intune, avd-m365, avd-azure, and avd-power-platform (avd-ops decision 0009). build/tests/TargetState.Tests.ps1 checks the hashes. To update: copy the files from the source at a new commit, then update that source's commit and the hashes in the same PR.",
   "sources": {
     "avd-assess": {
-      "url": "https://github.com/avd-ops/avd-assess",
+      "url": "https://github.com/avd-ops/avd-toolkit",
+      "subdir": "standards/",
       "commit": "84dd0c6e05cd2928679d44fd1f2b5949b3709a22",
       "files": [
         "cloud-environments.json",

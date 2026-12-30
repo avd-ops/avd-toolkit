@@ -24,8 +24,8 @@ import tempfile
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-EXPECTED_REPO = "avd-ops/avd-assess"
-EXPECTED_WORKFLOW = "avd-ops/avd-assess/.github/workflows/pins.yml"
+EXPECTED_REPO = "avd-ops/avd-toolkit"
+EXPECTED_WORKFLOW = "avd-ops/avd-toolkit/.github/workflows/pins.yml"
 EXPECTED_REF = "refs/heads/main"
 EXPECTED_PREDICATE = "https://slsa.dev/provenance/v1"
 MIN_GH_VERSION = (2, 50, 0)

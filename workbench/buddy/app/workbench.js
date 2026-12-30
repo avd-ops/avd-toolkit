@@ -1660,7 +1660,19 @@
     selectTab("posture");
   }
 
+  function isBlockedGitHubPagesHost() {
+    return (
+      typeof window !== "undefined" &&
+      typeof window.location !== "undefined" &&
+      typeof window.location.hostname === "string" &&
+      window.location.hostname.toLowerCase().endsWith(".github.io")
+    );
+  }
+
   async function detectRuntimeTier() {
+    if (isBlockedGitHubPagesHost()) {
+      return;
+    }
     if (typeof window.AVD_WORKBENCH_STATIC_URL === "string" && window.AVD_WORKBENCH_STATIC_URL) {
       hostedStaticBaseUrl = safeStaticBaseUrl(window.AVD_WORKBENCH_STATIC_URL);
     }
@@ -1670,7 +1682,6 @@
       window.location.protocol === "file:" ||
       params.get("sim") === "1" ||
       params.get("demo") === "1" ||
-      host.endsWith(".github.io") ||
       host === "buddy.avd-ops.dev" ||
       host === "avd-ops.app"
     ) {
@@ -1746,6 +1757,9 @@
 
   if (typeof document !== "undefined" && typeof document.addEventListener === "function") {
     document.addEventListener("DOMContentLoaded", async () => {
+      if (isBlockedGitHubPagesHost()) {
+        return;
+      }
       await exchangeLocalFragmentToken();
       await detectRuntimeTier();
       wireWorkbench();

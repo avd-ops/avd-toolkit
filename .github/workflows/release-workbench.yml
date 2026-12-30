@@ -1,0 +1,136 @@
+name: Release Workbench (V2)
+
+on:
+  push:
+    tags:
+      - 'workbench/v*'
+
+permissions: {}
+
+concurrency:
+  group: release-workbench-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Build wheel, SBOM & publish workbench (zero id-token write per W1)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+
+      - name: Verify SemVer tag, main ancestry, and pyproject version parity
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import os, re, subprocess, sys, tomllib
+          from pathlib import Path
+
+          tag = os.environ["TAG"]
+          sha = os.environ["GITHUB_SHA"]
+          m = re.match(r"^workbench/v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$", tag)
+          if not m:
+              sys.exit(f"::error::{tag} is not workbench/vMAJOR.MINOR.PATCH")
+          version = tag[len("workbench/v"):]
+          pkg_ver = tomllib.loads(Path("workbench/pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
+          if pkg_ver != version:
+              sys.exit(f"::error::workbench/pyproject.toml version {pkg_ver!r} != {version!r}")
+          subprocess.run(["git", "fetch", "--no-tags", "origin", "main"], check=True)
+          if subprocess.run(["git", "merge-base", "--is-ancestor", sha, "origin/main"]).returncode != 0:
+              sys.exit(f"::error::{tag} ({sha}) is not an ancestor of origin/main")
+          PY
+
+      - name: Build avd-swarm-mcp wheel, CycloneDX SBOM, and SHA-256 checksums (--no-cache)
+        run: |
+          set -euo pipefail
+          python3 -m pip install --no-cache-dir --quiet build==1.2.2.post1 hatchling==1.27.0
+          mkdir -p out-workbench/assets
+          python3 -m build --wheel --no-isolation --outdir out-workbench/assets workbench
+          VER="${TAG#workbench/v}"
+          python3 - "$VER" "$GITHUB_SHA" <<'PY'
+          import hashlib, json, sys
+          from datetime import datetime, timezone
+          from pathlib import Path
+
+          ver, sha = sys.argv[1], sys.argv[2]
+          assets = Path("out-workbench/assets")
+          whl = next(assets.glob("*.whl"))
+          whl_sha = hashlib.sha256(whl.read_bytes()).hexdigest()
+          std_idx_sha = hashlib.sha256(Path("standards/index.json").read_bytes()).hexdigest()
+          wb_pins_sha = hashlib.sha256(Path("workbench/contracts/PINS.json").read_bytes()).hexdigest()
+
+          sbom = {
+              "bomFormat": "CycloneDX",
+              "specVersion": "1.5",
+              "version": 1,
+              "metadata": {
+                  "timestamp": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                  "component": {
+                      "type": "library",
+                      "name": "avd-toolkit-workbench",
+                      "version": ver,
+                      "hashes": [{"alg": "SHA-256", "content": whl_sha}],
+                  },
+                  "properties": [
+                      {"name": "avd:workbenchCommit", "value": sha},
+                      {"name": "avd:standardsIndexSha256", "value": std_idx_sha},
+                      {"name": "avd:workbenchPinsSha256", "value": wb_pins_sha},
+                  ],
+              },
+              "components": [],
+          }
+          sbom_path = assets / f"avd-toolkit-workbench-{ver}.cdx.json"
+          sbom_path.write_text(json.dumps(sbom, indent=2) + "\n", encoding="utf-8")
+          for f in sorted(assets.iterdir()):
+              if f.is_file() and f.suffix in (".whl", ".json") and not f.name.endswith(".sha256"):
+                  d = hashlib.sha256(f.read_bytes()).hexdigest()
+                  (assets / f"{f.name}.sha256").write_text(f"{d}  {f.name}\n", encoding="utf-8")
+          PY
+
+      - name: Generate and leak-scan release notes
+        run: |
+          set -euo pipefail
+          VER="${TAG#workbench/v}"
+          python3 - "$VER" "$GITHUB_SHA" "$GH_REPO" "$TAG" <<'PY'
+          import json, re, subprocess, sys
+          from pathlib import Path
+          ver, sha, repo, tag = sys.argv[1:]
+          raw = subprocess.check_output(["gh", "api", f"repos/{repo}/releases/generate-notes", "-f", f"tag_name={tag}"], text=True)
+          body = json.loads(raw).get("body", "").strip()
+          notes = (
+              f"`{repo}` `{tag}` (workbench `{ver}`, commit `{sha}`).\n\n"
+              "Artifacts are **unsigned, `.sha256`-verified (`$0/mo`; SLSA/provenance-attested components ship under `standards/`, `deploy/`, and `benchmark/`, while `release-workbench.yml` omits `id-token: write` per W1)** with a CycloneDX SBOM.\n\n"
+              "Community research project. Use at your own risk. No warranty. Provided \"as is\" under MIT; not affiliated with employer or Microsoft.\n\n"
+              f"{body}\n"
+          )
+          for pat, label in [
+              (r"[\u200e\u200f\u202a-\u202e\u2066-\u2069]", "bidi control char"),
+              (r"\b(?:ai-brain|me2|avd-sandbox|avd-research)\b", "banned term"),
+              (r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", "GUID"),
+              (r"\b(?:ghp_|gho_|github_pat_|AKIA)[A-Za-z0-9_]{10,}\b", "token"),
+          ]:
+              if re.search(pat, notes, re.I):
+                  sys.exit(f"::error::Release notes matched {label}")
+          Path("out-workbench/notes.md").write_text(notes, encoding="utf-8")
+          PY
+
+      - name: Publish immutable GitHub Release
+        run: |
+          set -euo pipefail
+          VER="${TAG#workbench/v}"
+          PRERELEASE_FLAG=""
+          if [[ "$TAG" == *-* ]]; then PRERELEASE_FLAG="--prerelease"; fi
+          gh release create "$TAG" out-workbench/assets/* --draft --verify-tag $PRERELEASE_FLAG --title "workbench v${VER}" --notes-file out-workbench/notes.md
+          gh release edit "$TAG" --draft=false

@@ -1,5 +1,9 @@
 # Path-scoped Trivy misconfiguration suppressions with documented justifications (avd-ops ADR 0038).
 misconfigurations:
+  - id: DS-0026
+    paths:
+      - "runner/Dockerfile"
+    statement: "Ephemeral one-shot Azure Container Apps Job (ENTRYPOINT [\"/usr/bin/python3\", \"-m\", \"avd_runner\", \"alert-job\"]); runs to completion with no daemon or HTTP listener."
   - id: DS-0031
     paths:
       - "buddy/Dockerfile"

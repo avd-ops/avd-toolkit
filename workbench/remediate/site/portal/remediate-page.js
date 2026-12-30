@@ -1483,15 +1483,37 @@
     });
   }
 
+  function refuseGitHubPagesBoot() {
+    if (typeof location !== 'undefined' && typeof location.hostname === 'string' && location.hostname.toLowerCase().endsWith('.github.io')) {
+      const target = document.getElementById('main') || document.body;
+      if (target) {
+        while (target.firstChild) target.removeChild(target.firstChild);
+        const box = document.createElement('section');
+        box.setAttribute('role', 'alert');
+        const h1 = document.createElement('h1');
+        h1.textContent = 'Direct github.io hosting is disabled';
+        const p = document.createElement('p');
+        p.textContent = 'GitHub Pages ignores HTTP CSP response headers and frame-ancestors. Open this portal via https://avd-ops.app/ or a local server.';
+        box.appendChild(h1);
+        box.appendChild(p);
+        target.appendChild(box);
+      }
+      return true;
+    }
+    return false;
+  }
+
   // Initialize
-  renderDomains();
-  renderPlaybookSelect();
-  wireEvents();
-  loadSampleEstate();
-  appendChatMessage('assistant', Core.answerChat('FSLogix profile mount fails with 0x0000052e Access Denied on Entra-joined host', {
-    domain: state.domain,
-    c11: state.c11,
-    c21: state.c21
-  }));
-  checkLocalServer();
+  if (!refuseGitHubPagesBoot()) {
+    renderDomains();
+    renderPlaybookSelect();
+    wireEvents();
+    loadSampleEstate();
+    appendChatMessage('assistant', Core.answerChat('FSLogix profile mount fails with 0x0000052e Access Denied on Entra-joined host', {
+      domain: state.domain,
+      c11: state.c11,
+      c21: state.c21
+    }));
+    checkLocalServer();
+  }
 })();

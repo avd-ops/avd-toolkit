@@ -1,0 +1,134 @@
+name: Release Standards (V2)
+
+on:
+  push:
+    tags:
+      - 'standards/v*'
+
+permissions: {}
+
+concurrency:
+  group: release-standards-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Build, SBOM, attest & publish standards
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Verify strict 3-part SemVer tag on main
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^standards/v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || {
+            echo "::error::$TAG must match standards/vMAJOR.MINOR.PATCH (no prerelease suffix)"
+            exit 1
+          }
+          git fetch --no-tags origin main
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || {
+            echo "::error::$TAG ($GITHUB_SHA) is not an ancestor of origin/main"
+            exit 1
+          }
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+
+      - name: Run checks, build standards bundle, CycloneDX SBOM, and SHA-256 checksums (--no-cache)
+        run: |
+          set -euo pipefail
+          python3 -m pip install --no-cache-dir --quiet pyyaml jsonschema
+          (cd standards && python3 scripts/check_all.py)
+          (cd standards && python3 scripts/bundle/build_bundle.py --check --ref "$GITHUB_SHA")
+          (cd standards && python3 scripts/bundle/build_bundle.py --ref "$GITHUB_SHA" --tag "$TAG" --out ../out-standards)
+          VER="${TAG#standards/v}"
+          python3 - "$VER" "$GITHUB_SHA" <<'PY'
+          import hashlib, json, sys
+          from datetime import datetime, timezone
+          from pathlib import Path
+          ver, sha = sys.argv[1], sys.argv[2]
+          assets = Path("out-standards/assets")
+          dp_sha = hashlib.sha256((assets / "datapackage.json").read_bytes()).hexdigest()
+          zip_path = assets / f"avd-assess-{ver}.zip"
+          target_zip = assets / f"avd-toolkit-standards-{ver}.zip"
+          zip_path.rename(target_zip)
+          sbom = {
+              "bomFormat": "CycloneDX",
+              "specVersion": "1.5",
+              "version": 1,
+              "metadata": {
+                  "timestamp": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                  "component": {
+                      "type": "library",
+                      "name": "avd-toolkit-standards",
+                      "version": ver,
+                      "hashes": [{"alg": "SHA-256", "content": dp_sha}],
+                  },
+                  "properties": [
+                      {"name": "avd:standardsCommit", "value": sha},
+                      {"name": "avd:standardsDatapackageSha256", "value": dp_sha},
+                  ],
+              },
+              "components": [],
+          }
+          sbom_path = assets / f"avd-toolkit-standards-{ver}.cdx.json"
+          sbom_path.write_text(json.dumps(sbom, indent=2) + "\n", encoding="utf-8")
+          for f in sorted(assets.iterdir()):
+              if f.is_file() and f.suffix in (".zip", ".json") and not f.name.endswith(".sha256"):
+                  d = hashlib.sha256(f.read_bytes()).hexdigest()
+                  (assets / f"{f.name}.sha256").write_text(f"{d}  {f.name}\n", encoding="utf-8")
+          PY
+
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: 'out-standards/assets/*'
+
+      - name: Generate and leak-scan release notes
+        run: |
+          set -euo pipefail
+          VER="${TAG#standards/v}"
+          python3 - "$VER" "$GITHUB_SHA" "$GH_REPO" "$TAG" <<'PY'
+          import json, re, subprocess, sys
+          from pathlib import Path
+          ver, sha, repo, tag = sys.argv[1:]
+          raw = subprocess.check_output(["gh", "api", f"repos/{repo}/releases/generate-notes", "-f", f"tag_name={tag}"], text=True)
+          body = json.loads(raw).get("body", "").strip()
+          notes = (
+              f"`{repo}` `{tag}` (standards `{ver}`, commit `{sha}`).\n\n"
+              "Artifacts are **unsigned, SLSA/provenance-attested (`$0/mo`)** with `.sha256` checksums and a CycloneDX SBOM.\n\n"
+              "Community research project. Use at your own risk. No warranty. Provided \"as is\" under MIT; not affiliated with employer or Microsoft.\n\n"
+              f"Verify: `gh attestation verify avd-toolkit-standards-{ver}.zip --repo {repo} "
+              f"--signer-workflow {repo}/.github/workflows/release-standards.yml --source-ref refs/tags/{tag} --deny-self-hosted-runners`\n\n"
+              f"{body}\n"
+          )
+          for pat, label in [
+              (r"[\u200e\u200f\u202a-\u202e\u2066-\u2069]", "bidi control char"),
+              (r"\b(?:ai-brain|me2|avd-sandbox|avd-research)\b", "banned term"),
+              (r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", "GUID"),
+              (r"\b(?:ghp_|gho_|github_pat_|AKIA)[A-Za-z0-9_]{10,}\b", "token"),
+          ]:
+              if re.search(pat, notes, re.I):
+                  sys.exit(f"::error::Release notes matched {label}")
+          Path("out-standards/notes.md").write_text(notes, encoding="utf-8")
+          PY
+          (cd standards && python3 scripts/bundle/build_bundle.py --ref "$GITHUB_SHA" --scan ../out-standards/notes.md)
+
+      - name: Publish immutable GitHub Release
+        run: |
+          set -euo pipefail
+          VER="${TAG#standards/v}"
+          gh release create "$TAG" out-standards/assets/* --draft --verify-tag --title "standards v${VER}" --notes-file out-standards/notes.md
+          gh release edit "$TAG" --draft=false

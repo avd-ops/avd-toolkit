@@ -42,7 +42,7 @@ function parseArgs(argv) {
     vaultPath: defaultVault,
     sandboxPath: defaultVault,
     envName: process.env.AVD_ENV_NAME || '',
-    assessPath: process.env.AVD_ASSESS_PATH || '../avd-assess',
+    assessPath: process.env.AVD_ASSESS_PATH || '../../standards',
     secondBrainPath: process.env.AVD_SECOND_BRAIN_PATH || '../avd-second-brain',
     estateIndexPath: process.env.AVD_ESTATE_INDEX_PATH || ''
   };
@@ -68,6 +68,9 @@ function parseArgs(argv) {
 
 const PUBLIC_FAMILY_REPOS = new Set([
   'avd-ops',
+  'avd-toolkit',
+  'avd-inspect',
+  'avd-archive',
   'avd-assess',
   'avd-azure',
   'avd-benchmark',
@@ -536,7 +539,7 @@ export function createRemediationServer(options = {}) {
   const csrfToken = crypto.randomBytes(16).toString('hex');
   const defaultVault = options.vaultPath || options.sandboxPath || resolveDefaultVaultPath();
   const preferredEnv = options.envName || process.env.AVD_ENV_NAME || '';
-  const assessDir = path.resolve(ROOT, options.assessPath || process.env.AVD_ASSESS_PATH || '../avd-assess');
+  const assessDir = path.resolve(ROOT, options.assessPath || process.env.AVD_ASSESS_PATH || '../../standards');
   const secondBrainDir = path.resolve(ROOT, options.secondBrainPath || process.env.AVD_SECOND_BRAIN_PATH || '../avd-second-brain');
   const rawEstateIndexPath = options.estateIndexPath !== undefined
     ? String(options.estateIndexPath || '')

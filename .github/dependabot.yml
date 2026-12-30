@@ -1,0 +1,109 @@
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    groups:
+      github-actions:
+        patterns:
+          - "*"
+
+  - package-ecosystem: "pip"
+    directory: "/standards"
+    schedule:
+      interval: "monthly"
+    groups:
+      standards-pip:
+        patterns:
+          - "*"
+
+  - package-ecosystem: "pip"
+    directory: "/workbench"
+    schedule:
+      interval: "monthly"
+    groups:
+      workbench-pip:
+        patterns:
+          - "*"
+
+  - package-ecosystem: "pip"
+    directory: "/workbench/spikes/s1a/agent_api"
+    schedule:
+      interval: "monthly"
+    groups:
+      workbench-agent-api-pip:
+        patterns:
+          - "*"
+
+  - package-ecosystem: "pip"
+    directory: "/workbench/spikes/s1a/tools"
+    schedule:
+      interval: "monthly"
+    groups:
+      workbench-tools-pip:
+        patterns:
+          - "*"
+
+  - package-ecosystem: "npm"
+    directory: "/portals"
+    schedule:
+      interval: "monthly"
+    groups:
+      portals-npm:
+        patterns:
+          - "*"
+
+  - package-ecosystem: "npm"
+    directory: "/workbench/remediate"
+    schedule:
+      interval: "monthly"
+    groups:
+      remediate-npm:
+        patterns:
+          - "*"
+
+  - package-ecosystem: "nuget"
+    directory: "/benchmark/src/AvdBenchmark.RpaWorker"
+    schedule:
+      interval: "monthly"
+    groups:
+      benchmark-nuget:
+        patterns:
+          - "*"
+
+  - package-ecosystem: "docker"
+    directory: "/workbench/buddy"
+    schedule:
+      interval: "monthly"
+    groups:
+      workbench-docker:
+        patterns:
+          - "*"
+
+  - package-ecosystem: "docker"
+    directory: "/workbench/mcp_server"
+    schedule:
+      interval: "monthly"
+    groups:
+      workbench-docker:
+        patterns:
+          - "*"
+
+  - package-ecosystem: "docker"
+    directory: "/workbench/spikes/s1a/agent_api"
+    schedule:
+      interval: "monthly"
+    groups:
+      workbench-docker:
+        patterns:
+          - "*"
+
+  - package-ecosystem: "docker"
+    directory: "/workbench/runner"
+    schedule:
+      interval: "monthly"
+    groups:
+      workbench-docker:
+        patterns:
+          - "*"

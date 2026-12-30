@@ -1,0 +1,8 @@
+# Keep standards/ un-attributed so standards/scripts/bundle/build_bundle.py attributes_guard passes.
+# Component directories carry their own .gitattributes where needed.
+.github/** text eol=lf
+portals/** text eol=lf
+portals/assets/fonts/*.woff2 -text
+*.sh text eol=lf
+*.ps1 text eol=lf
+*.cmd text eol=crlf

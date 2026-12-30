@@ -171,7 +171,8 @@ class ArtifactContractUnitTests(unittest.TestCase):
         app_js = (ROOT / "buddy/app/app.js").read_text(encoding="utf-8")
         self.assertIn("DISABLE_ROOT_SW_V1 = true", app_js)
         self.assertIn("unregisterRootServiceWorkers", app_js)
-        deploy_index = ROOT / "buddy/app/deploy/index.html"
+        self.assertFalse((ROOT / "buddy/app/deploy").exists())
+        deploy_index = ROOT.parent / "portals/deploy/index.html"
         self.assertTrue(deploy_index.is_file(), f"Missing {deploy_index}")
         self.assertNotIn("sw.js", deploy_index.read_text(encoding="utf-8"))
 
@@ -204,18 +205,14 @@ class TwoArtifactPackagingTests(unittest.TestCase):
             swa_dir = out_dir / "swa"
             swa_cfg_path = swa_dir / "staticwebapp.config.json"
             swa_manifest_path = swa_dir / "deploy-manifest.json"
-            swa_zip_path = swa_dir / "deploy" / "federalavd-deploy-offline.zip"
-            offline_zip_path = out_dir / "federalavd-deploy-offline.zip"
 
             self.assertTrue(swa_cfg_path.is_file())
             self.assertTrue(swa_manifest_path.is_file())
-            self.assertTrue(swa_zip_path.is_file())
-            self.assertTrue(offline_zip_path.is_file())
 
-            # Verify /.auth/me 403 and Zone A routes precede Zone B /* in staticwebapp.config.json
+            # Verify /.auth/me 403 precedes Zone B /* in staticwebapp.config.json
             swa_cfg = json.loads(swa_cfg_path.read_text(encoding="utf-8"))
             route_names = [r["route"] for r in swa_cfg["routes"]]
-            for required_route in ("/.auth/me", "/.auth/me/*", "/deploy", "/deploy/*", "/assess", "/assess/*", "/status", "/status/*", "/*"):
+            for required_route in ("/.auth/me", "/.auth/me/*", "/*"):
                 self.assertIn(required_route, route_names)
                 if required_route != "/*":
                     self.assertLess(route_names.index(required_route), route_names.index("/*"))
@@ -224,21 +221,6 @@ class TwoArtifactPackagingTests(unittest.TestCase):
             for auth_me in ("/.auth/me", "/.auth/me/*"):
                 self.assertIs(type(by_route[auth_me]["statusCode"]), int)
                 self.assertEqual(by_route[auth_me]["statusCode"], 403)
-
-            for bare in ("/deploy", "/assess", "/status"):
-                self.assertEqual(by_route[bare]["statusCode"], 302)
-                self.assertEqual(by_route[bare]["redirect"], bare + "/")
-
-            for zone_a_route in ("/deploy", "/deploy/*", "/assess", "/assess/*", "/status", "/status/*"):
-                hdrs = by_route[zone_a_route]["headers"]
-                self.assertEqual(hdrs["Content-Security-Policy"], build_artifacts.DEPLOY_CSP_HEADER)
-                self.assertIn("connect-src 'none'", hdrs["Content-Security-Policy"])
-                self.assertIn("form-action 'none'", hdrs["Content-Security-Policy"])
-                self.assertEqual(hdrs["X-Frame-Options"], "DENY")
-                self.assertEqual(hdrs["Referrer-Policy"], "no-referrer")
-                self.assertEqual(hdrs["X-Content-Type-Options"], "nosniff")
-                self.assertEqual(hdrs["Permissions-Policy"], "camera=(), microphone=(), geolocation=()")
-                self.assertEqual(hdrs["Cache-Control"], "no-store")
 
             zone_b_hdrs = by_route["/*"]["headers"]
             self.assertEqual(zone_b_hdrs["Content-Security-Policy"], build_artifacts.CSP_HEADER)
@@ -249,12 +231,6 @@ class TwoArtifactPackagingTests(unittest.TestCase):
 
             nav_excl = set(swa_cfg["navigationFallback"]["exclude"])
             for required_excl in (
-                "/deploy",
-                "/deploy/*",
-                "/assess",
-                "/assess/*",
-                "/status",
-                "/status/*",
                 "/api/*",
                 "/assets/*",
                 "/icons/*",
@@ -265,40 +241,8 @@ class TwoArtifactPackagingTests(unittest.TestCase):
 
             manifest = json.loads(swa_manifest_path.read_text(encoding="utf-8"))
             self.assertEqual(manifest["tier"], 0)
-            self.assertEqual(manifest["trustZone"], "A+B")
-            self.assertIn("deploy/federalavd-deploy-offline.zip", manifest["files"])
-            self.assertIn("assess/avd-assess-offline.zip", manifest["files"])
-            self.assertIn("status/avd-status-offline.zip", manifest["files"])
-
-            # Verify classic-script file:// offline ZIP contents
-            with zipfile.ZipFile(offline_zip_path, "r") as zf:
-                self.assertIsNone(zf.testzip())
-                names = set(zf.namelist())
-                self.assertNotIn("vendor-manifest.json", names)
-                self.assertNotIn("sw.js", names)
-                self.assertNotIn("assets/theme.js", names)
-                self.assertNotIn("assets/engine/probe.js", names)
-                self.assertFalse(any("axe-core" in n.lower() for n in names))
-
-                html = zf.read("index.html").decode("utf-8")
-                extractor = _HtmlLinkExtractor()
-                extractor.feed(html)
-                self.assertEqual(extractor.module_scripts, [])
-                self.assertEqual(extractor.inline_scripts, [])
-
-                html_nc = re.sub(r"<!--.*?-->", "", html, flags=re.DOTALL).lower()
-                for forbidden in ("unpkg", "jsdelivr", "cdnjs", "fonts.googleapis.com", "axe-core", "sw.js", "probe.js"):
-                    self.assertNotIn(forbidden, html_nc)
-
-                for ref in extractor.refs:
-                    if re.match(r"^(?:https?:|mailto:|#|data:|blob:)", ref, flags=re.IGNORECASE):
-                        continue
-                    clean = ref.split("#", 1)[0].split("?", 1)[0]
-                    self.assertIn(clean, names, f"Relative ref {ref!r} missing from offline ZIP")
-
-                offline_ds_css = zf.read("assets/avd-ops.css").decode("utf-8")
-                for font_ref in re.findall(r'url\(\s*["\']?([^"\')\s]+)["\']?\s*\)', offline_ds_css):
-                    self.assertIn(f"assets/{font_ref}", names, f"CSS url({font_ref}) missing from offline ZIP")
+            self.assertEqual(manifest["trustZone"], "B")
+            self.assertIn("index.html", manifest["files"])
 
 
 class ServerPerRouteCspTests(unittest.TestCase):
@@ -319,33 +263,19 @@ class ServerPerRouteCspTests(unittest.TestCase):
         self.httpd.server_close()
 
     def test_live_server_per_route_csp_and_deploy_routing(self) -> None:
-        # Zone A: GET /deploy/ -> 200 with DEPLOY_CSP_HEADER (connect-src 'none')
-        st, hdrs, body = _http_req(self.base_url, "/deploy/")
-        self.assertEqual(st, 200)
-        self.assertEqual(hdrs.get("content-security-policy"), buddy_server.DEPLOY_CSP_HEADER)
-        self.assertIn("connect-src 'none'", hdrs.get("content-security-policy", ""))
-        self.assertIn("frame-ancestors 'none'", hdrs.get("content-security-policy", ""))
-        self.assertEqual(hdrs.get("referrer-policy"), "no-referrer")
-        self.assertEqual(hdrs.get("x-content-type-options"), "nosniff")
-        self.assertIn(b"FederalAVD", body)
-
         # Zone A: GET /deploy -> 302 Location: /deploy/ with DEPLOY_CSP_HEADER
         st_redir, hdrs_redir, _ = _http_req(self.base_url, "/deploy")
         self.assertIn(st_redir, (301, 302))
         self.assertEqual(hdrs_redir.get("location"), "/deploy/")
         self.assertEqual(hdrs_redir.get("content-security-policy"), buddy_server.DEPLOY_CSP_HEADER)
 
-        # Zone A: GET /deploy/deploy.css -> 200 with DEPLOY_CSP_HEADER
-        st_css, hdrs_css, _ = _http_req(self.base_url, "/deploy/deploy.css")
-        self.assertEqual(st_css, 200)
-        self.assertEqual(hdrs_css.get("content-security-policy"), buddy_server.DEPLOY_CSP_HEADER)
-
-        # Zone A: missing file under /deploy/* -> 404 JSON with DEPLOY_CSP_HEADER (no Zone B HTML fallback)
-        st_404, hdrs_404, body_404 = _http_req(self.base_url, "/deploy/does-not-exist.html")
-        self.assertEqual(st_404, 404)
-        self.assertEqual(hdrs_404.get("content-security-policy"), buddy_server.DEPLOY_CSP_HEADER)
-        self.assertEqual(hdrs_404.get("cache-control"), "no-store")
-        self.assertEqual(json.loads(body_404.decode("utf-8")), {"error": "not-found"})
+        # Zone A retired mirror routes fail closed with 404 JSON and DEPLOY_CSP_HEADER (no Zone B HTML fallback)
+        for p in ("/deploy/", "/deploy/does-not-exist.html"):
+            st_404, hdrs_404, body_404 = _http_req(self.base_url, p)
+            self.assertEqual(st_404, 404)
+            self.assertEqual(hdrs_404.get("content-security-policy"), buddy_server.DEPLOY_CSP_HEADER)
+            self.assertEqual(hdrs_404.get("cache-control"), "no-store")
+            self.assertEqual(json.loads(body_404.decode("utf-8")), {"error": "not-found"})
 
         # Zone B: GET / and GET /api/status -> 200 with CSP_HEADER (connect-src 'self' + Trusted Types)
         for route in ("/", "/api/status"):

@@ -1,0 +1,75 @@
+name: CodeQL
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'standards/**'
+      - 'benchmark/**'
+      - 'workbench/**'
+      - 'portals/**'
+      - '.github/workflows/codeql.yml'
+      - '.github/codeql/**'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'standards/**'
+      - 'benchmark/**'
+      - 'workbench/**'
+      - 'portals/**'
+      - '.github/workflows/codeql.yml'
+      - '.github/codeql/**'
+  schedule:
+    - cron: '27 6 * * 1'
+
+permissions: {}
+
+jobs:
+  analyze:
+    name: Analyze (${{ matrix.language }})
+    runs-on: ${{ matrix.runs-on }}
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - language: csharp
+            runs-on: windows-latest
+            config: .github/codeql/codeql-config-csharp.yml
+          - language: python
+            runs-on: ubuntu-latest
+            config: .github/codeql/codeql-config-python.yml
+          - language: javascript-typescript
+            runs-on: ubuntu-latest
+            config: .github/codeql/codeql-config-js.yml
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          languages: ${{ matrix.language }}
+          config-file: ${{ matrix.config }}
+
+      - name: Setup .NET for C# CodeQL build
+        if: matrix.language == 'csharp'
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Build benchmark .NET projects (net48)
+        if: matrix.language == 'csharp'
+        run: |
+          dotnet build benchmark/src/AvdBenchmark.FixtureApp/AvdBenchmark.FixtureApp.csproj -c Release -p:RestoreLockedMode=true
+          dotnet build benchmark/src/AvdBenchmark.RpaWorker/AvdBenchmark.RpaWorker.csproj -c Release -p:RestoreLockedMode=true
+          dotnet build benchmark/src/AvdBenchmark.DriverCapture/AvdBenchmark.DriverCapture.csproj -c Release -p:RestoreLockedMode=true
+
+      - name: Perform CodeQL Analysis
+        uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          category: "/language:${{ matrix.language }}"

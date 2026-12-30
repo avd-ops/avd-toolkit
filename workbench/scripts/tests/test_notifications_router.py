@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import sys
 import unittest
+import urllib.parse
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
@@ -202,7 +203,9 @@ class RouterBehaviorTests(unittest.TestCase):
         clock[0] += timedelta(minutes=16)
         escalated = router.process_escalations()
         self.assertEqual(len(escalated), 1)
-        self.assertTrue(any(url.startswith("https://email.example.invalid") for url, _ in transport.calls))
+        self.assertTrue(
+            any(urllib.parse.urlsplit(url).hostname == "email.example.invalid" for url, _ in transport.calls)
+        )
 
     def test_halt_all_and_stop_spend_deliver_when_buddy_stopped(self) -> None:
         router, transport, _, _ = self._make_router()
@@ -232,7 +235,9 @@ class RouterBehaviorTests(unittest.TestCase):
         self.assertEqual(stop_spend["deliveries"][0]["error"], "avd-buddy-stopped")
         self.assertEqual(stop_spend["deliveries"][1]["channel"], "teams")
         self.assertTrue(stop_spend["deliveries"][1]["ok"])
-        self.assertFalse(any("push.example.invalid" in url for url, _ in transport.calls))
+        self.assertFalse(
+            any(urllib.parse.urlsplit(url).hostname == "push.example.invalid" for url, _ in transport.calls)
+        )
 
     def test_r17_redaction_and_channel_payloads(self) -> None:
         ev = NotificationEvent(

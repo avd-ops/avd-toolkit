@@ -1,0 +1,4 @@
+name: "CodeQL Python (standards + workbench)"
+paths:
+  - standards
+  - workbench

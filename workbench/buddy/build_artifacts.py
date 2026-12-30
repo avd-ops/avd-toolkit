@@ -592,8 +592,8 @@ def verify_offline_zip(zip_path: Path, *, surface: str = "deploy") -> dict[str, 
     }
 
 
-def build_staticwebapp_config() -> dict[str, Any]:
-    """Return Azure Static Web Apps config with /.auth/me 403 and Zone A routes strictly before /*."""
+def build_staticwebapp_config(surfaces: tuple[str, ...] = ("deploy", "assess", "status")) -> dict[str, Any]:
+    """Return Azure Static Web Apps config with /.auth/me 403 and optional Zone A routes strictly before /*."""
     zone_a_headers = {
         "Content-Security-Policy": DEPLOY_CSP_HEADER,
         "X-Frame-Options": "DENY",
@@ -608,67 +608,23 @@ def build_staticwebapp_config() -> dict[str, Any]:
         "X-Content-Type-Options": "nosniff",
         "Permissions-Policy": DEFAULT_PERMISSIONS_POLICY,
     }
+    routes: list[dict[str, Any]] = [
+        {"route": "/.auth/me", "statusCode": 403},
+        {"route": "/.auth/me/*", "statusCode": 403},
+    ]
+    nav_exclude: list[str] = []
+    for s in surfaces:
+        routes.append({"route": f"/{s}", "redirect": f"/{s}/", "statusCode": 302, "headers": dict(zone_a_headers)})
+        routes.append({"route": f"/{s}/*", "headers": dict(zone_a_headers)})
+        nav_exclude.extend([f"/{s}", f"/{s}/*"])
+    routes.append({"route": "/*", "headers": dict(zone_b_headers)})
+    nav_exclude.extend(["/api/*", "/assets/*", "/icons/*", "/sw.js", "/manifest.webmanifest"])
     return {
-        "routes": [
-            {
-                "route": "/.auth/me",
-                "statusCode": 403,
-            },
-            {
-                "route": "/.auth/me/*",
-                "statusCode": 403,
-            },
-            {
-                "route": "/deploy",
-                "redirect": "/deploy/",
-                "statusCode": 302,
-                "headers": dict(zone_a_headers),
-            },
-            {
-                "route": "/deploy/*",
-                "headers": dict(zone_a_headers),
-            },
-            {
-                "route": "/assess",
-                "redirect": "/assess/",
-                "statusCode": 302,
-                "headers": dict(zone_a_headers),
-            },
-            {
-                "route": "/assess/*",
-                "headers": dict(zone_a_headers),
-            },
-            {
-                "route": "/status",
-                "redirect": "/status/",
-                "statusCode": 302,
-                "headers": dict(zone_a_headers),
-            },
-            {
-                "route": "/status/*",
-                "headers": dict(zone_a_headers),
-            },
-            {
-                "route": "/*",
-                "headers": dict(zone_b_headers),
-            },
-        ],
+        "routes": routes,
         "globalHeaders": dict(zone_b_headers),
         "navigationFallback": {
             "rewrite": "/index.html",
-            "exclude": [
-                "/deploy",
-                "/deploy/*",
-                "/assess",
-                "/assess/*",
-                "/status",
-                "/status/*",
-                "/api/*",
-                "/assets/*",
-                "/icons/*",
-                "/sw.js",
-                "/manifest.webmanifest",
-            ],
+            "exclude": nav_exclude,
         },
         "mimeTypes": {
             ".webmanifest": "application/manifest+json",
@@ -694,7 +650,8 @@ def _copy_swa_bundle(app_dir: Path, swa_dir: Path, zip_paths: dict[str, Path]) -
         target_dir.mkdir(parents=True, exist_ok=True)
         shutil.copy2(zip_src, target_dir / SURFACE_ZIPS[surface])
 
-    swa_cfg = build_staticwebapp_config()
+    surfaces = tuple(s for s in ("deploy", "assess", "status") if s in zip_paths)
+    swa_cfg = build_staticwebapp_config(surfaces)
     _write_text_lf(swa_dir / "staticwebapp.config.json", json.dumps(swa_cfg, indent=2) + "\n")
 
     files_inventory: dict[str, dict[str, Any]] = {}
@@ -706,37 +663,44 @@ def _copy_swa_bundle(app_dir: Path, swa_dir: Path, zip_paths: dict[str, Path]) -
             "bytes": len(data),
         }
 
+    artifacts: dict[str, Any] = {}
+    if "deploy" in zip_paths:
+        artifacts["offlineZip"] = {
+            "path": "deploy/federalavd-deploy-offline.zip",
+            "sha256": files_inventory["deploy/federalavd-deploy-offline.zip"]["sha256"],
+            "bytes": files_inventory["deploy/federalavd-deploy-offline.zip"]["bytes"],
+        }
+    if "assess" in zip_paths:
+        artifacts["assessOfflineZip"] = {
+            "path": "assess/avd-assess-offline.zip",
+            "sha256": files_inventory["assess/avd-assess-offline.zip"]["sha256"],
+            "bytes": files_inventory["assess/avd-assess-offline.zip"]["bytes"],
+        }
+    if "status" in zip_paths:
+        artifacts["statusOfflineZip"] = {
+            "path": "status/avd-status-offline.zip",
+            "sha256": files_inventory["status/avd-status-offline.zip"]["sha256"],
+            "bytes": files_inventory["status/avd-status-offline.zip"]["bytes"],
+        }
+
+    csp_profiles: dict[str, Any] = {
+        "zoneB": {
+            "routes": ["/*"],
+            "contentSecurityPolicy": CSP_HEADER,
+        }
+    }
+    if surfaces:
+        csp_profiles["zoneA"] = {
+            "routes": [f"/{s}" for s in surfaces] + [f"/{s}/*" for s in surfaces],
+            "contentSecurityPolicy": DEPLOY_CSP_HEADER,
+        }
+
     manifest = {
         "schemaVersion": "workbench-deploy-manifest/v1",
         "tier": 0,
-        "trustZone": "A+B",
-        "cspProfiles": {
-            "zoneA": {
-                "routes": ["/deploy", "/deploy/*", "/assess", "/assess/*", "/status", "/status/*"],
-                "contentSecurityPolicy": DEPLOY_CSP_HEADER,
-            },
-            "zoneB": {
-                "routes": ["/*"],
-                "contentSecurityPolicy": CSP_HEADER,
-            },
-        },
-        "artifacts": {
-            "offlineZip": {
-                "path": "deploy/federalavd-deploy-offline.zip",
-                "sha256": files_inventory["deploy/federalavd-deploy-offline.zip"]["sha256"],
-                "bytes": files_inventory["deploy/federalavd-deploy-offline.zip"]["bytes"],
-            },
-            "assessOfflineZip": {
-                "path": "assess/avd-assess-offline.zip",
-                "sha256": files_inventory["assess/avd-assess-offline.zip"]["sha256"],
-                "bytes": files_inventory["assess/avd-assess-offline.zip"]["bytes"],
-            },
-            "statusOfflineZip": {
-                "path": "status/avd-status-offline.zip",
-                "sha256": files_inventory["status/avd-status-offline.zip"]["sha256"],
-                "bytes": files_inventory["status/avd-status-offline.zip"]["bytes"],
-            },
-        },
+        "trustZone": "A+B" if surfaces else "B",
+        "cspProfiles": csp_profiles,
+        "artifacts": artifacts,
         "files": files_inventory,
     }
     _write_text_lf(swa_dir / "deploy-manifest.json", json.dumps(manifest, indent=2) + "\n")
@@ -806,7 +770,7 @@ def _verify_vendor_manifests(swa_dir: Path, errors: list[str]) -> None:
                 errors.append(f"swa/{surface}/vendor-manifest.json SHA-256 mismatch for {rel}")
 
 
-def _verify_byte_budgets(swa_dir: Path, errors: list[str]) -> dict[str, int]:
+def _verify_byte_budgets(swa_dir: Path, errors: list[str], surfaces: tuple[str, ...] = ()) -> dict[str, int]:
     def _gz_sum(rel_paths: tuple[str, ...]) -> int:
         total = 0
         for rel in rel_paths:
@@ -818,37 +782,11 @@ def _verify_byte_budgets(swa_dir: Path, errors: list[str]) -> dict[str, int]:
         return total
 
     zone_b_js = _gz_sum(("app.js", "workbench.js", "fixtures.js", "assets/portal-theme.js"))
-    deploy_js = _gz_sum(
-        (
-            "deploy/deploy-theme.js",
-            "deploy/deploy-data.js",
-            "deploy/deploy-core.js",
-            "deploy/deploy-page.js",
-            *(f"assets/engine/{name}" for name in ENGINE_FILES),
-        )
-    )
-    assess_js = _gz_sum(
-        (
-            "assess/portal-config.js",
-            "assess/assess-catalog.js",
-            "assess/assess-core.js",
-            "assess/portal.js",
-            "assets/portal-theme.js",
-            *(f"assets/engine/{name}" for name in ENGINE_FILES),
-        )
-    )
-    status_js = _gz_sum(("status/status.js", "assets/portal-theme.js"))
+    if zone_b_js > MAX_ROUTE_INITIAL_JS_GZ_BYTES:
+        errors.append(f"zone_b_js gzipped size {zone_b_js} B > {MAX_ROUTE_INITIAL_JS_GZ_BYTES} B")
 
-    for label, val, limit in (
-        ("zone_b_js", zone_b_js, MAX_ROUTE_INITIAL_JS_GZ_BYTES),
-        ("deploy_js", deploy_js, MAX_DEPLOY_INITIAL_JS_GZ_BYTES),
-        ("assess_js", assess_js, MAX_ROUTE_INITIAL_JS_GZ_BYTES),
-        ("status_js", status_js, MAX_ROUTE_INITIAL_JS_GZ_BYTES),
-    ):
-        if val > limit:
-            errors.append(f"{label} gzipped size {val} B > {limit} B")
-
-    total_paths = (
+    budgets: dict[str, int] = {"zoneBJsGz": zone_b_js}
+    total_paths: list[str] = [
         "index.html",
         "app.css",
         "app.js",
@@ -863,27 +801,56 @@ def _verify_byte_budgets(swa_dir: Path, errors: list[str]) -> dict[str, int]:
         "assets/brand/favicon.svg",
         "assets/brand/mark.svg",
         *(f"assets/fonts/{f}" for f in CORE_OFFLINE_FONTS),
-        *(f"deploy/{f}" for f in DEPLOY_REQUIRED_FILES),
-        *(f"assess/{f}" for f in ASSESS_REQUIRED_FILES),
-        *(f"status/{f}" for f in STATUS_REQUIRED_FILES),
-        *(f"assets/engine/{f}" for f in ENGINE_FILES),
-    )
-    total_gz = _gz_sum(total_paths)
+    ]
+
+    if "deploy" in surfaces:
+        deploy_js = _gz_sum(
+            (
+                "deploy/deploy-theme.js",
+                "deploy/deploy-data.js",
+                "deploy/deploy-core.js",
+                "deploy/deploy-page.js",
+                *(f"assets/engine/{name}" for name in ENGINE_FILES),
+            )
+        )
+        if deploy_js > MAX_DEPLOY_INITIAL_JS_GZ_BYTES:
+            errors.append(f"deploy_js gzipped size {deploy_js} B > {MAX_DEPLOY_INITIAL_JS_GZ_BYTES} B")
+        budgets["deployJsGz"] = deploy_js
+        total_paths.extend(f"deploy/{f}" for f in DEPLOY_REQUIRED_FILES)
+    if "assess" in surfaces:
+        assess_js = _gz_sum(
+            (
+                "assess/portal-config.js",
+                "assess/assess-catalog.js",
+                "assess/assess-core.js",
+                "assess/portal.js",
+                "assets/portal-theme.js",
+                *(f"assets/engine/{name}" for name in ENGINE_FILES),
+            )
+        )
+        if assess_js > MAX_ROUTE_INITIAL_JS_GZ_BYTES:
+            errors.append(f"assess_js gzipped size {assess_js} B > {MAX_ROUTE_INITIAL_JS_GZ_BYTES} B")
+        budgets["assessJsGz"] = assess_js
+        total_paths.extend(f"assess/{f}" for f in ASSESS_REQUIRED_FILES)
+    if "status" in surfaces:
+        status_js = _gz_sum(("status/status.js", "assets/portal-theme.js"))
+        if status_js > MAX_ROUTE_INITIAL_JS_GZ_BYTES:
+            errors.append(f"status_js gzipped size {status_js} B > {MAX_ROUTE_INITIAL_JS_GZ_BYTES} B")
+        budgets["statusJsGz"] = status_js
+        total_paths.extend(f"status/{f}" for f in STATUS_REQUIRED_FILES)
+    if "deploy" in surfaces or "assess" in surfaces:
+        total_paths.extend(f"assets/engine/{f}" for f in ENGINE_FILES)
+
+    total_gz = _gz_sum(tuple(total_paths))
     if total_gz > MAX_TOTAL_BUNDLE_GZ_BYTES:
         errors.append(f"Combined total_paths gzipped size {total_gz} B > {MAX_TOTAL_BUNDLE_GZ_BYTES} B")
+    budgets["totalPathsGz"] = total_gz
 
     swa_uncompressed = sum(p.stat().st_size for p in swa_dir.rglob("*") if p.is_file())
     if swa_uncompressed > MAX_SWA_UNCOMPRESSED_BYTES:
         errors.append(f"SWA total uncompressed size {swa_uncompressed} B > {MAX_SWA_UNCOMPRESSED_BYTES} B (2.5 MiB)")
-
-    return {
-        "zoneBJsGz": zone_b_js,
-        "deployJsGz": deploy_js,
-        "assessJsGz": assess_js,
-        "statusJsGz": status_js,
-        "totalPathsGz": total_gz,
-        "swaUncompressedBytes": swa_uncompressed,
-    }
+    budgets["swaUncompressedBytes"] = swa_uncompressed
+    return budgets
 
 
 def _verify_public_safety(swa_dir: Path, errors: list[str]) -> None:
@@ -919,8 +886,10 @@ def verify_swa_bundle(swa_dir: Path) -> dict[str, Any]:
     errors: list[str] = []
     cfg_path = swa_dir / "staticwebapp.config.json"
     manifest_path = swa_dir / "deploy-manifest.json"
+    surfaces = tuple(s for s in ("deploy", "assess", "status") if (swa_dir / s).is_dir())
 
-    for surface, zip_name in SURFACE_ZIPS.items():
+    for surface in surfaces:
+        zip_name = SURFACE_ZIPS[surface]
         swa_zip = swa_dir / surface / zip_name
         if not swa_zip.is_file():
             errors.append(f"Missing SWA offline zip copy: {swa_zip}")
@@ -936,14 +905,17 @@ def verify_swa_bundle(swa_dir: Path) -> dict[str, Any]:
         cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
         routes = cfg.get("routes") or []
         route_names = [r.get("route") for r in routes]
-        required_routes = ("/.auth/me", "/.auth/me/*", "/deploy", "/deploy/*", "/assess", "/assess/*", "/status", "/status/*", "/*")
+        required_routes: list[str] = ["/.auth/me", "/.auth/me/*"]
+        for s in surfaces:
+            required_routes.extend([f"/{s}", f"/{s}/*"])
+        required_routes.append("/*")
         for required_route in required_routes:
             if required_route not in route_names:
                 errors.append(f"Missing route {required_route!r} in staticwebapp.config.json")
         if all(r in route_names for r in required_routes):
             idx_root = route_names.index("/*")
-            for pre_route in ("/.auth/me", "/.auth/me/*", "/deploy", "/deploy/*", "/assess", "/assess/*", "/status", "/status/*"):
-                if route_names.index(pre_route) >= idx_root:
+            for pre_route in required_routes:
+                if pre_route != "/*" and route_names.index(pre_route) >= idx_root:
                     errors.append(f"Route {pre_route!r} must precede /* in staticwebapp.config.json")
             if "/.auth/*" in route_names:
                 idx_auth_wild = route_names.index("/.auth/*")
@@ -956,12 +928,12 @@ def verify_swa_bundle(swa_dir: Path) -> dict[str, Any]:
             if entry.get("statusCode") != 403 or type(entry.get("statusCode")) is not int:
                 errors.append(f"Route {auth_me!r} must set integer statusCode 403")
 
-        for bare in ("/deploy", "/assess", "/status"):
+        for bare in (f"/{s}" for s in surfaces):
             entry = by_route.get(bare) or {}
             if entry.get("statusCode") != 302 or entry.get("redirect") != bare + "/":
                 errors.append(f"Bare route {bare!r} must 302 redirect to {bare + '/'!r}")
 
-        for za in ("/deploy", "/deploy/*", "/assess", "/assess/*", "/status", "/status/*"):
+        for za in [x for s in surfaces for x in (f"/{s}", f"/{s}/*")]:
             hdrs = (by_route.get(za) or {}).get("headers") or {}
             if hdrs.get("Content-Security-Policy") != DEPLOY_CSP_HEADER:
                 errors.append(f"Route {za!r} Content-Security-Policy mismatch")
@@ -983,25 +955,17 @@ def verify_swa_bundle(swa_dir: Path) -> dict[str, Any]:
             errors.append("globalHeaders Content-Security-Policy mismatch")
 
         nav_excludes = set(((cfg.get("navigationFallback") or {}).get("exclude")) or [])
-        for req_ex in (
-            "/deploy",
-            "/deploy/*",
-            "/assess",
-            "/assess/*",
-            "/status",
-            "/status/*",
-            "/api/*",
-            "/assets/*",
-            "/icons/*",
-            "/sw.js",
-            "/manifest.webmanifest",
-        ):
+        req_ex_list = ["/api/*", "/assets/*", "/icons/*", "/sw.js", "/manifest.webmanifest"]
+        for s in surfaces:
+            req_ex_list.extend([f"/{s}", f"/{s}/*"])
+        for req_ex in req_ex_list:
             if req_ex not in nav_excludes:
                 errors.append(f"navigationFallback.exclude missing {req_ex!r}")
 
     if manifest_path.is_file():
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-        if manifest.get("tier") != 0 or manifest.get("trustZone") != "A+B":
+        expected_tz = "A+B" if surfaces else "B"
+        if manifest.get("tier") != 0 or manifest.get("trustZone") != expected_tz:
             errors.append("deploy-manifest.json tier/trustZone mismatch")
         for rel, meta in (manifest.get("files") or {}).items():
             fpath = swa_dir / rel
@@ -1012,11 +976,10 @@ def verify_swa_bundle(swa_dir: Path) -> dict[str, Any]:
             if len(raw) != meta.get("bytes") or _sha256_bytes(raw) != meta.get("sha256"):
                 errors.append(f"deploy-manifest.json SHA-256/byte mismatch for {rel}")
 
-    _verify_vendor_manifests(swa_dir, errors)
-    _verify_hosted_sri(swa_dir, "deploy", errors)
-    _verify_hosted_sri(swa_dir, "assess", errors)
-    _verify_hosted_sri(swa_dir, "status", errors)
-    budgets = _verify_byte_budgets(swa_dir, errors)
+    if surfaces:
+        for surface in surfaces:
+            _verify_hosted_sri(swa_dir, surface, errors)
+    budgets = _verify_byte_budgets(swa_dir, errors, surfaces=surfaces)
     _verify_public_safety(swa_dir, errors)
 
     if errors:
@@ -1042,15 +1005,14 @@ def build_artifacts(
 
     _ensure_icons(resolved_app)
 
-    offline_dirs = {
+    present_surfaces = [s for s in ("deploy", "assess", "status") if (resolved_app / s).is_dir()]
+    offline_dir_map = {
         "deploy": resolved_out / "offline",
         "assess": resolved_out / "offline-assess",
         "status": resolved_out / "offline-status",
     }
-    zip_paths = {
-        surface: resolved_out / zip_name
-        for surface, zip_name in SURFACE_ZIPS.items()
-    }
+    offline_dirs = {s: offline_dir_map[s] for s in present_surfaces}
+    zip_paths = {s: resolved_out / SURFACE_ZIPS[s] for s in present_surfaces}
     swa_dir = resolved_out / "swa"
 
     for surface, off_dir in offline_dirs.items():
@@ -1067,8 +1029,8 @@ def build_artifacts(
 
     return {
         "outDir": str(resolved_out),
-        "offlineDir": str(offline_dirs["deploy"]),
-        "zip": zip_reports["deploy"],
+        "offlineDir": str(offline_dir_map["deploy"]) if "deploy" in offline_dirs else None,
+        "zip": zip_reports.get("deploy"),
         "zips": zip_reports,
         "swa": swa_report,
     }

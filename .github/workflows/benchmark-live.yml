@@ -1,0 +1,93 @@
+name: Benchmark Live Dispatch
+
+# Spend-bearing benchmark/ runner workflow.
+# Protected by GitHub Environment 'benchmark-live' (required reviewer + OIDC job_workflow_ref + environment subject pinning)
+# and explicit 'go batch <id> $<total>' operator confirmation.
+
+on:
+  workflow_dispatch:
+    inputs:
+      go_batch:
+        description: 'Owner approval phrase matching "go batch <id> $<total>"'
+        required: true
+        type: string
+      batch_id:
+        description: 'Batch identifier (bYYYYMMDD-NNNN)'
+        required: true
+        type: string
+      group_id:
+        description: 'Target group identifier inside the batch'
+        required: true
+        type: string
+      cloud_profile:
+        description: 'Target cloud profile'
+        required: true
+        type: choice
+        default: 'commercial'
+        options:
+          - commercial
+          - usgov
+
+permissions: {}
+
+concurrency:
+  group: benchmark-live-${{ inputs.batch_id }}
+  cancel-in-progress: false
+
+jobs:
+  dispatch:
+    name: Validate go-batch approval & run gated benchmark
+    runs-on: ubuntu-latest
+    environment: benchmark-live
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      GO_BATCH: ${{ inputs.go_batch }}
+      BATCH_ID: ${{ inputs.batch_id }}
+      GROUP_ID: ${{ inputs.group_id }}
+      CLOUD_PROFILE: ${{ inputs.cloud_profile }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Enforce go-batch approval phrase and identifier syntax
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ ! "$BATCH_ID" =~ ^b[0-9]{8}-[0-9]{4}(-[a-z0-9._-]{1,24})?$ ]]; then
+            echo "::error::Invalid batch_id format: $BATCH_ID"
+            exit 1
+          fi
+          if [[ ! "$GROUP_ID" =~ ^[a-z0-9][a-z0-9._-]{1,47}$ ]]; then
+            echo "::error::Invalid group_id format: $GROUP_ID"
+            exit 1
+          fi
+          if [[ ! "$GO_BATCH" =~ ^go\ batch\ ([A-Za-z0-9._-]+)\ \$[0-9]+(\.[0-9]{1,2})?$ ]]; then
+            echo "::error::go_batch must match 'go batch <id> $<total>'"
+            exit 1
+          fi
+          if [ "${BASH_REMATCH[1]}" != "$BATCH_ID" ]; then
+            echo "::error::go_batch batch id '${BASH_REMATCH[1]}' does not match batch_id '$BATCH_ID'"
+            exit 1
+          fi
+
+      - name: Azure OIDC login (environment benchmark-live)
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Verify detached runner script syntax before dispatch
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ep = 'benchmark/scripts/runner/entrypoint.sh'
+          if ([System.IO.File]::ReadAllBytes($ep) -contains [byte]13) {
+            throw 'benchmark/scripts/runner/entrypoint.sh must have strictly LF line endings.'
+          }
+          bash -n $ep
+          if ($LASTEXITCODE -ne 0) { throw 'bash -n failed on benchmark/scripts/runner/entrypoint.sh' }
+          Write-Output "Validated environment benchmark-live gate for $env:BATCH_ID / $env:GROUP_ID ($env:CLOUD_PROFILE)."

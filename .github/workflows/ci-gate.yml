@@ -1,0 +1,360 @@
+name: CI Gate
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  changes:
+    name: Detect changed components
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      standards: ${{ steps.guard.outputs.standards }}
+      deploy: ${{ steps.guard.outputs.deploy }}
+      benchmark: ${{ steps.guard.outputs.benchmark }}
+      workbench: ${{ steps.guard.outputs.workbench }}
+      portals: ${{ steps.guard.outputs.portals }}
+      run_all: ${{ steps.guard.outputs.run_all }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        id: filter
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        with:
+          filters: |
+            standards:
+              - 'standards/**'
+            deploy:
+              - 'deploy/**'
+            benchmark:
+              - 'benchmark/**'
+            workbench:
+              - 'workbench/**'
+            portals:
+              - 'portals/**'
+            root:
+              - '.github/**'
+              - 'README.md'
+              - 'LICENSE'
+              - 'disclaimer.json'
+              - '.trivyignore.yaml'
+              - '.gitattributes'
+
+      - name: Fail-closed change classification
+        id: guard
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          FILTER_OUTCOME: ${{ steps.filter.outcome }}
+          OUT_STANDARDS: ${{ steps.filter.outputs.standards }}
+          OUT_DEPLOY: ${{ steps.filter.outputs.deploy }}
+          OUT_BENCHMARK: ${{ steps.filter.outputs.benchmark }}
+          OUT_WORKBENCH: ${{ steps.filter.outputs.workbench }}
+          OUT_PORTALS: ${{ steps.filter.outputs.portals }}
+          OUT_ROOT: ${{ steps.filter.outputs.root }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_CHANGED_FILES: ${{ github.event.pull_request.changed_files }}
+        run: |
+          set -euo pipefail
+          run_all="false"
+          if [ "$EVENT_NAME" != "pull_request" ]; then
+            run_all="true"
+          elif [ "$FILTER_OUTCOME" != "success" ]; then
+            echo "::warning::paths-filter failed ($FILTER_OUTCOME); failing closed to run all suites."
+            run_all="true"
+          elif [ "${OUT_ROOT:-false}" = "true" ]; then
+            run_all="true"
+          elif [ "${PR_CHANGED_FILES:-0}" -ge 300 ]; then
+            echo "::warning::PR touches >=300 files ($PR_CHANGED_FILES); failing closed to run all suites."
+            run_all="true"
+          elif [[ "${PR_BASE_SHA:-}" =~ ^[0-9a-f]{40}$ ]]; then
+            diff_count=$(git diff --name-only "${PR_BASE_SHA}...HEAD" | wc -l | tr -d ' ')
+            if [ "$diff_count" -ge 300 ]; then
+              run_all="true"
+            fi
+            if git diff --name-status --find-renames "${PR_BASE_SHA}...HEAD" | awk '
+              /^(R|D)/ {
+                if ($1 ~ /^R/) {
+                  split($2, a, "/"); split($3, b, "/");
+                  if (a[1] != b[1]) exit 10
+                } else {
+                  exit 10
+                }
+              }'; then
+              :
+            else
+              echo "::warning::Cross-boundary rename or deletion detected; failing closed to run all suites."
+              run_all="true"
+            fi
+          else
+            run_all="true"
+          fi
+          echo "run_all=$run_all" >> "$GITHUB_OUTPUT"
+          echo "standards=${OUT_STANDARDS:-false}" >> "$GITHUB_OUTPUT"
+          echo "deploy=${OUT_DEPLOY:-false}" >> "$GITHUB_OUTPUT"
+          echo "benchmark=${OUT_BENCHMARK:-false}" >> "$GITHUB_OUTPUT"
+          echo "workbench=${OUT_WORKBENCH:-false}" >> "$GITHUB_OUTPUT"
+          echo "portals=${OUT_PORTALS:-false}" >> "$GITHUB_OUTPUT"
+
+  hygiene:
+    name: Hygiene, no-HCL, and secret scan
+    needs: [changes]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: 'avd-ops/avd-ops'
+          ref: '0d35793ce98474b78ec8d53bc75b1a4789f43865'
+          path: '.avd-ops-tools'
+          sparse-checkout: |
+            scripts/ops/check_hygiene.py
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+
+      - name: Run check_hygiene.py and no-HCL guard
+        run: |
+          python3 -m pip install --quiet pyyaml==6.0.2
+          python3 .avd-ops-tools/scripts/ops/check_hygiene.py --root . --check-encoding --check-agent-safety --check-workflows
+          hcl_files=$(git ls-files '*.tf' '*.tfvars' '*.tf.json' '*.hcl' '*.pkr.json')
+          if [ -n "$hcl_files" ]; then
+            echo "::error::HCL files forbidden in avd-toolkit: $hcl_files"
+            exit 1
+          fi
+          python3 workbench/scripts/check_workflows.py .github/workflows/ci-gate.yml .github/workflows/codeql.yml .github/workflows/release-standards.yml .github/workflows/release-deploy.yml .github/workflows/release-benchmark.yml .github/workflows/release-workbench.yml workbench/templates/workflows/*.yml
+
+  standards:
+    name: Standards checks
+    needs: [changes]
+    if: ${{ needs.changes.outputs.standards == 'true' || needs.changes.outputs.run_all == 'true' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: standards
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Run standards checks and bundle dry-run
+        run: |
+          python3 -m pip install --quiet pyyaml jsonschema
+          python3 scripts/check_all.py
+          python3 scripts/bundle/build_bundle.py --check
+          python3 scripts/bundle/build_bundle.py --out out
+      - name: Run Pester bundle verifier
+        shell: pwsh
+        run: |
+          Install-Module Pester -MinimumVersion 5.5.0 -Force -SkipPublisherCheck -Scope CurrentUser
+          Import-Module Pester -MinimumVersion 5.5.0
+          $env:AVD_ASSESS_BUNDLE = (Resolve-Path ./out/bundle).Path
+          $c = New-PesterConfiguration
+          $c.Run.Path = './tests/AvdAssessBundle.Tests.ps1'
+          $c.Run.Exit = $true
+          Invoke-Pester -Configuration $c
+
+  deploy:
+    name: Deploy checks
+    needs: [changes]
+    if: ${{ needs.changes.outputs.deploy == 'true' || needs.changes.outputs.run_all == 'true' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: deploy
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+      - name: Python and Node deploy checks
+        run: |
+          python3 -m pip install --quiet jsonschema pytest
+          python3 scripts/ci/check_skill_safety.py
+          python3 scripts/ci/check_deploy_contracts.py
+          python3 scripts/ci/check_secure_defaults_gate.py
+          python3 -m unittest discover -s build/tests/ci -v
+          node --test "build/tests/portal/*.test.mjs" "build/tests/workflows/*.test.mjs"
+      - name: PSScriptAnalyzer and Pester
+        shell: pwsh
+        run: |
+          Install-Module PSScriptAnalyzer -RequiredVersion 1.25.0 -Scope CurrentUser -Force
+          Install-Module Pester -RequiredVersion 6.2.0 -Scope CurrentUser -Force -SkipPublisherCheck
+          Invoke-ScriptAnalyzer -Path scripts -Recurse -Settings ./PSScriptAnalyzerSettings.psd1 -EnableExit
+          Invoke-Pester -Path ./build/tests -CI
+          Invoke-Pester -Path ./tests/deploy -CI
+
+  benchmark-unix:
+    name: Benchmark checks (Ubuntu)
+    needs: [changes]
+    if: ${{ needs.changes.outputs.benchmark == 'true' || needs.changes.outputs.run_all == 'true' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: benchmark
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+      - name: Python, Node, and Pester checks
+        run: |
+          python3 -m pip install --quiet jsonschema
+          python3 -m unittest discover -s tests -v
+          node --test "tests/*.test.mjs"
+          bash -n scripts/runner/entrypoint.sh
+      - name: Pester runner and core tests
+        shell: pwsh
+        run: |
+          Install-Module Pester -MinimumVersion 5.5.0 -Scope CurrentUser -Force -SkipPublisherCheck
+          Invoke-Pester -Path ./tests -CI
+
+  benchmark-windows:
+    name: Benchmark .NET net48 build (Windows)
+    needs: [changes]
+    if: ${{ needs.changes.outputs.benchmark == 'true' || needs.changes.outputs.run_all == 'true' }}
+    runs-on: windows-latest
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: benchmark
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '8.0.x'
+      - name: Build net48 projects and run self-tests
+        shell: pwsh
+        run: |
+          dotnet build src/AvdBenchmark.FixtureApp/AvdBenchmark.FixtureApp.csproj -c Release -p:RestoreLockedMode=true -o out/rpa-bundle
+          dotnet build src/AvdBenchmark.RpaWorker/AvdBenchmark.RpaWorker.csproj -c Release -p:RestoreLockedMode=true -o out/rpa-bundle
+          dotnet build src/AvdBenchmark.DriverCapture/AvdBenchmark.DriverCapture.csproj -c Release -p:RestoreLockedMode=true -o out/rpa-bundle
+          .\out\rpa-bundle\AvdBenchmark.RpaWorker.exe --self-test
+          .\out\rpa-bundle\AvdBenchmark.DriverCapture.exe --self-test
+
+  workbench:
+    name: Workbench checks
+    needs: [changes]
+    if: ${{ needs.changes.outputs.workbench == 'true' || needs.changes.outputs.run_all == 'true' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+      - name: Workbench Python, Buddy, and Remediate checks
+        run: |
+          python3 -m pip install --quiet pyyaml==6.0.2 mcp==2.3.0 jsonschema
+          (cd workbench && bash scripts/check-no-ids.sh)
+          (cd workbench && python3 buddy/vendor_sync.py --verify)
+          (cd workbench && python3 buddy/build_artifacts.py --out "$RUNNER_TEMP/wb-dist" --verify)
+          (cd workbench && python3 -m unittest discover -s scripts/tests)
+          (cd workbench/remediate && node --test "tests/*.test.mjs")
+      - name: Remediate PowerShell checks
+        shell: pwsh
+        working-directory: workbench/remediate
+        run: |
+          Install-Module Pester -MinimumVersion 5.5.0 -Scope CurrentUser -Force -SkipPublisherCheck
+          Install-Module PSScriptAnalyzer -MinimumVersion 1.21.0 -Scope CurrentUser -Force -SkipPublisherCheck
+          Invoke-ScriptAnalyzer -Path ./scripts -Recurse -Settings ./PSScriptAnalyzerSettings.psd1 -EnableExit
+          Invoke-Pester -Path ./tests -CI
+
+  portals:
+    name: Portals checks
+    needs: [changes]
+    if: ${{ needs.changes.outputs.portals == 'true' || needs.changes.outputs.run_all == 'true' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+      - name: Run consolidated portals tests
+        working-directory: portals
+        run: node --test "tests/*.test.mjs"
+
+  ci-gate:
+    name: ci-gate
+    needs: [changes, hygiene, standards, deploy, benchmark-unix, benchmark-windows, workbench, portals]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      RES_CHANGES: ${{ needs.changes.result }}
+      RES_HYGIENE: ${{ needs.hygiene.result }}
+      RES_STANDARDS: ${{ needs.standards.result }}
+      RES_DEPLOY: ${{ needs.deploy.result }}
+      RES_BM_UNIX: ${{ needs.benchmark-unix.result }}
+      RES_BM_WIN: ${{ needs.benchmark-windows.result }}
+      RES_WORKBENCH: ${{ needs.workbench.result }}
+      RES_PORTALS: ${{ needs.portals.result }}
+    steps:
+      - name: Fail-closed aggregation
+        run: |
+          set -euo pipefail
+          if [ "$RES_CHANGES" != "success" ] || [ "$RES_HYGIENE" != "success" ]; then
+            echo "::error::Upstream changes ($RES_CHANGES) or hygiene ($RES_HYGIENE) did not succeed."
+            exit 1
+          fi
+          for res in "$RES_STANDARDS" "$RES_DEPLOY" "$RES_BM_UNIX" "$RES_BM_WIN" "$RES_WORKBENCH" "$RES_PORTALS"; do
+            if [ "$res" != "success" ] && [ "$res" != "skipped" ]; then
+              echo "::error::Component check result '$res' is neither success nor skipped."
+              exit 1
+            fi
+          done
+          echo "All required CI gate checks passed."

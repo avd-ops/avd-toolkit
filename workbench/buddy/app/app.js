@@ -1841,7 +1841,34 @@
     showScreen("chat");
   }
 
+  function refuseGitHubPagesBoot() {
+    if (
+      typeof window.location !== "undefined" &&
+      typeof window.location.hostname === "string" &&
+      window.location.hostname.toLowerCase().endsWith(".github.io")
+    ) {
+      const target = document.getElementById("main-content") || document.body;
+      if (target) {
+        while (target.firstChild) target.removeChild(target.firstChild);
+        const box = document.createElement("section");
+        box.setAttribute("role", "alert");
+        const h1 = document.createElement("h1");
+        h1.textContent = "Direct github.io hosting is disabled";
+        const p = document.createElement("p");
+        p.textContent = "GitHub Pages ignores HTTP CSP response headers and frame-ancestors. Open AVD Workbench at https://workbench.avd-ops.app/ or https://avd-ops.app/.";
+        box.appendChild(h1);
+        box.appendChild(p);
+        target.appendChild(box);
+      }
+      return true;
+    }
+    return false;
+  }
+
   async function bootstrap() {
+    if (refuseGitHubPagesBoot()) {
+      return;
+    }
     applyThemeSetting(state.settings.theme);
 
     const humorSelect = document.getElementById("setting-humor");
@@ -1865,10 +1892,13 @@
 
     const params = new URLSearchParams(window.location.search);
     const host = (window.location.hostname || "").toLowerCase();
+    if (host.endsWith(".github.io")) {
+      refuseGitHubPagesBoot();
+      return;
+    }
     if (
       params.get("sim") === "1" ||
       params.get("demo") === "1" ||
-      host.endsWith(".github.io") ||
       host === "buddy.avd-ops.dev" ||
       host === "avd-ops.app"
     ) {
@@ -2442,6 +2472,9 @@
   }
 
   document.addEventListener("DOMContentLoaded", () => {
+    if (refuseGitHubPagesBoot()) {
+      return;
+    }
     wireEvents();
     updateOfflineUI();
     registerServiceWorker();

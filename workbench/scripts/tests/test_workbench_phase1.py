@@ -101,16 +101,17 @@ class WorkbenchPhase1StaticTests(unittest.TestCase):
         ])
         self.assertLessEqual(zone_b_js_gz, 80 * 1024, f"Zone B initial JS {zone_b_js_gz} > 81920 B")
 
+        portals_dir = ROOT.parent / "portals"
         zone_a_js_gz = gz_bytes([
-            app_dir / "deploy/deploy-theme.js",
-            app_dir / "deploy/deploy-data.js",
-            app_dir / "deploy/deploy-core.js",
-            app_dir / "deploy/deploy-page.js",
-            app_dir / "assets/engine/core.js",
-            app_dir / "assets/engine/blocks.js",
-            app_dir / "assets/engine/runin.js",
-            app_dir / "assets/engine/statelines.js",
-            app_dir / "assets/engine/redact.js",
+            portals_dir / "deploy/deploy-theme.js",
+            portals_dir / "deploy/deploy-data.js",
+            portals_dir / "deploy/deploy-core.js",
+            portals_dir / "deploy/deploy-page.js",
+            portals_dir / "assets/engine/core.js",
+            portals_dir / "assets/engine/blocks.js",
+            portals_dir / "assets/engine/runin.js",
+            portals_dir / "assets/engine/statelines.js",
+            portals_dir / "assets/engine/redact.js",
         ])
         self.assertLessEqual(zone_a_js_gz, 96 * 1024, f"Zone A initial JS {zone_a_js_gz} > 98304 B")
 
@@ -137,8 +138,8 @@ class WorkbenchPhase1StaticTests(unittest.TestCase):
                     "assets/fonts/ibm-plex-mono-latin-400-normal.woff2",
                 )
             ),
-            *(p for p in sorted((app_dir / "deploy").iterdir()) if p.is_file() and p.name != "vendor-manifest.json"),
-            *(p for p in sorted((app_dir / "assets/engine").iterdir()) if p.is_file()),
+            *(p for p in sorted((portals_dir / "deploy").iterdir()) if p.is_file()),
+            *(p for p in sorted((portals_dir / "assets/engine").iterdir()) if p.is_file() and p.name in ("core.js", "blocks.js", "runin.js", "statelines.js", "redact.js")),
         ]
         combined_gz = gz_bytes(combined_paths)
         self.assertLessEqual(combined_gz, 400 * 1024, f"Combined transfer {combined_gz} > 409600 B")
@@ -176,21 +177,18 @@ class WorkbenchPhase1StaticTests(unittest.TestCase):
             expected = "sha384-" + base64.b64encode(hashlib.sha384(disk_path.read_bytes()).digest()).decode("ascii")
             self.assertEqual(integrity, expected, f"SRI hash mismatch for {ref}")
 
-        # Verify buddy/app/deploy/ classic scripts and vendor-manifest.json integrity
-        deploy_html = (app_dir / "deploy/index.html").read_text(encoding="utf-8")
+        # Verify retired Zone A deploy mirror is dropped and portals/deploy/ classic scripts carry SRI
+        self.assertFalse((app_dir / "deploy").exists(), "Duplicate buddy/app/deploy/ mirror must be dropped")
+        deploy_html = (ROOT.parent / "portals/deploy/index.html").read_text(encoding="utf-8")
         deploy_parser = _SriParser()
         deploy_parser.feed(deploy_html)
         self.assertGreaterEqual(len(deploy_parser.assets), 7)
         self.assertNotIn('type="module"', deploy_html.lower())
-        vendor_manifest = json.loads((app_dir / "deploy/vendor-manifest.json").read_text(encoding="utf-8"))
-        for rel, entry in vendor_manifest["files"].items():
-            actual_sha = hashlib.sha256((app_dir / rel).read_bytes()).hexdigest()
-            self.assertEqual(actual_sha, entry["vendoredSha256"], f"vendor-manifest SHA mismatch for {rel}")
 
     def test_p1_zero_ui_write_affordances(self) -> None:
         app_dir = ROOT / "buddy/app"
         wb_html = (app_dir / "index.html").read_text(encoding="utf-8")
-        deploy_html = (app_dir / "deploy/index.html").read_text(encoding="utf-8")
+        deploy_html = (ROOT.parent / "portals/deploy/index.html").read_text(encoding="utf-8")
         wb_js = (app_dir / "workbench.js").read_text(encoding="utf-8")
         app_js = (app_dir / "app.js").read_text(encoding="utf-8")
 

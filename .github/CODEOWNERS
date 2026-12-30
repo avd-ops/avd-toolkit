@@ -1,0 +1,8 @@
+# Protected governance, CI, standards, portals, and runner/guard boundaries (ADR 0084)
+/.github/workflows/** @nickprignano
+/.github/dependabot.yml @nickprignano
+/.github/CODEOWNERS @nickprignano
+/standards/** @nickprignano
+/portals/** @nickprignano
+/benchmark/scripts/runner/** @nickprignano
+/benchmark/infra/guard/** @nickprignano

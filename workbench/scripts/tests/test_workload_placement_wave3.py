@@ -1344,10 +1344,8 @@ class G9BundleBudgetAndFixtureValidationTests(unittest.TestCase):
             report = build_artifacts.build_artifacts(Path(tmp) / "dist", verify=True)
         budgets = report["swa"]["budgets"]
         self.assertLessEqual(budgets["zoneBJsGz"], 60 * 1024)
-        self.assertLessEqual(budgets["deployJsGz"], 96 * 1024)
-        self.assertLessEqual(budgets["assessJsGz"], 80 * 1024)
-        self.assertLessEqual(budgets["statusJsGz"], 80 * 1024)
         self.assertLessEqual(budgets["totalPathsGz"], 400 * 1024)
+        self.assertLessEqual(budgets["swaUncompressedBytes"], 2621440)
 
         node_bin = shutil.which("node")
         if not node_bin:

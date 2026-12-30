@@ -56,6 +56,9 @@ $repoRoot = Split-Path -Parent $PSScriptRoot
 
 $publicFamilyRepos = @(
     'avd-ops',
+    'avd-toolkit',
+    'avd-inspect',
+    'avd-archive',
     'avd-assess',
     'avd-azure',
     'avd-benchmark',
@@ -288,7 +291,7 @@ function Get-SampleBand {
 
 $pinsFile = Join-Path $repoRoot 'contracts/PINS.json'
 $pinsObj = Get-Content -Raw -LiteralPath $pinsFile | ConvertFrom-Json
-$assessCommit = [string]$pinsObj.sources.'avd-assess'.commit
+$assessCommit = if ($pinsObj.sources.PSObject.Properties['standards']) { [string]$pinsObj.sources.standards.commit } else { [string]$pinsObj.sources.'avd-assess'.commit }
 $benchmarkCommit = [string]$pinsObj.sources.'avd-benchmark'.commit
 
 $c25Payload = [ordered]@{

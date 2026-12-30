@@ -1,0 +1,142 @@
+name: Release Deploy (V2)
+
+on:
+  push:
+    tags:
+      - 'deploy/v*'
+
+permissions: {}
+
+concurrency:
+  group: release-deploy-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Build, SBOM, attest & publish deploy
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Verify strict 3-part SemVer tag on main
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^deploy/v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || {
+            echo "::error::$TAG must match deploy/vMAJOR.MINOR.PATCH"
+            exit 1
+          }
+          git fetch --no-tags origin main
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || {
+            echo "::error::$TAG ($GITHUB_SHA) is not an ancestor of origin/main"
+            exit 1
+          }
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+
+      - name: Validate labOnly notice, run deploy checks, package zip + SBOM (--no-cache)
+        run: |
+          set -euo pipefail
+          python3 -m pip install --no-cache-dir --quiet jsonschema pytest
+          (cd deploy && python3 scripts/ci/check_deploy_contracts.py && python3 scripts/ci/check_secure_defaults_gate.py)
+          VER="${TAG#deploy/v}"
+          mkdir -p out-deploy/assets
+          git archive --format=zip --prefix="avd-toolkit-deploy-${VER}/" -o "out-deploy/assets/avd-toolkit-deploy-${VER}.zip" "$GITHUB_SHA:deploy"
+          python3 - "$VER" "$GITHUB_SHA" <<'PY'
+          import hashlib, json, sys
+          from datetime import datetime, timezone
+          from pathlib import Path
+
+          ver, sha = sys.argv[1], sys.argv[2]
+          disc = json.loads(Path("disclaimer.json").read_text(encoding="utf-8"))
+          readme = Path("deploy/README.md").read_text(encoding="utf-8")
+          for phrase in disc["retiredPhrases"]["labOnly"]:
+              if phrase in readme:
+                  sys.exit(f"::error::deploy/README.md contains retired labOnly phrase {phrase!r}")
+          if disc["profiles"]["labOnly"]["summaryLong"] not in readme:
+              sys.exit("::error::deploy/README.md missing profiles.labOnly.summaryLong")
+
+          std_idx_sha = hashlib.sha256(Path("standards/index.json").read_bytes()).hexdigest()
+          std_pins_sha = hashlib.sha256(Path("deploy/contracts/PINS.json").read_bytes()).hexdigest()
+          zip_path = Path(f"out-deploy/assets/avd-toolkit-deploy-{ver}.zip")
+          zip_sha = hashlib.sha256(zip_path.read_bytes()).hexdigest()
+          (Path("out-deploy/assets") / f"{zip_path.name}.sha256").write_text(f"{zip_sha}  {zip_path.name}\n", encoding="utf-8")
+
+          sbom = {
+              "bomFormat": "CycloneDX",
+              "specVersion": "1.5",
+              "version": 1,
+              "metadata": {
+                  "timestamp": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                  "component": {
+                      "type": "application",
+                      "name": "avd-toolkit-deploy",
+                      "version": ver,
+                      "hashes": [{"alg": "SHA-256", "content": zip_sha}],
+                  },
+                  "properties": [
+                      {"name": "avd:deployCommit", "value": sha},
+                      {"name": "avd:standardsIndexSha256", "value": std_idx_sha},
+                      {"name": "avd:deployPinsSha256", "value": std_pins_sha},
+                  ],
+              },
+              "components": [],
+          }
+          sbom_path = Path(f"out-deploy/assets/avd-toolkit-deploy-{ver}.cdx.json")
+          sbom_path.write_text(json.dumps(sbom, indent=2) + "\n", encoding="utf-8")
+          sbom_sha = hashlib.sha256(sbom_path.read_bytes()).hexdigest()
+          (Path("out-deploy/assets") / f"{sbom_path.name}.sha256").write_text(f"{sbom_sha}  {sbom_path.name}\n", encoding="utf-8")
+          PY
+
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: 'out-deploy/assets/*'
+
+      - name: Generate and leak-scan release notes
+        run: |
+          set -euo pipefail
+          VER="${TAG#deploy/v}"
+          python3 - "$VER" "$GITHUB_SHA" "$GH_REPO" "$TAG" <<'PY'
+          import json, re, subprocess, sys
+          from pathlib import Path
+          ver, sha, repo, tag = sys.argv[1:]
+          raw = subprocess.check_output(["gh", "api", f"repos/{repo}/releases/generate-notes", "-f", f"tag_name={tag}"], text=True)
+          body = json.loads(raw).get("body", "").strip()
+          notes = (
+              f"`{repo}` `{tag}` (deploy `{ver}`, commit `{sha}`).\n\n"
+              "Artifacts are **unsigned, SLSA/provenance-attested (`$0/mo`)** with `.sha256` checksums and a CycloneDX SBOM.\n\n"
+              "Community research project. Use at your own risk. No warranty. Provided \"as is\" under MIT; not affiliated with employer or Microsoft.\n\n"
+              f"Verify: `gh attestation verify avd-toolkit-deploy-{ver}.zip --repo {repo} "
+              f"--signer-workflow {repo}/.github/workflows/release-deploy.yml --source-ref refs/tags/{tag} --deny-self-hosted-runners`\n\n"
+              f"{body}\n"
+          )
+          for pat, label in [
+              (r"[\u200e\u200f\u202a-\u202e\u2066-\u2069]", "bidi control char"),
+              (r"\b(?:ai-brain|me2|avd-sandbox|avd-research)\b", "banned term"),
+              (r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", "GUID"),
+              (r"\b(?:ghp_|gho_|github_pat_|AKIA)[A-Za-z0-9_]{10,}\b", "token"),
+          ]:
+              if re.search(pat, notes, re.I):
+                  sys.exit(f"::error::Release notes matched {label}")
+          Path("out-deploy/notes.md").write_text(notes, encoding="utf-8")
+          PY
+
+      - name: Publish immutable GitHub Release
+        run: |
+          set -euo pipefail
+          VER="${TAG#deploy/v}"
+          gh release create "$TAG" out-deploy/assets/* --draft --verify-tag --title "deploy v${VER}" --notes-file out-deploy/notes.md
+          gh release edit "$TAG" --draft=false

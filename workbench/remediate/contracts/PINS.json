@@ -3,7 +3,8 @@
   "consumer": "avd-remediate",
   "sources": {
     "avd-assess": {
-      "repository": "https://github.com/avd-ops/avd-assess",
+      "repository": "https://github.com/avd-ops/avd-toolkit",
+      "subdir": "standards/",
       "commit": "93d6474e99045ef7dbed82eb059ae9504e6e2b65",
       "files": {
         "contracts/fact-register.json": "23f8fa464c3bde50cb0c7fed76cb2a9677169c1201cb0f92c6c70b5409fdcd6e",
@@ -23,21 +24,23 @@
       }
     },
     "avd-landing-zone": {
-      "repository": "https://github.com/avd-ops/avd-landing-zone",
+      "repository": "https://github.com/avd-ops/avd-toolkit",
+      "subdir": "deploy/",
       "commit": "2c808222df9874a7fc26902594d800a2da8900e3",
       "files": {
         "contracts/control-planes.json": "cf321d1c98ea575e8d968fd66651b552d6338173b4df6c2ef19acb5d40bc1c63"
       }
     },
     "avd-current-state": {
-      "repository": "https://github.com/avd-ops/avd-current-state",
+      "repository": "https://github.com/avd-ops/avd-inspect",
       "commit": "78e4fda17b63afd492b444758e523c1fc476e394",
       "files": {
         "contracts/lz-parameters.json": "33bbf3ccdd17b6463b17395eeb550629c267e83bc40b030b3b135e29850b3a0f"
       }
     },
     "avd-swarm": {
-      "repository": "https://github.com/avd-ops/avd-swarm",
+      "repository": "https://github.com/avd-ops/avd-toolkit",
+      "subdir": "workbench/",
       "commit": "b8378574df59fee914a927526d5cb2a37121a05d",
       "actions": [
         "host.drain",
@@ -57,7 +60,8 @@
       ]
     },
     "avd-benchmark": {
-      "repository": "https://github.com/avd-ops/avd-benchmark",
+      "repository": "https://github.com/avd-ops/avd-toolkit",
+      "subdir": "benchmark/",
       "commit": "44fd1582f14861002183cdf9787fe4ff64297580",
       "contract": "avd-benchmark-result/v1"
     }

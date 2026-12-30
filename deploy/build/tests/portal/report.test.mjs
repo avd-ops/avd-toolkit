@@ -72,9 +72,9 @@ test('redact: the committed fixtures have nothing left to find except the placeh
 function walk(dir) {
   return readdirSync(dir).flatMap((n) => { const p = join(dir, n); return statSync(p).isDirectory() ? walk(p) : [p]; });
 }
-test('PUBLIC_IDS lists every GUID in bicep/, parameters/ and scripts/', () => {
+test('PUBLIC_IDS lists every GUID in parameters/ and scripts/', () => {
   const found = new Set();
-  for (const f of ['bicep', 'parameters', 'scripts'].flatMap((d) => walk(join(root, d))))
+  for (const f of ['parameters', 'scripts'].flatMap((d) => walk(join(root, d))))
     for (const m of readFileSync(f, 'utf8').matchAll(/\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi)) found.add(m[0].toLowerCase());
   const missing = [...found].filter((g) => !R.PUBLIC_IDS.includes(g));
   assert.deepEqual(missing, [], 'add these to PUBLIC_IDS in scripts/ops/redact-core.cjs (only if they are the same in every tenant)');

@@ -35,8 +35,9 @@ test('the vendored files match the hashes in design-system.lock.json', () => {
   }
 });
 
-test('site/portal/index.html and site/region-latency/index.html are static no-referrer link-only notices', () => {
-  for (const f of ['site/index.html', 'site/portal/index.html', 'site/region-latency/index.html']) {
+test('site/index.html and site/region-latency/index.html are static no-referrer link-only notices (legacy site/portal removed)', () => {
+  assert.equal(existsSync(join(root, 'site/portal')), false, 'legacy site/portal/ must be removed at HEAD (ADR 0078)');
+  for (const f of ['site/index.html', 'site/region-latency/index.html']) {
     const h = read(f);
     assert.match(h, /<meta name="referrer" content="no-referrer">/i, `${f}: missing no-referrer meta tag`);
     assert.match(h, /https:\/\/avd-ops\.app\/workbench\/deploy\//, `${f}: missing workbench deploy URL`);
@@ -46,10 +47,6 @@ test('site/portal/index.html and site/region-latency/index.html are static no-re
     assert.doesNotMatch(h, /<style\b|\sstyle\s*=|\son[a-z]+\s*=/i, `${f}: no inline style or event handlers`);
     assert.doesNotMatch(h, /fonts\.(googleapis|gstatic)\.com|<link[^>]+rel="stylesheet"[^>]+href="https?:/i, `${f}: no external stylesheet or font`);
   }
-  const portal = read('site/portal/index.html');
-  assert.match(portal, /<link rel="stylesheet" href="\.\.\/assets\/avd-ops\.css">/);
-  assert.match(portal, /<link rel="icon" href="\.\.\/assets\/brand\/favicon\.svg"/);
-  assert.match(portal, /<a href="https:\/\/avd-ops\.app\/workbench\/deploy\/"[^>]*>https:\/\/avd-ops\.app\/workbench\/deploy\/<\/a>/);
   const latency = read('site/region-latency/index.html');
   assert.match(latency, /<link rel="stylesheet" href="\.\.\/assets\/avd-ops\.css">/);
   assert.match(latency, /<link rel="icon" href="\.\.\/assets\/brand\/favicon\.svg"/);

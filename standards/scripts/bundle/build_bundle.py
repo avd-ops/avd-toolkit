@@ -103,6 +103,13 @@ def git(*args, binary=False):
     return r.stdout if binary else r.stdout.decode("utf-8")
 
 
+def git_prefix():
+    p = git("rev-parse", "--show-prefix").strip()
+    if p and not p.endswith("/"):
+        p += "/"
+    return p
+
+
 def glob_re(pattern):
     out = ""
     i = 0
@@ -124,7 +131,7 @@ PATTERNS = [glob_re(p) for p in INCLUDE]
 
 def members(ref):
     """The bundle's paths at a commit, from git ls-tree; refuses symlinks and submodules."""
-    entries = git("ls-tree", "-r", "-z", "--full-tree", ref, binary=True).decode("utf-8").split("\0")
+    entries = git("ls-tree", "-r", "-z", ref, binary=True).decode("utf-8").split("\0")
     paths = []
     for e in filter(None, entries):
         meta, path = e.split("\t", 1)
@@ -196,9 +203,10 @@ def validate_packaged_evidence(files):
 
 def build(ref="HEAD", version="0.0.0-dev", tag=None):
     """Returns (files {path: bytes}, manifest bytes, SHA256SUMS bytes, commit)."""
+    pfx = git_prefix()
     commit = git("rev-parse", f"{ref}^{{commit}}").strip()
     created = git("log", "-1", "--format=%cI", commit).strip()
-    files = {p: git("cat-file", "blob", f"{commit}:{p}", binary=True) for p in members(commit)}
+    files = {p: git("cat-file", "blob", f"{commit}:{pfx}{p}", binary=True) for p in members(commit)}
     ev_errs = validate_packaged_evidence(files)
     if ev_errs:
         raise SystemExit("RESULT FAIL bundle: " + "; ".join(ev_errs))
@@ -349,7 +357,9 @@ def leak_scan(files, wording):
 
 def attributes_guard(ref, paths):
     """No eol, text or export-* attribute may apply to a bundled path at this commit (section 4.1)."""
-    out = git("check-attr", f"--source={ref}", "-z", "text", "eol", "export-ignore", "export-subst", "--", *paths)
+    pfx = git_prefix()
+    rel_paths = [f"{pfx}{p}" for p in paths]
+    out = git("check-attr", f"--source={ref}", "-z", "text", "eol", "export-ignore", "export-subst", "--", *rel_paths)
     parts = out.split("\0")
     errors = []
     for i in range(0, len(parts) - 2, 3):
@@ -409,12 +419,13 @@ def id_paths_guard(files):
 
 def check(ref):
     print(f"Building the bundle from {ref} twice, from git blobs ...", flush=True)
+    pfx = git_prefix()
     files, manifest, sums, commit = build(ref)
     files2, manifest2, sums2, _ = build(ref)
     failures = []
     if manifest != manifest2 or sums != sums2 or zip_bytes(files, manifest, sums) != zip_bytes(files2, manifest2, sums2):
         failures.append("determinism: two builds of the same commit differ")
-    wording = json.loads(git("cat-file", "blob", f"{commit}:tests/wording.json"))
+    wording = json.loads(git("cat-file", "blob", f"{commit}:{pfx}tests/wording.json"))
     for name, errs in (("profile", profile_schema_check(manifest, files)),
                        ("gitattributes", attributes_guard(commit, sorted(files))),
                        ("asset names", basename_guard(files)),
@@ -445,9 +456,10 @@ def main(argv=None):
     ap.add_argument("--scan", nargs="+", metavar="FILE", help="run only the leak scan over these files (release notes)")
     a = ap.parse_args(argv)
     if a.scan:
+        pfx = git_prefix()
         commit = git("rev-parse", f"{a.ref}^{{commit}}").strip()
-        wording = json.loads(git("cat-file", "blob", f"{commit}:tests/wording.json"))
-        allow = {p: git("cat-file", "blob", f"{commit}:{p}", binary=True) for p in ("tests/public-ids.txt", "tests/public-ipv4.txt")}
+        wording = json.loads(git("cat-file", "blob", f"{commit}:{pfx}tests/wording.json"))
+        allow = {p: git("cat-file", "blob", f"{commit}:{pfx}{p}", binary=True) for p in ("tests/public-ids.txt", "tests/public-ipv4.txt")}
         errs = leak_scan(dict(allow, **{f: Path(f).read_bytes() for f in a.scan}), wording)
         for e in errs:
             print(f"RESULT FAIL leak scan: {e}")
@@ -458,10 +470,11 @@ def main(argv=None):
         return check(a.ref)
     version = "0.0.0-dev"
     if a.tag:
-        if not re.match(r"^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$", a.tag):
-            print(f"RESULT FAIL tag {a.tag} is not v<MAJOR.MINOR.PATCH>")
+        raw_tag = a.tag.removeprefix("standards/")
+        if not re.match(r"^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$", raw_tag):
+            print(f"RESULT FAIL tag {a.tag} is not [standards/]v<MAJOR.MINOR.PATCH>")
             return 1
-        version = a.tag[1:]
+        version = raw_tag[1:]
     if not a.out:
         ap.error("--out or --check is required")
     files, manifest, sums, commit = build(a.ref, version, a.tag)
