@@ -1,4 +1,4 @@
-# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """Tests for the published MCP tool layer (core-and-adapters.md WP4; governance.md section 2.3 layer 5; V1-3)."""
 
 import asyncio

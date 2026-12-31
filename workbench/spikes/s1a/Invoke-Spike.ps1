@@ -1,4 +1,4 @@
-# avd-swarm S1a spike, start to finish. Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# avd-swarm S1a spike, start to finish. Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 <#
 .SYNOPSIS
 Runs the whole S1a spike in one command: price, open the spend run, deploy, Q1-Q6, keep the

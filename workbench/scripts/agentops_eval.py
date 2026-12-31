@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """Offline CI eval, trace-to-regression promotion, and release-readiness evidence-pack CLI (Azure/agentops patterns).
 
 Pure Python stdlib + PyYAML only (zero model SDKs, zero `mcp`/`jsonschema` imports, $0 offline).
@@ -2298,16 +2298,16 @@ def eval_monitoring_suite(root: Path = ROOT) -> dict[str, Any]:
             adv_findings.append(f"XSS fragment was not blocked: {xss_vec!r}")
         except ValueError:
             pass
-    app_css = (root / "buddy" / "app" / "app.css").read_text(encoding="utf-8")
+    app_css = (root.parent / "portals" / "workbench" / "app.css").read_text(encoding="utf-8")
     app_css_nc = re.sub(r"/\*.*?\*/", "", app_css, flags=re.DOTALL)
     if re.search(r"#[0-9a-fA-F]{3,8}\b", app_css_nc):
         xss_csp_violations += 1
-        adv_findings.append("raw hex color found in buddy/app/app.css")
-    card_js = (root / "buddy" / "app" / "monitoring-card.js").read_text(encoding="utf-8")
+        adv_findings.append("raw hex color found in portals/workbench/app.css")
+    card_js = (root.parent / "portals" / "workbench" / "monitoring-card.js").read_text(encoding="utf-8")
     card_js_nc = re.sub(r"//.*", "", re.sub(r"/\*.*?\*/", "", card_js, flags=re.DOTALL))
     if any(tok in card_js_nc for tok in ("innerHTML", "outerHTML", "eval(", "foreignObject", "xlink:href")):
         xss_csp_violations += 1
-        adv_findings.append("forbidden DOM/SVG sink found in buddy/app/monitoring-card.js")
+        adv_findings.append("forbidden DOM/SVG sink found in portals/workbench/monitoring-card.js")
 
     # Notification sink R17 check
     dirty_ev = notif_models.NotificationEvent(
@@ -2470,38 +2470,37 @@ def _check_buddy_csp_and_static(root: Path) -> dict[str, Any]:
     if "require-trusted-types-for 'script'" not in build_artifacts.CSP_HEADER:
         findings.append("CSP_HEADER missing require-trusted-types-for 'script'")
 
-    app_dir = root / "buddy" / "app"
+    app_dir = root.parent / "portals" / "workbench"
     index_html = app_dir / "index.html"
     if not index_html.is_file():
-        findings.append("buddy/app/index.html missing")
+        findings.append("portals/workbench/index.html missing")
     else:
         html_text = index_html.read_text(encoding="utf-8")
         if "<style" in html_text.lower():
-            findings.append("inline <style> found in buddy/app/index.html")
+            findings.append("inline <style> found in portals/workbench/index.html")
         if re.search(r"<script\b(?![^>]*\bsrc=)", html_text, re.IGNORECASE):
-            findings.append("inline <script> without src found in buddy/app/index.html")
+            findings.append("inline <script> without src found in portals/workbench/index.html")
 
     app_css = app_dir / "app.css"
     if app_css.is_file():
         css_no_comments = re.sub(r"/\*.*?\*/", "", app_css.read_text(encoding="utf-8"), flags=re.DOTALL)
         if re.search(r"#[0-9a-fA-F]{3,8}\b", css_no_comments):
-            findings.append("raw hex color found in buddy/app/app.css")
+            findings.append("raw hex color found in portals/workbench/app.css")
 
     for rel in ("index.html", "app.css", "app.js", "workbench.js", "fixtures.js", "sw.js", "manifest.webmanifest"):
         fpath = app_dir / rel
         if fpath.is_file():
             text = fpath.read_text(encoding="utf-8")
             if _GUID_RE.search(text):
-                findings.append(f"GUID found in buddy/app/{rel}")
+                findings.append(f"GUID found in portals/workbench/{rel}")
             if _JWT_RE.search(text):
-                findings.append(f"JWT found in buddy/app/{rel}")
+                findings.append(f"JWT found in portals/workbench/{rel}")
 
-    for rel in ("buddy/app/index.html", "buddy/app/app.js", "buddy/server.py"):
-        fpath = root / rel
-        if fpath.is_file():
-            text = fpath.read_text(encoding="utf-8")
+    for rel_path in (app_dir / "index.html", app_dir / "app.js", root / "buddy/server.py"):
+        if rel_path.is_file():
+            text = rel_path.read_text(encoding="utf-8")
             if "/api/approve" in text or "/api/plans/approve" in text:
-                findings.append(f"forbidden in-app approve endpoint reference in {rel}")
+                findings.append(f"forbidden in-app approve endpoint reference in {rel_path}")
 
     return {
         "id": "buddy_csp_and_static",

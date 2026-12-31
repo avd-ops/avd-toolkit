@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """4-stage deterministic-first router for avd-assistant (docs/assistant-spec.md).
 
 Pure Python stdlib + PyYAML only. Holds zero model credentials and imports zero model SDKs (F3).

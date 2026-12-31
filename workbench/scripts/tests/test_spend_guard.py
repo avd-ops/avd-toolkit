@@ -1,4 +1,4 @@
-# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """Tests for the public spend guard, spend/spend_guard.py (docs/spend.md section 2). Offline: no az calls."""
 
 import json

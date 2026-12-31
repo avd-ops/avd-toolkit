@@ -1,4 +1,4 @@
-# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """AVD Workbench Phase 1 tests covering all P1-tagged rows of docs/workbench-spec.md section 10."""
 
 from __future__ import annotations
@@ -57,13 +57,13 @@ def _http_req(
 
 class WorkbenchPhase1StaticTests(unittest.TestCase):
     def test_p1_manifest_notice_devmode_and_breakpoints(self) -> None:
-        manifest = json.loads((ROOT / "buddy/app/manifest.webmanifest").read_text(encoding="utf-8"))
+        manifest = json.loads((ROOT.parent / "portals/workbench/manifest.webmanifest").read_text(encoding="utf-8"))
         self.assertEqual(manifest["name"], "AVD Workbench")
         self.assertEqual(manifest["short_name"], "Workbench")
 
-        html = (ROOT / "buddy/app/index.html").read_text(encoding="utf-8")
+        html = (ROOT.parent / "portals/workbench/index.html").read_text(encoding="utf-8")
         self.assertIn("wb-notice-bar warn", html)
-        self.assertIn("Personal research project", html)
+        self.assertIn("Community research project", html)
         self.assertIn('id="command-palette"', html)
         self.assertIn('closedby="any"', html)
         self.assertNotIn('role="dialog"', html)
@@ -73,14 +73,14 @@ class WorkbenchPhase1StaticTests(unittest.TestCase):
         self.assertIn('id="tab-evidence"', html)
         self.assertIn('id="zero-token-toggle"', html)
 
-        css = (ROOT / "buddy/app/app.css").read_text(encoding="utf-8")
+        css = (ROOT.parent / "portals/workbench/app.css").read_text(encoding="utf-8")
         css_nc = re.sub(r"/\*.*?\*/", "", css, flags=re.DOTALL)
         self.assertIsNone(re.search(r"#[0-9a-fA-F]{3,8}\b", css_nc), "Raw hex found in app.css")
         for bp in ("767px", "768px", "1024px", "1200px"):
             self.assertIn(bp, css)
 
     def test_p1_zero_innerhtml_and_js_budget(self) -> None:
-        app_dir = ROOT / "buddy/app"
+        app_dir = ROOT.parent / "portals/workbench"
         for rel in ("app.js", "workbench.js", "fixtures.js", "sw.js"):
             text = (app_dir / rel).read_text(encoding="utf-8")
             # Strip line and block comments before checking for Trusted Types sinks
@@ -97,7 +97,7 @@ class WorkbenchPhase1StaticTests(unittest.TestCase):
             app_dir / "app.js",
             app_dir / "workbench.js",
             app_dir / "fixtures.js",
-            app_dir / "assets/theme.js",
+            app_dir.parent / "assets/theme.js",
         ])
         self.assertLessEqual(zone_b_js_gz, 80 * 1024, f"Zone B initial JS {zone_b_js_gz} > 81920 B")
 
@@ -117,7 +117,7 @@ class WorkbenchPhase1StaticTests(unittest.TestCase):
 
         combined_paths = [
             *(
-                app_dir / rel
+                (app_dir / rel).resolve()
                 for rel in (
                     "index.html",
                     "app.css",
@@ -125,17 +125,17 @@ class WorkbenchPhase1StaticTests(unittest.TestCase):
                     "workbench.js",
                     "fixtures.js",
                     "manifest.webmanifest",
-                    "assets/avd-ops.css",
-                    "assets/avd-ops-portal.css",
-                    "assets/avd-ops-shell.css",
-                    "assets/adopter-palettes.css",
-                    "assets/theme.js",
-                    "assets/brand/favicon.svg",
-                    "assets/brand/mark.svg",
-                    "assets/fonts/inter-latin-400-normal.woff2",
-                    "assets/fonts/inter-latin-600-normal.woff2",
-                    "assets/fonts/schibsted-grotesk-latin-600-normal.woff2",
-                    "assets/fonts/ibm-plex-mono-latin-400-normal.woff2",
+                    "../assets/avd-ops.css",
+                    "../assets/avd-ops-portal.css",
+                    "../assets/avd-ops-shell.css",
+                    "../assets/adopter-palettes.css",
+                    "../assets/theme.js",
+                    "../assets/brand/favicon.svg",
+                    "../assets/brand/mark.svg",
+                    "../assets/fonts/inter-latin-400-normal.woff2",
+                    "../assets/fonts/inter-latin-600-normal.woff2",
+                    "../assets/fonts/schibsted-grotesk-latin-600-normal.woff2",
+                    "../assets/fonts/ibm-plex-mono-latin-400-normal.woff2",
                 )
             ),
             *(p for p in sorted((portals_dir / "deploy").iterdir()) if p.is_file()),
@@ -150,7 +150,7 @@ class WorkbenchPhase1StaticTests(unittest.TestCase):
         self.assertIn("history.replaceState", wb_js)
 
     def test_p1_sri_integrity_hashes_and_deploy_manifest(self) -> None:
-        app_dir = ROOT / "buddy/app"
+        app_dir = ROOT.parent / "portals/workbench"
 
         class _SriParser(HTMLParser):
             def __init__(self) -> None:
@@ -172,13 +172,13 @@ class WorkbenchPhase1StaticTests(unittest.TestCase):
             self.assertIsNotNone(integrity, f"Missing SRI integrity on {kind} {ref}")
             self.assertTrue((integrity or "").startswith("sha384-"), f"Expected sha384 SRI on {ref}, got {integrity}")
             rel_path = ref.split("?", 1)[0].split("#", 1)[0]
-            disk_path = app_dir / rel_path
+            disk_path = (app_dir / rel_path).resolve()
             self.assertTrue(disk_path.is_file(), f"SRI asset missing on disk: {rel_path}")
             expected = "sha384-" + base64.b64encode(hashlib.sha384(disk_path.read_bytes()).digest()).decode("ascii")
             self.assertEqual(integrity, expected, f"SRI hash mismatch for {ref}")
 
-        # Verify retired Zone A deploy mirror is dropped and portals/deploy/ classic scripts carry SRI
-        self.assertFalse((app_dir / "deploy").exists(), "Duplicate buddy/app/deploy/ mirror must be dropped")
+        # Verify legacy buddy/app/ mirror is dropped and portals/deploy/ classic scripts carry SRI
+        self.assertFalse((ROOT / "buddy/app").exists(), "Legacy buddy/app/ mirror must be dropped")
         deploy_html = (ROOT.parent / "portals/deploy/index.html").read_text(encoding="utf-8")
         deploy_parser = _SriParser()
         deploy_parser.feed(deploy_html)
@@ -186,7 +186,7 @@ class WorkbenchPhase1StaticTests(unittest.TestCase):
         self.assertNotIn('type="module"', deploy_html.lower())
 
     def test_p1_zero_ui_write_affordances(self) -> None:
-        app_dir = ROOT / "buddy/app"
+        app_dir = ROOT.parent / "portals/workbench"
         wb_html = (app_dir / "index.html").read_text(encoding="utf-8")
         deploy_html = (ROOT.parent / "portals/deploy/index.html").read_text(encoding="utf-8")
         wb_js = (app_dir / "workbench.js").read_text(encoding="utf-8")
@@ -261,7 +261,7 @@ class WorkbenchPhase1StaticTests(unittest.TestCase):
             ),
             ["aside-in-hard-steady"],
         )
-        app_js = (ROOT / "buddy/app/app.js").read_text(encoding="utf-8")
+        app_js = (ROOT.parent / "portals/workbench/app.js").read_text(encoding="utf-8")
         self.assertIn('resolvedMode === "hard-steady"', app_js)
         self.assertIn(r"\/subscriptions\/", app_js)
         self.assertIn("[0-9a-f]{32}", app_js)
@@ -281,30 +281,30 @@ class WorkbenchPhase1StaticTests(unittest.TestCase):
     def test_ds_v31_theme_lock_and_palettes(self) -> None:
         import hashlib
 
-        lock_path = ROOT / "buddy/app/assets/design-system.lock.json"
+        lock_path = ROOT.parent / "portals/assets/design-system.lock.json"
         lock = json.loads(lock_path.read_text(encoding="utf-8"))
-        self.assertEqual(lock["tag"], "ds-v3.1.0")
-        self.assertEqual(lock["commit"], "680791f1a1dcfab38ab6621f3b022232a7e84302")
+        self.assertEqual(lock["tag"], "ds-v3.1.3")
+        self.assertEqual(lock["commit"], "0509b16502164498f4ed127c161f6b916ae4d178")
         for rel, expected_sha in lock["files"].items():
-            asset = ROOT / "buddy/app/assets" / rel
+            asset = ROOT.parent / "portals/assets" / rel
             self.assertTrue(asset.is_file(), f"Missing vendored asset {rel}")
             actual_sha = hashlib.sha256(asset.read_bytes()).hexdigest()
             self.assertEqual(actual_sha, expected_sha, f"SHA mismatch for {rel}")
 
-        palettes_css = (ROOT / "buddy/app/assets/adopter-palettes.css").read_text(encoding="utf-8")
+        palettes_css = (ROOT.parent / "portals/assets/adopter-palettes.css").read_text(encoding="utf-8")
         for pal in ("cobalt", "slate", "forest", "amber"):
             self.assertIn(f'[data-palette="{pal}"]', palettes_css)
         for font in ("grotesk-inter", "grotesk-plex", "system-sans", "editorial-serif", "grotesk-sans"):
             self.assertIn(f'[data-font="{font}"]', palettes_css)
 
-        html = (ROOT / "buddy/app/index.html").read_text(encoding="utf-8")
+        html = (ROOT.parent / "portals/workbench/index.html").read_text(encoding="utf-8")
         self.assertIn("assets/adopter-palettes.css", html)
         self.assertIn('id="setting-palette"', html)
         self.assertIn('id="setting-font"', html)
         self.assertIn("prignano.ai", html)
 
     def test_option_a_header_icon_tools_and_mobile_only_menu(self) -> None:
-        html = (ROOT / "buddy/app/index.html").read_text(encoding="utf-8")
+        html = (ROOT.parent / "portals/workbench/index.html").read_text(encoding="utf-8")
         self.assertIn("wb-top-tools", html)
         self.assertIn('id="wb-rail-toggle"', html)
         self.assertIn('id="wb-settings-btn"', html)
@@ -313,14 +313,14 @@ class WorkbenchPhase1StaticTests(unittest.TestCase):
         self.assertIn('data-cmd="nav:settings"', html)
         self.assertNotIn('<a href="deploy/" class="menu-item">', html)
 
-        css = (ROOT / "buddy/app/app.css").read_text(encoding="utf-8")
+        css = (ROOT.parent / "portals/workbench/app.css").read_text(encoding="utf-8")
         self.assertIn(".wb-icon-btn", css)
         self.assertIn(".wb-mobile-only", css)
         self.assertIn('html[data-dev="on"] .dev-id', css)
         css_nc = re.sub(r"/\*.*?\*/", "", css, flags=re.DOTALL)
         self.assertIsNone(re.search(r"#[0-9a-fA-F]{3,8}\b", css_nc), "Raw hex found in app.css")
 
-        app_js = (ROOT / "buddy/app/app.js").read_text(encoding="utf-8")
+        app_js = (ROOT.parent / "portals/workbench/app.js").read_text(encoding="utf-8")
         self.assertIn('ev.key !== "Escape"', app_js)
         self.assertNotIn("menuDevBtn.textContent", app_js)
         self.assertIn('brandBtn.addEventListener("click", () => showScreen("chat"))', app_js)

@@ -1,4 +1,4 @@
-# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """Unit tests for ADR 0075 Phase A Track 1: `mission-overview/v1` and `plan-gate-inspector/v1` extensions."""
 
 from __future__ import annotations

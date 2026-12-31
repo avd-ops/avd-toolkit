@@ -1,4 +1,4 @@
-# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """Tests for Milestone 4 (R5): 3-layer monitoring runbooks, >=28d baselines, Type-7 quantiles,
 censoring suppression, BH FDR, C25 matching, 2-tier readiness, sticky provenance, R17 sink safety,
 session-timeline-card.v1.schema.json, SVG/HTML sanitization, and monitoring-card.js DOM/XSS/CSP parity.
@@ -609,12 +609,13 @@ class VisualCardContractAndSecurityTests(unittest.TestCase):
             mcp_apps.validate_visual_card_payload(bad_card)
 
     def test_frontend_static_security_no_raw_hex_no_innerhtml_and_sri(self) -> None:
-        css = (ROOT / "buddy/app/app.css").read_text(encoding="utf-8")
+        wb_dir = ROOT.parent / "portals/workbench"
+        css = (wb_dir / "app.css").read_text(encoding="utf-8")
         css_nc = re.sub(r"/\*.*?\*/", "", css, flags=re.DOTALL)
         self.assertIsNone(re.search(r"#[0-9a-fA-F]{3,8}\b", css_nc))
 
-        for rel in ("buddy/app/monitoring-card.js", "buddy/app/workbench.js"):
-            js_src = (ROOT / rel).read_text(encoding="utf-8")
+        for rel in ("monitoring-card.js", "workbench.js"):
+            js_src = (wb_dir / rel).read_text(encoding="utf-8")
             code_only = re.sub(r"/\*.*?\*/", "", js_src, flags=re.DOTALL)
             code_only = re.sub(r"//.*", "", code_only)
             self.assertNotIn("innerHTML", code_only)
@@ -623,15 +624,15 @@ class VisualCardContractAndSecurityTests(unittest.TestCase):
             self.assertNotIn("foreignObject", code_only)
             self.assertNotIn("xlink:href", code_only)
 
-        html = (ROOT / "buddy/app/index.html").read_text(encoding="utf-8")
+        html = (wb_dir / "index.html").read_text(encoding="utf-8")
         self.assertNotIn("monitoring-card.js", html)
         self.assertNotIn("style=", html)
         self.assertNotIn("<style", html.lower())
-        self.assertTrue((ROOT / "buddy/app/monitoring-card.js").is_file())
-        wb_js = (ROOT / "buddy/app/workbench.js").read_text(encoding="utf-8")
+        self.assertTrue((wb_dir / "monitoring-card.js").is_file())
+        wb_js = (wb_dir / "workbench.js").read_text(encoding="utf-8")
         self.assertIn("monitoring-card.js?v=2", wb_js)
 
-        app_js = (ROOT / "buddy/app/app.js").read_text(encoding="utf-8")
+        app_js = (wb_dir / "app.js").read_text(encoding="utf-8")
         self.assertIn("turnPayload.stickyProvenance = stickyProv", app_js)
         self.assertIn("turnPayload.stickyFindingOnly = stickyFindingOnly", app_js)
         self.assertIn("delete inputEl.dataset.stickyProvenance", app_js)
@@ -641,7 +642,7 @@ class VisualCardContractAndSecurityTests(unittest.TestCase):
         if not node_bin:
             self.skipTest("node not installed")
         card_json = json.dumps(_valid_timeline_card())
-        js_path = (ROOT / "buddy/app/monitoring-card.js").resolve().as_posix()
+        js_path = (ROOT.parent / "portals/workbench/monitoring-card.js").resolve().as_posix()
         script = f"""
 const mc = require({json.dumps(js_path)});
 function makeNode(tag) {{

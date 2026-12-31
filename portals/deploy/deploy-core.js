@@ -1,5 +1,5 @@
 /* avd-ops FederalAVD paste-back deployment stepper core v1.1.0: deploy-core.js.
- * Personal project, not for production, as is; not affiliated with the author's employer or Microsoft. MIT.
+ * Community research project, not for production, as is; not affiliated with the author's employer or Microsoft. MIT.
  *
  * Wraps the immutable Portal Engine v1.2.0 modules (core.js, blocks.js, runin.js, statelines.js, redact.js)
  * with zero network access, zero DOM innerHTML, zero localStorage, and zero probe.js dependency.

@@ -1,4 +1,4 @@
-/* Personal project, not for production, as is; not affiliated with the author's employer or Microsoft. MIT.
+/* Community research project, not for production, as is; not affiliated with the author's employer or Microsoft. MIT.
    benchmark-core.js: pure functions for the AVD Benchmark Explorer & Runner Portal (site/portal/).
    Runs in the browser (window.BenchmarkCore) and in Node (tests/portal.test.mjs). */
 (function (root, factory) {
@@ -305,8 +305,8 @@
 
     if (shell === 'bash') {
       const lines = [
-        'if [ ! -d "$HOME/avd-benchmark" ]; then git clone https://github.com/avd-ops/avd-benchmark.git "$HOME/avd-benchmark"; fi',
-        'cd "$HOME/avd-benchmark" && git checkout -q main && git pull -q --ff-only'
+        'if [ ! -d "$HOME/avd-toolkit" ]; then git clone https://github.com/avd-ops/avd-toolkit.git "$HOME/avd-toolkit"; fi',
+        'cd "$HOME/avd-toolkit/benchmark" && git checkout -q main && git pull -q --ff-only'
       ];
       let cmd = `bash ./scripts/run-benchmark.sh --profile ${profileId} --workload-class ${workloadClass} --vm-sku ${vmSku} --os-disk-type ${osDiskType} --wdot-profile ${wdotProfile} --fslogix-exclusions ${fslogixExclusions} --mode ${effectiveMode}`;
       if (cloud !== 'commercial') cmd += ` --cloud ${cloud}`;
@@ -321,8 +321,8 @@
     }
 
     const lines = [
-      'if (-not (Test-Path ~/avd-benchmark)) { git clone https://github.com/avd-ops/avd-benchmark.git ~/avd-benchmark }',
-      'Set-Location ~/avd-benchmark; git checkout -q main; git pull -q --ff-only'
+      'if (-not (Test-Path ~/avd-toolkit)) { git clone https://github.com/avd-ops/avd-toolkit.git ~/avd-toolkit }',
+      'Set-Location ~/avd-toolkit/benchmark; git checkout -q main; git pull -q --ff-only'
     ];
     let cmd = `pwsh -NoLogo -File ./Invoke-AvdBenchmark.ps1 -ProfileId ${profileId} -WorkloadClass ${workloadClass} -VmSku ${vmSku} -OsDiskType ${osDiskType} -WdotProfile ${wdotProfile} -FslogixExclusions ${fslogixExclusions} -Mode ${effectiveMode}`;
     if (cloud !== 'commercial') cmd += ` -Cloud ${cloud}`;
@@ -503,7 +503,7 @@
       source: src,
       file: JSON.stringify(doc, null, 2)
     });
-    return `https://github.com/avd-ops/avd-assess/issues/new?${params.toString()}`;
+    return `https://github.com/avd-ops/avd-toolkit/issues/new?${params.toString()}`;
   }
 
   return {

@@ -1,4 +1,4 @@
-# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """Offline deterministic unit tests for the five read-only Win365 Microsoft Graph handlers (M4)."""
 
 from __future__ import annotations

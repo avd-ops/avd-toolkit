@@ -1,5 +1,5 @@
 // Activity Log alert hook for P1 Emergency RDP Lockdown out-of-band hostPools/write detection (Wave 3).
-// Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+// Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 //
 // PURPOSE:
 // Because Azure RBAC cannot restrict `Microsoft.DesktopVirtualization/hostPools/write` to `customRdpProperty`

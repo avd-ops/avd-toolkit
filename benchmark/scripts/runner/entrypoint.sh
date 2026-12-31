@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Personal project, not for production, as is; not affiliated with the author's employer or Microsoft. MIT.
+# Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft. MIT.
 # Hardened DetachedAci entrypoint: tool/module preflight, pinned git verification, runtime approval/step SHA-256 checks,
 # non-mutating negative tamper probes, t=0 heartbeat, zero bash->pwsh interpolation, and Layer 2 timeout wrapper.
 

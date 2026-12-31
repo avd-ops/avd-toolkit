@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """Builds the Tier 0 + Zone A static artifacts for AVD Workbench (ADR 0055, ADR 0064).
 
 Pure Python standard library only. Never writes into tracked repo directories by default;
@@ -35,7 +35,7 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_APP_DIR = ROOT / "buddy" / "app"
+DEFAULT_APP_DIR = ROOT.parent / "portals" / "workbench"
 
 CSP_HEADER = (
     "default-src 'self'; "
@@ -644,6 +644,12 @@ def _copy_swa_bundle(app_dir: Path, swa_dir: Path, zip_paths: dict[str, Path]) -
         swa_dir,
         ignore=shutil.ignore_patterns("__pycache__", "*.pyc", ".DS_Store"),
     )
+    if not (swa_dir / "assets").is_dir() and (app_dir.parent / "assets").is_dir():
+        shutil.copytree(
+            app_dir.parent / "assets",
+            swa_dir / "assets",
+            ignore=shutil.ignore_patterns("__pycache__", "*.pyc", ".DS_Store"),
+        )
 
     for surface, zip_src in zip_paths.items():
         target_dir = swa_dir / surface
@@ -1048,7 +1054,7 @@ def main(argv: list[str]) -> int:
     parser.add_argument(
         "--app-dir",
         default=str(DEFAULT_APP_DIR),
-        help="Source buddy/app directory (defaults to buddy/app).",
+        help="Source portals/workbench directory (defaults to portals/workbench).",
     )
     parser.add_argument(
         "--verify",

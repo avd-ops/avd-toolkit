@@ -1,4 +1,4 @@
-# avd-swarm S1a agent API: persistent Mode B mission store, job store, and rate limiter. Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# avd-swarm S1a agent API: persistent Mode B mission store, job store, and rate limiter. Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """Persistent Mode B MissionStore (Azure Blob gzipped JSON via httpx REST + state Table) and
 size-safe JobStore (Azure Tables <= 48 KiB trace window + persisted idempotency cache).
 

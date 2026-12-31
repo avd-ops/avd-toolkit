@@ -1,4 +1,4 @@
-# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """Closed per-identity RBAC allowlists for avd-swarm's optional Foundry adapter (stdlib only).
 
 Single source of truth synced with scripts/check_adapters.py via unit test parity

@@ -1,4 +1,4 @@
-# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """Tests for the S1a agent API's runbook endpoint (spikes/s1a/agent_api/runbook_endpoint.py): who may start what,
 the reads it hands to the runner, and the investigation's prompt. Offline: the MCP server, Log Analytics and
 Claude are fakes, and nothing here imports the spike's web stack."""

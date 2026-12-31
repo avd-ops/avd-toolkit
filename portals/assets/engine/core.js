@@ -1,4 +1,4 @@
-/* avd-ops portal engine v1.1.0: core.js. Personal project, not for production, as is; not affiliated with the author's employer or Microsoft. MIT.
+/* avd-ops portal engine v1.1.0: core.js. Community research project, not for production, as is; not affiliated with the author's employer or Microsoft. MIT.
    The portal engine (docs/portal-engine-spec.md): plain classic scripts the family's portals vendor at a pin. In a
    browser each file adds one member to window.AvdOpsEngine; in Node each is a module. Load this file first. */
 (function (root, factory) {

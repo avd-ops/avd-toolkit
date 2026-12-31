@@ -1,4 +1,4 @@
-# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """Layer 0 read-only workload placement engine wrapper (`avd_workload_model` / `workload-placement/v1`).
 
 Pure Python stdlib wrapper around the vendored `sizing_engine` implementing ADR 0074 Wave 3:

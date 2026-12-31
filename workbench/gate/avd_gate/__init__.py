@@ -1,4 +1,4 @@
-# avd-swarm gate. Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# avd-swarm gate. Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """The governance gate's rules and approved write-path runner as pure functions (spec section 5, 5a, 6d, 6f; governance.md).
 
 Includes:

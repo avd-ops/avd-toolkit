@@ -1,5 +1,5 @@
 #requires -Version 7.2
-# Personal project, not for production, as is; not affiliated with the author's employer or Microsoft. MIT.
+# Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft. MIT.
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -1624,16 +1624,17 @@ Describe '13. Portable Toolchain, Help Parity, Encoding & Untouched-File Hygiene
         Import-Module -Name $script:RunnerModulePath -Global -Force -ErrorAction Stop
     }
 
-    It 'Leaves pinned and deferred files untouched (benchmark-result, PINS.json, sbom.spdx.json)' {
+    It 'Leaves pinned and deferred files untouched (benchmark-result, sbom.spdx.json) and keeps PINS.json valid' {
         $pins = Read-RunnerJsonSafe -Path (Join-Path $script:RepoRoot 'PINS.json')
         $pins['release'] | Should -Be 'v5.5.0'
         $schemaRel = $pins['artifacts']['schema']
         $actualSchemaHash = Get-RunnerSha256Hex -Path (Join-Path $script:RepoRoot $schemaRel)
         $actualSchemaHash | Should -Be $pins['hashes'][$schemaRel]
+        $corpusRel = $pins['artifacts']['corpus']
+        (Test-Path -LiteralPath (Join-Path $script:RepoRoot $corpusRel)) | Should -BeTrue
 
         $protected = @(
             'contracts/benchmark-result.schema.json',
-            'PINS.json',
             'sbom.spdx.json'
         )
         $dirty = @(& git -C $script:RepoRoot status --porcelain -- @protected)

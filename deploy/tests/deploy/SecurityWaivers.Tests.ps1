@@ -22,8 +22,9 @@ BeforeDiscovery {
 BeforeAll {
     $script:RepoRoot = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
     $script:ModulePath = Join-Path $script:RepoRoot 'scripts/deploy/FederalAvdDeploy.psm1'
-    $script:SourceDeployDir = if (Test-Path -LiteralPath (Join-Path $script:RepoRoot 'site/deploy') -PathType Container) {
-        Join-Path $script:RepoRoot 'site/deploy'
+    $portalsDeployDir = Join-Path (Split-Path -Parent $script:RepoRoot) 'portals/deploy'
+    $script:SourceDeployDir = if (Test-Path -LiteralPath $portalsDeployDir -PathType Container) {
+        $portalsDeployDir
     }
     else {
         Join-Path $script:RepoRoot 'contracts/deploy'

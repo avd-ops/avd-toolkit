@@ -1,5 +1,5 @@
 # avd-swarm S1a agent API: encrypted <= 24h async identity vault (ADR 0082 Phase 2).
-# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """Encrypted <= 24h TTL async identity vault for unattended monitoring runs (`schedule` / `alert`).
 
 Stores AES-256-GCM AEAD encrypted handle -> raw identifier records in an `EntityStore`

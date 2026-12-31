@@ -1710,8 +1710,9 @@ Describe '3. A7 Checkpoint-Scoped -Pause, -ResumePaused, Residual Burn & HMAC' {
             $env:GIT_CONFIG_NOSYSTEM = $prevNoSys; $env:GIT_CONFIG_GLOBAL = $prevGlob; $env:GIT_TERMINAL_PROMPT = $prevPrompt
         }
 
-        $sourceDeployDir = if (Test-Path -LiteralPath (Join-Path $script:RepoRoot 'site/deploy') -PathType Container) {
-            Join-Path $script:RepoRoot 'site/deploy'
+        $portalsDeployDir = Join-Path (Split-Path -Parent $script:RepoRoot) 'portals/deploy'
+        $sourceDeployDir = if (Test-Path -LiteralPath $portalsDeployDir -PathType Container) {
+            $portalsDeployDir
         }
         else {
             Join-Path $script:RepoRoot 'contracts/deploy'

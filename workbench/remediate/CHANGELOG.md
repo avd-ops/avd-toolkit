@@ -7,4 +7,4 @@ This repository follows the [avd-ops platform release standard](https://avd-ops.
 
 ### Added
 
-- Standardized release workflow (\.github/workflows/release.yml\) calling \vd-ops/avd-ops/.github/workflows/reusable-release.yml\.
+- Standardized release workflow (`.github/workflows/release.yml`) calling `avd-ops/avd-ops/.github/workflows/reusable-release.yml`.

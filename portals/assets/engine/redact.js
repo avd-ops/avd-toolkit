@@ -1,4 +1,4 @@
-/* avd-ops portal engine v1.1.0: redact.js. Personal project, not for production, as is; not affiliated with the author's employer or Microsoft. MIT.
+/* avd-ops portal engine v1.1.0: redact.js. Community research project, not for production, as is; not affiliated with the author's employer or Microsoft. MIT.
    Redaction for issue reports a portal prefills (docs/portal-engine-spec.md, section 6.2): secrets, the
    operator's own terms, emails, tenant and domain names, IDs, public IP addresses and user names in paths, plus
    the patterns a portal passes. Taken from the deployment portal's report.js (avd-landing-zone decision 0008).

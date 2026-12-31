@@ -1,4 +1,4 @@
-# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """Phase 2 tests for avd-assistant 4-stage router and server hardening (docs/assistant-spec.md)."""
 
 import hashlib

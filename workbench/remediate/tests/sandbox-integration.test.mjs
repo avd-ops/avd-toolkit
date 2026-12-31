@@ -9,7 +9,7 @@ import { loadEstateVault, createRemediationServer } from '../scripts/server.mjs'
 
 const require = createRequire(import.meta.url);
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
-const Core = require(path.join(ROOT, 'site/portal/remediate-core.js'));
+const Core = require(path.resolve(ROOT, '../../portals/remediate/remediate-core.js'));
 
 test('end-to-end companion vault integration: vault discovery, EstateGraph correlation, 5-plane probes, C24 bridge, and dry-run remediation', async () => {
   const tmpVault = fs.mkdtempSync(path.join(ROOT, 'tmp-e2e-vault-'));

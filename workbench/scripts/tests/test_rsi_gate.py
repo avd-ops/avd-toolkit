@@ -1,4 +1,4 @@
-# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """Unit tests for gate/avd_gate/rsi.py (bounded RSI ring-promotion, anti-oscillation, Digital Twin, and C35 guards)."""
 
 import sys

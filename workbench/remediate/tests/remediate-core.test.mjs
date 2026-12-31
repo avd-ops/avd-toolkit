@@ -7,7 +7,7 @@ import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
-const Core = require(path.join(ROOT, 'site/portal/remediate-core.js'));
+const Core = require(path.resolve(ROOT, '../../portals/remediate/remediate-core.js'));
 const Catalog = JSON.parse(fs.readFileSync(path.join(ROOT, 'playbooks/catalog.json'), 'utf8'));
 const Platforms = JSON.parse(fs.readFileSync(path.join(ROOT, 'scripts/platforms.json'), 'utf8'));
 

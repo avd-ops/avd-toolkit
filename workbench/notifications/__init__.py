@@ -1,4 +1,4 @@
-# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """Smart Notification, Escalation & Multi-Platform Approval Router (docs/notifications.md; decision 0011)."""
 
 from .chatops import ChatOpsApprovalProxy, ChatOpsApprovalRequest

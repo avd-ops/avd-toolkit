@@ -1,8 +1,8 @@
 # SME Scoring Replication Packet
 
-Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
+Community research project. Use at your own risk. No warranty. Provided "as is"; not affiliated with the author's employer or Microsoft.
 
-Thank you for helping test whether the public `avd-assess` methodology is clear enough for an independent AVD practitioner to score an estate consistently -- and where our checks disagree with real-world judgment.
+Thank you for helping test whether the public `avd-toolkit/standards` (`avd-assess`) methodology is clear enough for an independent AVD practitioner to score an estate consistently -- and where our checks disagree with real-world judgment.
 
 ## Scope and frozen baseline
 

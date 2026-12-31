@@ -1,4 +1,4 @@
-# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """Mission Overview v1 (`mission-overview/v1`) contract builder and helpers (ADR 0075 Phase A, $0 offline)."""
 
 from __future__ import annotations

@@ -1,6 +1,6 @@
 # Spend guard
 
-> Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+> Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 
 Every lab run that costs money gets a run record: an estimate checked against your caps before anything is deployed, the teardown evidence after, and the actual cost a few days later. [`spend_guard.py`](spend_guard.py) does it with the Python standard library and the Azure CLI, so it runs in Azure Cloud Shell as is. The S1a spike ([spikes/s1a](../spikes/s1a/README.md)) uses it; the design it is the first piece of is [docs/spend.md](../docs/spend.md).
 

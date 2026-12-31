@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """AVD Assistant's voice rules (docs/buddy-voice.md, ADR 0073): pure functions, stdlib only.
 
 Code, not the model, decides the safety mode and stance of a turn and whether a reply may show an

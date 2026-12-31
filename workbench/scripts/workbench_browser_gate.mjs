@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+// Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 // Automated Phase 1 exit gate for AVD Workbench (ADR 0055 section 5, docs/workbench-parity-checklist.md):
 // - axe-core WCAG 2.2 AA audit on Zone B (/), Zone A (/deploy/), and unzipped file:// offline ZIP
 // - Responsive zero-horizontal-overflow audit across 320, 390, 768, 1023, 1024, 1199, 1200, 1440 px
@@ -107,7 +107,7 @@ root = Path(os.environ["AVD_SWARM_ROOT"])
 for p in (root, root / "buddy", root / "scripts", root / "mcp_server", root / "gate"):
     sys.path.insert(0, str(p))
 import build_buddy_icons, server
-if not (root / "buddy/app/icons/icon-512.png").is_file():
+if not (root.parent / "portals/workbench/icons/icon-512.png").is_file():
     build_buddy_icons.build_icons(root)
 state = server.BuddyState(require_easy_auth=False, sim_mode=True, enforce_csrf=True)
 httpd = ThreadingHTTPServer(("127.0.0.1", 0), server.make_handler(state))

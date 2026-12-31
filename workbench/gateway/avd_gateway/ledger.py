@@ -1,4 +1,4 @@
-# avd-swarm gateway: the spend counter outside the agents. Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# avd-swarm gateway: the spend counter outside the agents. Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """Day, month and per-caller caps across processes (spend.md section 3.7 item 3).
 
 The counter is a table that only the gateway's identity writes. Each call reserves its worst case on

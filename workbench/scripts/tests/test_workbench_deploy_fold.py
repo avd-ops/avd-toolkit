@@ -1,4 +1,4 @@
-# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """Track C tests: Fold Deploy Zone A (avd-ops/site/deploy/) into buddy/app/deploy/."""
 
 from __future__ import annotations
@@ -12,9 +12,10 @@ from html.parser import HTMLParser
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-APP_DIR = ROOT / "buddy" / "app"
+APP_DIR = ROOT.parent / "portals" / "workbench"
+ASSETS_DIR = ROOT.parent / "portals" / "assets"
 DEPLOY_DIR = ROOT.parent / "portals" / "deploy"
-ENGINE_DIR = ROOT.parent / "portals" / "assets" / "engine"
+ENGINE_DIR = ASSETS_DIR / "engine"
 
 EXPECTED_DEPLOY_FILES = (
     "byo-deployer-handoff.schema.json",
@@ -224,8 +225,8 @@ class WorkbenchDeployFoldTests(unittest.TestCase):
 
         parser = _DeployHtmlAuditParser()
         parser.feed(deploy_html)
-        self.assertIn(("https://workbench.avd-ops.app/", None), parser.switcher_links)
-        self.assertIn(("./", "true"), parser.switcher_links)
+        self.assertIn(("https://workbench.avd-ops.app/", "true"), parser.switcher_links)
+        self.assertIn(("https://avd-ops.app/interrogate/", None), parser.switcher_links)
         self.assertIn("federalavd-deploy-offline.zip", parser.anchor_hrefs)
 
         # Standalone tools remain external/separate (never folded into portals/deploy/)
@@ -233,7 +234,7 @@ class WorkbenchDeployFoldTests(unittest.TestCase):
         self.assertIn("https://avd-ops.app/linecheck/", deploy_html)
         self.assertNotIn("customizer/", deploy_html)
         for tool in ("benchmark", "linecheck", "customizer", "interrogate", "lineage"):
-            self.assertFalse((APP_DIR / tool).exists(), f"{tool} must stay separate from buddy/app/")
+            self.assertFalse((APP_DIR / tool).exists(), f"{tool} must stay separate from portals/workbench/")
 
     def test_byte_budgets_initial_js_and_total_bundle(self) -> None:
         def gz_sum(paths: list[Path]) -> int:
@@ -243,7 +244,7 @@ class WorkbenchDeployFoldTests(unittest.TestCase):
             APP_DIR / "app.js",
             APP_DIR / "workbench.js",
             APP_DIR / "fixtures.js",
-            APP_DIR / "assets" / "portal-theme.js",
+            ASSETS_DIR / "portal-theme.js",
         ]
         zone_a_js = [
             DEPLOY_DIR / "deploy-theme.js",
@@ -267,17 +268,19 @@ class WorkbenchDeployFoldTests(unittest.TestCase):
                     "workbench.js",
                     "fixtures.js",
                     "manifest.webmanifest",
-                    "assets/avd-ops.css",
-                    "assets/avd-ops-portal.css",
-                    "assets/avd-ops-shell.css",
-                    "assets/adopter-palettes.css",
-                    "assets/portal-theme.js",
-                    "assets/brand/favicon.svg",
-                    "assets/brand/mark.svg",
-                    "assets/fonts/inter-latin-400-normal.woff2",
-                    "assets/fonts/inter-latin-600-normal.woff2",
-                    "assets/fonts/schibsted-grotesk-latin-600-normal.woff2",
-                    "assets/fonts/ibm-plex-mono-latin-400-normal.woff2",
+                )
+            ),
+            *(
+                ASSETS_DIR / rel
+                for rel in (
+                    "avd-ops.css",
+                    "avd-ops-portal.css",
+                    "avd-ops-shell.css",
+                    "adopter-palettes.css",
+                    "portal-theme.js",
+                    "brand/favicon.svg",
+                    "brand/mark.svg",
+                    *(f"fonts/{f}" for f in ("inter-latin-400-normal.woff2", "inter-latin-600-normal.woff2", "schibsted-grotesk-latin-600-normal.woff2", "ibm-plex-mono-latin-400-normal.woff2")),
                 )
             ),
             *(DEPLOY_DIR / name for name in EXPECTED_DEPLOY_FILES),
@@ -306,9 +309,9 @@ class WorkbenchDeployFoldTests(unittest.TestCase):
             for leak in ("avd-" + "sandbox", "me" + "2"):
                 self.assertNotIn(leak, txt.lower(), f"Public-safety leak term {leak!r} in {p}")
 
-        lock = json.loads((APP_DIR / "assets" / "design-system.lock.json").read_text(encoding="utf-8"))
+        lock = json.loads((ASSETS_DIR / "design-system.lock.json").read_text(encoding="utf-8"))
         for rel, expected_sha in lock["files"].items():
-            actual_sha = hashlib.sha256((APP_DIR / "assets" / rel).read_bytes()).hexdigest()
+            actual_sha = hashlib.sha256((ASSETS_DIR / rel).read_bytes()).hexdigest()
             self.assertEqual(actual_sha, expected_sha, f"Locked DS asset modified: {rel}")
 
 

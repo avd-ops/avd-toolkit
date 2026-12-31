@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
-"""Builds avd-buddy's app icons from the configured icon_source in buddy/app/brand.json (docs/buddy-app.md section 6).
+# Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
+"""Builds avd-buddy's app icons from the configured icon_source in portals/workbench/brand.json (docs/buddy-app.md section 6).
 
 Pure Python stdlib only (zlib + struct): no third-party image library required.
-Generates into buddy/app/icons/ (git-ignored):
+Generates into portals/workbench/icons/ (git-ignored):
 - icon-192.png, icon-512.png (purpose: any, transparent background allowed, RGBA)
 - icon-maskable-512.png (purpose: maskable, full-bleed #0d1015 --brand-ink background, central 80% safe zone, RGB)
 - icon-monochrome-512.png (purpose: monochrome, one color with alpha, RGBA)
@@ -230,8 +230,17 @@ def _rgba_png_to_rgb(png_bytes: bytes, bg: tuple[int, int, int] = (13, 16, 21)) 
     return _encode_png(width, height, rows, rgba=False)
 
 
+def _resolve_workbench_dir(root: Path) -> Path:
+    if (root / "portals/workbench").is_dir():
+        return root / "portals/workbench"
+    if (root.parent / "portals/workbench").is_dir():
+        return root.parent / "portals/workbench"
+    return root / "buddy/app"
+
+
 def build_icons(root: Path = ROOT) -> Path:
-    brand_path = root / "buddy/app/brand.json"
+    wb_dir = _resolve_workbench_dir(root)
+    brand_path = wb_dir / "brand.json"
     if not brand_path.is_file():
         raise FileNotFoundError(f"Missing {brand_path}")
     brand = json.loads(brand_path.read_text(encoding="utf-8"))
@@ -239,7 +248,7 @@ def build_icons(root: Path = ROOT) -> Path:
     if source not in ("assistant", "mascot", "placeholder"):
         raise ValueError(f"icon_source must be 'assistant', 'mascot', or 'placeholder', got {source!r}")
 
-    out_dir = root / "buddy/app/icons"
+    out_dir = wb_dir / "icons"
     out_dir.mkdir(parents=True, exist_ok=True)
 
     if source == "assistant":
@@ -274,7 +283,7 @@ def build_icons(root: Path = ROOT) -> Path:
         avatar_svg = _placeholder_svg()
         favicon_svg = _placeholder_svg()
 
-    out_dir = root / "buddy/app/icons"
+    out_dir = wb_dir / "icons"
     out_dir.mkdir(parents=True, exist_ok=True)
 
     (out_dir / "icon-192.png").write_bytes(

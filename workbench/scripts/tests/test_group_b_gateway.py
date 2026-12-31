@@ -1,4 +1,4 @@
-# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """ADR 0073 §3.3 Group B (#3, #4, #5, #7) tests: price TTL & non-upward fallback, operator assertions,
 atomic reservations/holds/reaping/carryover, F0 EGT budget, and synthesis Prompt Shields scanning."""
 

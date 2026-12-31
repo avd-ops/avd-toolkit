@@ -11,7 +11,7 @@ Implements avd-ops/docs/sot-claim-verification-spec.md sections 4.1-4.3:
   exclusively from the trusted local ingestion store.
 - Drops free-form claim prose from trusted rendered evidence.
 
-Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
+Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """
 import argparse
 import hashlib

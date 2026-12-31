@@ -1,4 +1,4 @@
-// Personal project, not for production, as is; not affiliated with the author's employer or Microsoft. MIT.
+// Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft. MIT.
 // Target subscription RBAC, custom Layer 3/4 roles, 4-dimension ABAC delegation, and single-sub Guard Policy Deny.
 // Zero hardcoded commercial endpoints: cloud endpoints resolve from the deployment environment.
 

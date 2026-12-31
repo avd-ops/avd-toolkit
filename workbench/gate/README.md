@@ -1,6 +1,6 @@
 # Gate
 
-> Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+> Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 
 The governance gate's rules as pure functions with offline tests ([spec](../docs/spec.md) section 5, [governance](../docs/governance.md)). The gate itself is build step 3; it grows from this package the way the gateway grew from the spike's meter.
 

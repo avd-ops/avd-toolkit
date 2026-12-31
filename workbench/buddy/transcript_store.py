@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """Cheap, redacted, 90-day-retained transcript store for avd-assistant (docs/assistant-spec.md, F17).
 
 Stores generalized/redacted turns as compact JSONL (or gzipped JSONL / Blob in prod) with zero

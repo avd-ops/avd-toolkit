@@ -1,4 +1,4 @@
-# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """Log Analytics REST API v1 pre-query allowlist validation, KQL template rendering, and cap enforcement (ADR 0082)."""
 
 from __future__ import annotations

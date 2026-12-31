@@ -1,4 +1,4 @@
-# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """Unit tests for stdlib-only scripts/preflight_swarm_learn.py (SPEC.md §7.3 & §8)."""
 
 from __future__ import annotations

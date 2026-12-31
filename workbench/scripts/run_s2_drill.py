@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # avd-swarm Step 3 (S2) kill-switch drill and first approved write runner (avd-swarm#43).
-# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """Executes the 5-step Step 3 (S2) sequence from docs/spikes/s2-first-write.md section 3:
 
 1. Requires the owner's exact approval phrase (`go batch <id> $<total>`) and opens the spend run via `spend/spend_guard.py`.

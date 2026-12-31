@@ -1,4 +1,4 @@
-# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """Hardening and MCP 2026-07-28 / ext-apps 2026-01-26 conformance tests for avd-swarm-mcp."""
 
 from __future__ import annotations

@@ -2,12 +2,12 @@
 
 Part of [avd-ops](https://avd-ops.dev/), the open toolkit for Azure Virtual Desktop.
 
-Day-2 Power Platform and Power Automate workflow control plane (`avd-power-platform`), orchestrated by [avd-landing-zone](https://github.com/avd-ops/avd-landing-zone#readme) ([avd-ops docs](https://avd-ops.dev/docs/repos/avd-power-platform.html), [decision 0009](https://avd-ops.dev/docs/decisions/0009-split-landing-zone-into-five-control-planes.html)).
+Day-2 Power Platform and Power Automate workflow control plane (`avd-power-platform`), orchestrated by [avd-toolkit/deploy](../../README.md) ([avd-ops docs](https://avd-ops.dev/docs/repos/avd-power-platform.html), [decision 0009](https://avd-ops.dev/docs/decisions/0009-split-landing-zone-into-five-control-planes.html)).
 
 > [!WARNING]
 > **Community research project. Use at your own risk. No warranty.**
 >
-> - This is my own personal project, built on my own time **for research and learning**. It is **not affiliated with, endorsed by or supported by my employer** or Microsoft, and it does not represent their views, products or guidance.
+> - Community research project. Use at your own risk. No warranty. Built on personal time **for research and learning**, and **not affiliated with, endorsed by or supported by my employer** or Microsoft.
 > - Test it first in a dedicated lab subscription and tenant before using it in production; you are responsible for reviewing the code and validating it for your environment.
 > - It is provided **"as is", without warranty of any kind**, under the [MIT License](LICENSE). You use it at your own risk.
 > - **Contributions and forks are welcome and encouraged.** See [Contributing](#contributing).
@@ -17,11 +17,11 @@ Day-2 Power Platform and Power Automate workflow control plane (`avd-power-platf
 | Direction | Repo | Relationship |
 |---|---|---|
 | Front door | [avd-ops](https://github.com/avd-ops/avd-ops#readme) | Overview, [repo page](https://avd-ops.dev/docs/repos/avd-power-platform.html), and platform decisions |
-| Orchestrator | [avd-landing-zone](https://github.com/avd-ops/avd-landing-zone#readme) | Invokes `avd-power-platform` for day-2 automation |
+| Orchestrator | [avd-toolkit/deploy](../../README.md) | Invokes `avd-power-platform` for day-2 automation |
 | Upstream | [avd-entra](https://github.com/avd-ops/avd-entra#readme) | Supplies `entra-manifest.json` approval and user group targets |
 | Upstream | [avd-azure](https://github.com/avd-ops/avd-azure#readme) | Supplies `azure-outputs.json` host pool references |
 | Optional ITSM | [avd-servicenow](https://github.com/avd-ops/avd-servicenow#readme) | Wires ServiceNow Catalog Item templates to Power Platform fulfillment flows |
-| Standards | [avd-assess](https://github.com/avd-ops/avd-assess#readme) | Power Platform governance method (`methods/power-platform.md`) |
+| Standards | [avd-toolkit/standards](../../../standards/README.md) | Power Platform governance method (`methods/power-platform.md`) |
 
 ## What it does
 

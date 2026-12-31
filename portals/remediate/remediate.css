@@ -1,5 +1,5 @@
 /* avd-remediate portal stylesheet v0.1.0.
-   Built exclusively on avd-ops.css tokens (ds-v2.7.0). No hex literals, no external fonts, no inline styles. */
+   Built exclusively on avd-ops.css tokens (ds-v3.1.3). No hex literals, no external fonts, no inline styles. */
 
 html {
   scroll-padding-top: calc(var(--bar) + env(safe-area-inset-top, 0px) + 16px);

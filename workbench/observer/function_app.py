@@ -1,4 +1,4 @@
-# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """Azure Functions Consumption entrypoint for the 3-layer avd-swarm outside observer."""
 
 from __future__ import annotations

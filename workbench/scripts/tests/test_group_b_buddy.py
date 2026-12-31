@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """Track C tests for ADR 0073 §3.3 Group B (#6, #8, #9, #10): buddy ownership, redaction, allowlisting, /cost & UI."""
 
 from __future__ import annotations
@@ -234,7 +234,7 @@ class RouterAndRedactionTests(unittest.TestCase):
 class OwnershipIsolationAndAssertionTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
-        if not (ROOT / "buddy/app/icons/icon-512.png").is_file():
+        if not (ROOT.parent / "portals/workbench/icons/icon-512.png").is_file():
             build_buddy_icons.build_icons(ROOT)
 
     def test_cross_operator_isolation_and_zero_raw_guids_in_jsonl(self) -> None:
@@ -496,7 +496,7 @@ class OwnershipIsolationAndAssertionTests(unittest.TestCase):
 
 class BuddyUiSafetyHelperTests(unittest.TestCase):
     def test_app_js_safe_href_and_full_64hex_plan_hash(self) -> None:
-        app_js = (ROOT / "buddy/app/app.js").read_text(encoding="utf-8")
+        app_js = (ROOT.parent / "portals/workbench/app.js").read_text(encoding="utf-8")
         app_js_nc = re.sub(r"/\*.*?\*/", "", app_js, flags=re.DOTALL)
         app_js_nc = re.sub(r"//.*", "", app_js_nc)
         self.assertIn("safeLearnHref", app_js_nc)
@@ -516,7 +516,7 @@ class BuddyUiSafetyHelperTests(unittest.TestCase):
 const fs = require("fs");
 const vm = require("vm");
 const assert = require("assert");
-const code = fs.readFileSync("buddy/app/app.js", "utf8");
+const code = fs.readFileSync("../portals/workbench/app.js", "utf8");
 const m = code.match(/const _LEARN_HOSTS[\s\S]*?const safeApprovalHref = [^;]+;/);
 assert(m, "safe href helpers not found");
 const helpers = vm.runInNewContext(m[0] + "\n({ safeLearnHref, safeApprovalHref });", { URL, Set });

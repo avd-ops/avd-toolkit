@@ -1,4 +1,4 @@
-# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """Offline-testable P1 hardened Foundry hosted-agent deployer (stdlib only).
 
 Implements runtime env guards from Azure/agent-landing-zone (OTEL IMDS/statsbeat crash fixes,

@@ -43,7 +43,7 @@ META = re.compile(r'<meta name="(git_commit_id|updated_at)" content="([^"]+)"')
 CHECKLIST = "https://raw.githubusercontent.com/Azure/review-checklists/main/checklists/avd_checklist.en.json"
 CHECKLIST_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{1,31}$")
 UUID_LIKE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", re.IGNORECASE)
-UA = {"User-Agent": "avd-assess pin check (https://github.com/avd-ops/avd-assess)"}
+UA = {"User-Agent": "avd-toolkit-standards pin check (https://github.com/avd-ops/avd-toolkit)"}
 TIMEOUT = 20
 WORKERS = 2
 RETRY_CAP = 30  # seconds; the longest Retry-After we honor before the one retry

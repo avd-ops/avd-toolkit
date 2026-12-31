@@ -22,7 +22,7 @@ import {
 const require = createRequire(import.meta.url);
 const REMEDIATE_ROOT = fileURLToPath(new URL('../', import.meta.url));
 const REPO_ROOT = path.resolve(REMEDIATE_ROOT, '..');
-const Core = require(path.join(REMEDIATE_ROOT, 'site/portal/remediate-core.js'));
+const Core = require(path.resolve(REMEDIATE_ROOT, '../../portals/remediate/remediate-core.js'));
 
 const NOW_ISO = '2026-12-30T12:00:00Z';
 

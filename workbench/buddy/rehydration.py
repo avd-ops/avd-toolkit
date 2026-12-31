@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """Volatile in-memory single-user re-hydration store for AVD Workbench (ADR 0082 R3).
 
 Pure standard library. Holds raw -> handle reverse mappings strictly in process memory with

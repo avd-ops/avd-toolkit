@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """Black-box acceptance, security, Bicep, ledger, and Dockerfile parity tests for ADR 0082 Phase 2."""
 
 from __future__ import annotations
@@ -1230,7 +1230,7 @@ class McpAppsTimelineAndBuddyBundleTests(unittest.TestCase):
         node_bin = shutil.which("node")
         if not node_bin:
             self.skipTest("node not installed")
-        js_path = (ROOT / "buddy/app/monitoring-card.js").resolve().as_posix()
+        js_path = (ROOT.parent / "portals/workbench/monitoring-card.js").resolve().as_posix()
         brief_json = json.dumps(
             {
                 "schema": "avd-morning-brief/v1",
@@ -1297,7 +1297,7 @@ console.log("NODE_BRIEF_OK");
         node_bin = shutil.which("node")
         if not node_bin:
             self.skipTest("node not installed")
-        js_path = (ROOT / "buddy/app/monitoring-card.js").resolve().as_posix()
+        js_path = (ROOT.parent / "portals/workbench/monitoring-card.js").resolve().as_posix()
         script = f"""
 const mc = require({json.dumps(js_path)});
 

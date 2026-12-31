@@ -1,4 +1,4 @@
-# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """AVD Workbench Phase 2 tests: simultaneous atomic caps, F0 sub-budget, deploy/benchmark artifacts, and auth guards."""
 
 from __future__ import annotations

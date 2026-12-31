@@ -1,4 +1,4 @@
-// Personal project, not for production, as is; not affiliated with the author's employer or Microsoft. MIT.
+// Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft. MIT.
 // Standing guard and run-recorder infrastructure deployed into rg-avdbm-guard.
 // Zero hardcoded commercial endpoints: all cloud suffixes resolve from the target Azure environment.
 // Never enables locked WORM immutability; uses unlocked deleteRetentionPolicy + lifecycle auto-deletion.

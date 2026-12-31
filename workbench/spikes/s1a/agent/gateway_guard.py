@@ -1,4 +1,4 @@
-# avd-swarm S1a hosted agent gateway guard. Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# avd-swarm S1a hosted agent gateway guard. Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """ADR-0009 controls for the optional Foundry hosted-agent adapter (`adapters/foundry`).
 
 Enforces:

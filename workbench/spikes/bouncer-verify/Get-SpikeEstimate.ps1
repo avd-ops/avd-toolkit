@@ -1,5 +1,5 @@
 # avd-swarm bouncer verification spike: price the Azure lines.
-# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 <#
 .SYNOPSIS
 Prices the bouncer verification spike's disposable Azure resources from the retail prices API

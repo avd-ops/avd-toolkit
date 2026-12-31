@@ -1,4 +1,4 @@
-# Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
+# Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 <#
 .SYNOPSIS
     Human-approved remediation runner for avd-remediate with preflight snapshot, spend gate, rollback, and verification.

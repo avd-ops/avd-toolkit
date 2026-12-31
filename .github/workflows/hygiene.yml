@@ -23,5 +23,5 @@ jobs:
       check-lifecycle: true
       check-ps-help: false
       notice-profile: 'lab-only'
-      notice-files: 'README.md'
+      notice-files: 'README.md,portals/*/index.html'
       tools-ref: '0509b16502164498f4ed127c161f6b916ae4d178'

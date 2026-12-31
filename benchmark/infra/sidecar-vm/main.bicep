@@ -1,4 +1,4 @@
-// Personal project, not for production, as is; not affiliated with the author's employer or Microsoft. MIT.
+// Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft. MIT.
 // Conditional on-demand Linux mock sidecar VM aligned with FederalAVD Zero Trust and four-cloud standards.
 // Caller subnet constraint: the VNet subnet referenced by subnetId MUST disable default outbound internet access,
 // associate sidecarRouteTableId (never set subnet-only outbound properties on the NIC resource), and reside inside

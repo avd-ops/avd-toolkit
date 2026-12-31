@@ -1,5 +1,5 @@
 /* AVD Workbench Phase 1 3-pane controller (docs/workbench-spec.md).
-   Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+   Community research project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
    Zero innerHTML; https:-only links; zero in-app approve buttons. */
 
 (function (global) {
@@ -61,7 +61,7 @@
           { name: "serviceHealthClear", status: "pass", blocking: false }
         ],
         rollback: "Restore allowNewSession=true on sh-pooled-03",
-        approvalRoute: "https://github.com/avd-ops/avd-swarm/actions?plan=plan-20261108-01",
+        approvalRoute: "https://github.com/avd-ops/avd-toolkit/actions?plan=plan-20261108-01",
         oversight: (global.AVD_BUDDY_FIXTURES && global.AVD_BUDDY_FIXTURES.DEMO_PLAN_OVERSIGHT) || {
           level: "L2",
           ceilingLevel: "L2",
@@ -157,7 +157,7 @@
   const ADOPTER_THEME_KEY = "avd-ops-adopter-theme";
   const VALID_PALETTES = new Set(["teal", "cobalt", "slate", "forest", "amber"]);
   const VALID_FONTS = new Set(["grotesk-inter", "grotesk-plex", "system-sans", "editorial-serif", "grotesk-sans"]);
-  const DEFAULT_HOSTED_ZONE_A_BASE = "https://avd-ops.app/workbench/";
+  const DEFAULT_HOSTED_ZONE_A_BASE = "https://avd-ops.app/";
   const STATIC_LEARN_ALLOWLIST = new Set([
     "https://learn.microsoft.com/azure/virtual-desktop/azure-local-overview",
     "https://learn.microsoft.com/azure/virtual-desktop/hybrid-overview",
@@ -258,6 +258,10 @@
     const clean = String(subpath || "").replace(/^\/+/, "");
     if (runtimeTier === "hosted") {
       return hostedStaticBaseUrl + clean;
+    }
+    if (runtimeTier === "demo") {
+      const mapped = clean === "assess/" ? "interrogate/" : clean;
+      return hostedStaticBaseUrl + mapped;
     }
     return clean;
   }
@@ -1689,17 +1693,28 @@
       return;
     }
     try {
-      const res = await fetch("/api/status", {
-        headers: { Accept: "application/json" },
-        cache: "no-store"
-      });
+      const statusReq =
+        window.__avdWorkbenchStatusPromise ||
+        (window.__avdWorkbenchStatusPromise = fetch("/api/status", {
+          headers: { Accept: "application/json" },
+          cache: "no-store"
+        }).then(async (r) => ({
+          status: r.status,
+          ok: r.ok,
+          data: r.ok ? await r.json().catch(() => null) : null
+        })));
+      const res = await statusReq;
       if (res.status === 401) {
         isUnauthenticated = true;
         return;
       }
-      if (res.ok) {
+      if (res.status === 404) {
+        runtimeTier = "demo";
+        return;
+      }
+      if (res.ok && res.data) {
         isUnauthenticated = false;
-        const statusData = await res.json();
+        const statusData = res.data;
         if (statusData && typeof statusData.runtimeTier === "string" && statusData.runtimeTier) {
           runtimeTier = statusData.runtimeTier;
         }

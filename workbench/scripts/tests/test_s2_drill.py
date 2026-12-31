@@ -1,5 +1,5 @@
 # avd-swarm S2 drill runner unit tests (avd-swarm#43).
-# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 
 from __future__ import annotations
 

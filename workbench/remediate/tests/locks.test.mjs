@@ -8,7 +8,7 @@ import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
-const Core = require(path.join(ROOT, 'site/portal/remediate-core.js'));
+const Core = require(path.resolve(ROOT, '../../portals/remediate/remediate-core.js'));
 const Pins = JSON.parse(fs.readFileSync(path.join(ROOT, 'contracts/PINS.json'), 'utf8'));
 const ControlPlanes = JSON.parse(fs.readFileSync(path.join(ROOT, 'contracts/control-planes.json'), 'utf8'));
 const LzParameters = JSON.parse(fs.readFileSync(path.join(ROOT, 'contracts/lz-parameters.json'), 'utf8'));

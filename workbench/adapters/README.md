@@ -36,4 +36,4 @@ The check also fails a workflow or an eval that names an adapter, and a gateway 
 4. Add it to the drill: the drill refuses its calls at each halt position (build order step 3).
 5. Turning it off is deleting it, with teardown evidence: most of these bill until deleted.
 
-Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.

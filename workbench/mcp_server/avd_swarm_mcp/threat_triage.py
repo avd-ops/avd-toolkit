@@ -1,4 +1,4 @@
-# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """Deterministic read-only Threat-to-Estate Impact Triage (C39 `avd-threat-triage/v1`) and raw-capture firewall.
 
 Pure Python standard library only (Guardrail 6): zero third-party imports, zero network calls, zero Azure writes.

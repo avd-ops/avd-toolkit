@@ -1,4 +1,4 @@
-# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """Conformance, negative-security, and parity tests for MCP Phase A `avd-swarm-mcp` (docs/mcp-server-spec.md section 10, M-A rows 1-8)."""
 
 from __future__ import annotations

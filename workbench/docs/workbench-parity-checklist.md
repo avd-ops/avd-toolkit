@@ -1,12 +1,12 @@
 # AVD Workbench — Parity Checklist & Release Gates
 
 > [!WARNING]
-> **Personal research project — not for production. Use at your own risk. No warranty.**
+> **Community research project — not for production. Use at your own risk. No warranty.**
 >
-> - This is a personal project built on personal time **for research and learning**. It is **not affiliated with, endorsed by, or supported by the author's employer or Microsoft**, and it does not represent their views, products, or guidance.
-> - Provided **"as is", without warranty of any kind**, under the [MIT License](../LICENSE). You are responsible for reviewing code before running it and for any Azure or model charges.
+> - This is a community research project built on personal time **for research and learning**. It is **not affiliated with, endorsed by, or supported by the author's employer or Microsoft**, and it does not represent their views, products, or guidance.
+> - Provided **"as is", without warranty of any kind**, under the [MIT License](../../LICENSE). You are responsible for reviewing code before running it and for any Azure or model charges.
 
-This checklist is the release parity contract for **AVD Workbench** (`buddy/`) and the folded **Zone A** surfaces (`buddy/app/deploy/`, `buddy/app/assess/`, `buddy/app/status/`), implementing [`docs/workbench-spec.md`](workbench-spec.md) and `avd-ops` Decisions `0055` and `0064`.
+This checklist is the release parity contract for **AVD Workbench** (`workbench/` and `../portals/workbench/`), implementing [`docs/workbench-spec.md`](workbench-spec.md) and `avd-ops` Decisions `0055`, `0064`, and `0084`.
 
 ---
 

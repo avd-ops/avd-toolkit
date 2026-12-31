@@ -6,8 +6,9 @@ BeforeAll {
     $script:RepoRoot = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
     $script:ModulePath = Join-Path $script:RepoRoot 'scripts/deploy/FederalAvdDeploy.psm1'
     $script:EntryScriptPath = Join-Path $script:RepoRoot 'scripts/deploy/Invoke-FederalAvdDeploy.ps1'
-    $script:SourceDeployDir = if (Test-Path -LiteralPath (Join-Path $script:RepoRoot 'site/deploy') -PathType Container) {
-        Join-Path $script:RepoRoot 'site/deploy'
+    $script:PortalsDeployDir = Join-Path (Split-Path -Parent $script:RepoRoot) 'portals/deploy'
+    $script:SourceDeployDir = if (Test-Path -LiteralPath $script:PortalsDeployDir -PathType Container) {
+        $script:PortalsDeployDir
     }
     else {
         Join-Path $script:RepoRoot 'contracts/deploy'
@@ -2422,15 +2423,16 @@ Describe '6. Step 2 Preflight, Live Pricing, Written Cost Estimate v2, and Spend
         [decimal]$psParity.WrittenCostEstimate['logAnalyticsOverrunUsd'] | Should -BeGreaterThan 0
         @($psParity.UnresolvedUnknowns) | Should -Be @('helperVm:Standard_D2ads_v5')
 
-        $deployCoreJs = Join-Path $script:RepoRoot 'site/deploy/deploy-core.js'
+        $toolkitRoot = Split-Path -Parent $script:RepoRoot
+        $deployCoreJs = Join-Path $toolkitRoot 'portals/deploy/deploy-core.js'
         if (Test-Path -LiteralPath $deployCoreJs -PathType Leaf) {
             $cfgJson = $parityCfg | ConvertTo-Json -Depth 10 -Compress
             $jsParityScript = @'
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
-const D = require('./site/deploy/deploy-core.js');
-const snap = JSON.parse(readFileSync('./site/deploy/retail-prices.snapshot.json', 'utf8'));
+const D = require('./portals/deploy/deploy-core.js');
+const snap = JSON.parse(readFileSync('./portals/deploy/retail-prices.snapshot.json', 'utf8'));
 const cfg = JSON.parse(process.env.AVDOPS_PARITY_CFG);
 const res = D.estimateCost(cfg, snap, { now: '2026-12-24T05:00:00Z', informedConsentChecked: true });
 console.log(JSON.stringify({
@@ -2444,7 +2446,7 @@ console.log(JSON.stringify({
   lines: res.lines.map((l) => ({ key: l.key, qty: l.qty }))
 }));
 '@
-            Push-Location $script:RepoRoot
+            Push-Location $toolkitRoot
             $jsOut = try { $env:AVDOPS_PARITY_CFG = $cfgJson; $jsParityScript | & node --input-type=module - } finally { Remove-Item Env:AVDOPS_PARITY_CFG -ErrorAction SilentlyContinue; Pop-Location }
             $LASTEXITCODE | Should -Be 0
             $jsParity = $jsOut | ConvertFrom-Json

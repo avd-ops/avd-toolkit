@@ -1,4 +1,4 @@
-# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """Offline tests for Phase 2 Direct ChatOps Approval Proxy (docs/notifications.md section 5)."""
 
 from __future__ import annotations

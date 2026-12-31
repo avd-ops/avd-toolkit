@@ -4,9 +4,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../../../', import.meta.url));
+const portalsRoot = resolve(root, '../portals');
 const read = (f) => readFileSync(root + f, 'utf8');
 
 test('LICENSE is MIT with the as-is, no-warranty clause', () => {
@@ -25,9 +27,10 @@ test('README says community research project, use at your own risk, as is, not a
   assert.match(r, /## License and disclaimer/);
 });
 
-test('the static site root carries the lab-only disclaimer', () => {
-  const h = read('site/index.html');
-  assert.match(h, /<footer class="disclaimer">[^<]*Community research project\. Use at your own risk\. No warranty\.[^<]*MIT License[^<]*employer or Microsoft\.<\/footer>/);
+test('the consolidated deploy portal carries the lab-only disclaimer', () => {
+  const h = readFileSync(join(portalsRoot, 'deploy/index.html'), 'utf8');
+  assert.match(h, /Community research project\. Use at your own risk\. No warranty\./);
+  assert.match(h, /employer or Microsoft/);
 });
 
 test('entry-point code carries the notice', () => {

@@ -1,24 +1,24 @@
 <!doctype html>
-<!-- avd-benchmark portal, design system v2.7.0. Personal project, not for production, as is; not affiliated with the author's employer or Microsoft. -->
+<!-- avd-benchmark portal, design system v3.1.3. Community research project, not for production, as is; not affiliated with the author's employer or Microsoft. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AVD Benchmark Explorer &amp; Runner Portal | avd-benchmark</title>
+<title>AVD Benchmark Explorer &amp; Runner Portal | avd-toolkit</title>
 <meta name="description" content="OpenBenchmarking-style explorer and Tier 1 benchmark runner for Azure Virtual Desktop. Compare VM SKUs, OS disk types, and WDOT profiles, build Cloud Shell commands, and validate C25 evidence in your browser.">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <link rel="icon" href="../assets/brand/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../assets/avd-ops.css">
-<link rel="stylesheet" href="../assets/avd-ops-portal.css">
-<link rel="stylesheet" href="../assets/avd-ops-shell.css">
-<link rel="stylesheet" href="portal.css">
-<script src="../assets/theme.js"></script>
+<link rel="stylesheet" href="../assets/avd-ops.css" integrity="sha384-DwlezaiVzvVjios6nJ0bsU4bF4zX9axldOP0mTPWtY9vEmHvTyKz8Tt6XsA5oCmC" crossorigin="anonymous">
+<link rel="stylesheet" href="../assets/avd-ops-portal.css" integrity="sha384-Atn1I5IUJ03jdf0iIE5mdmLhmAIM6DM9fw+sTHV838SDvj9NVm4qV2YlbiBfeF0E" crossorigin="anonymous">
+<link rel="stylesheet" href="../assets/avd-ops-shell.css" integrity="sha384-HdCEdvg8XfhCxJw2uCqGS1py0sfYK1aIgOwl/krNppM0RMfvI1mgVblY4f/xVOpV" crossorigin="anonymous">
+<link rel="stylesheet" href="portal.css" integrity="sha384-AacnWDIxAREhUwtn23p3VCwBEhIEJ/SdQ0uEKMXzlU6njQTV2nOF/ZvBH58glhar" crossorigin="anonymous">
+<script src="../assets/theme.js" integrity="sha384-FuiBi3QIyXvHSq0hYdvw2AeToTykBQgI135XlvB9PIQAR1F54BOlZZriUhqs8JLf" crossorigin="anonymous"></script>
 </head>
 <body class="shell portal">
 <header class="bar"><div class="bar-in"><a class="brand" href="https://avd-ops.dev/"><img class="mark" src="../assets/brand/mark.svg" alt="" width="44" height="44"><span class="name"><span class="word">avd-ops</span><span class="tag">See, then act</span></span></a>
-<nav class="switcher" aria-label="avd-ops tools"><a href="https://avd-ops.dev/">Docs</a><a href="https://avd-ops.app/deploy/">Deploy</a><a href="https://avd-ops.app/assess/">Assess</a><a href="./" aria-current="page">Benchmark</a><a href="https://avd-ops.dev/blog/index.html">Blog</a><a href="https://avd-ops.app/status/">Status</a></nav>
-<details class="notice" id="disclaimer"><summary><strong class="long">Personal project. Research and learning only. Not for production. No warranty.</strong><strong class="short">Not for production</strong></summary>
-<div class="full"><ul><li><strong>Personal project, not for production.</strong> Provided "as is", without warranty of any kind (<a href="https://github.com/avd-ops/avd-benchmark/blob/main/LICENSE">MIT License</a>).</li>
+<nav class="switcher" aria-label="avd-ops tools"><a href="https://avd-ops.dev/">Docs</a><a href="https://workbench.avd-ops.app/">Workbench</a><a href="https://avd-ops.app/interrogate/">Interrogate</a><a href="./" aria-current="true">Benchmark</a><a href="https://avd-ops.dev/blog/index.html">Blog</a></nav>
+<details class="notice" id="disclaimer"><summary><strong class="long">Community research project. Use at your own risk. No warranty.</strong><strong class="short">Use at your own risk</strong></summary>
+<div class="full"><ul><li><strong>Community research project, not for production.</strong> Provided "as is", without warranty of any kind (<a href="https://github.com/avd-ops/avd-toolkit/blob/main/LICENSE">MIT License</a>).</li>
 <li>Built on my own time for research and learning. Not affiliated with, endorsed by or supported by my employer or Microsoft, and not an official Microsoft product.</li>
 <li>Don't run any of it in production. Active synthetic benchmarks generate guest and storage load. Contributions and forks are welcome and encouraged.</li></ul></div></details>
 <div class="tools"><button class="iconbtn dev" type="button" aria-pressed="false" aria-label="Show contract and decision IDs (dev mode)" title="Show contract and decision IDs (dev mode)"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 6.5 3 10l3.5 3.5M13.5 6.5 17 10l-3.5 3.5M11.2 4.5 8.8 15.5"/></svg></button><button class="iconbtn theme" type="button" aria-label="Switch theme"><svg class="sun" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="3.5"/><path d="M10 1.8v2.2M10 16v2.2M1.8 10H4M16 10h2.2M4.2 4.2l1.6 1.6M14.2 14.2l1.6 1.6M4.2 15.8l1.6-1.6M14.2 5.8l1.6-1.6"/></svg><svg class="moon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M16.5 12.4A7 7 0 0 1 7.6 3.5a7 7 0 1 0 8.9 8.9Z"/></svg></button></div></div></header>
@@ -26,7 +26,7 @@
 <main class="wz-layout" id="main">
   <header class="top wz-rail">
     <div class="title"><h1>AVD benchmark portal</h1>
-      <p class="purpose">Compare <a href="https://github.com/avd-ops/avd-assess">avd-assess</a> baselines, generate Tier 1 harness commands, and validate Benchmark Evidence<span class="dev-id"> (C25)</span> in your browser.</p></div>
+      <p class="purpose">Compare <a href="https://github.com/avd-ops/avd-toolkit/tree/main/standards">avd-toolkit standards</a> baselines, generate Tier 1 harness commands, and validate Benchmark Evidence<span class="dev-id"> (C25)</span> in your browser.</p></div>
     <ol class="wz-list" id="steps" aria-label="Benchmark portal tabs"></ol>
     <ol class="wz-progress" id="steps-bar" aria-label="Benchmark portal tabs"></ol>
   </header>
@@ -216,8 +216,8 @@
     <p id="run-approval-note" class="spend-banner" role="status" hidden></p>
     <div class="term gap" id="run-term">
       <div class="term-head"><span class="term-label">Run Tier 1 benchmark harness</span><button type="button" id="copy-run-cmd">Copy</button></div>
-      <pre id="run-cmd">if (-not (Test-Path ~/avd-benchmark)) { git clone https://github.com/avd-ops/avd-benchmark.git ~/avd-benchmark }
-Set-Location ~/avd-benchmark; git checkout -q main; git pull -q --ff-only
+      <pre id="run-cmd">if (-not (Test-Path ~/avd-toolkit)) { git clone https://github.com/avd-ops/avd-toolkit.git ~/avd-toolkit }
+Set-Location ~/avd-toolkit/benchmark; git checkout -q main; git pull -q --ff-only
 pwsh -NoLogo -File ./Invoke-AvdBenchmark.ps1 -ProfileId multisession-density -WorkloadClass medium -VmSku Standard_E4s_v5 -OsDiskType Premium_LRS -WdotProfile avd-ops-reviewed-v1 -FslogixExclusions full -Mode OfflineFixture</pre>
     </div>
     <details class="more"><summary>Spend guard &amp; pinned diskspd verification</summary>
@@ -227,14 +227,14 @@ pwsh -NoLogo -File ./Invoke-AvdBenchmark.ps1 -ProfileId multisession-density -Wo
 
   <section class="wz-stage hidden" id="stage-submit" data-step="submit" aria-labelledby="submit-title">
     <h2 id="submit-title">Validate &amp; Submit Benchmark Evidence<span class="dev-id"> (C25)</span></h2>
-    <p class="purpose">Validate a local Benchmark Evidence<span class="dev-id"> (C25)</span> JSON file in your browser and open a prefilled GitHub Issue Form on avd-assess.</p>
+    <p class="purpose">Validate a local Benchmark Evidence<span class="dev-id"> (C25)</span> JSON file in your browser and open a prefilled GitHub Issue Form on avd-toolkit.</p>
     <label class="field" for="c25-input"><span>Paste a Benchmark Evidence<span class="dev-id"> (C25, avd-benchmark-result/v2)</span> JSON document</span>
       <textarea class="paste" id="c25-input" rows="10" spellcheck="false" autocomplete="off" placeholder="{ &quot;schema&quot;: &quot;avd-benchmark-result/v2&quot;, ... }"></textarea>
     </label>
     <div class="actions">
       <button type="button" id="c25-validate-btn">Validate Benchmark Evidence<span class="dev-id"> (C25)</span> &amp; scan for leaks</button>
       <button type="button" class="secondary" id="c25-load-sample">Load sample Benchmark Evidence<span class="dev-id"> (C25)</span> record</button>
-      <a class="btnlink secondary hidden" id="c25-submit-link" href="#" target="_blank" rel="noopener noreferrer">Open prefilled avd-assess issue form</a>
+      <a class="btnlink secondary hidden" id="c25-submit-link" href="#" target="_blank" rel="noopener noreferrer">Open prefilled avd-toolkit issue form</a>
     </div>
     <div id="c25-result" class="gap" aria-live="polite"></div>
     <details class="more"><summary>What the browser validator checks</summary>
@@ -250,10 +250,10 @@ pwsh -NoLogo -File ./Invoke-AvdBenchmark.ps1 -ProfileId multisession-density -Wo
   <button type="button" id="next">Next &rarr;</button>
 </div></nav>
 <div class="after">
-  <footer class="disclaimer">Personal project, not for production. Provided "as is", without warranty of any kind, under the <a href="https://github.com/avd-ops/avd-benchmark/blob/main/LICENSE">MIT License</a>. Not affiliated with, endorsed by or supported by my employer or Microsoft. Contributions and forks are welcome: <a href="https://github.com/avd-ops/avd-benchmark">avd-benchmark on GitHub</a>.</footer>
+  <footer class="disclaimer">Community research project. Use at your own risk. No warranty. Provided "as is", without warranty of any kind, under the <a href="https://github.com/avd-ops/avd-toolkit/blob/main/LICENSE">MIT License</a>. Not affiliated with, endorsed by or supported by my employer or Microsoft. Contributions and forks are welcome: <a href="https://github.com/avd-ops/avd-toolkit/tree/main/benchmark">avd-toolkit (benchmark/) on GitHub</a>. <a href="https://avd-ops.dev/legal.html">Legal</a> &middot; <a href="https://avd-ops.dev/privacy.html">Privacy</a>.</footer>
   <p class="credit">A <a href="https://prignano.ai/">prignano.ai</a> production</p>
 </div>
-<script src="benchmark-core.js"></script>
-<script src="portal.js"></script>
+<script src="benchmark-core.js" integrity="sha384-ypQkDhhcOSg5HqUO7+cKCT5TS9Q64zq8Hr6W/WGyRM5w0jvSSK2uw6sEdOEuieZf" crossorigin="anonymous"></script>
+<script src="portal.js" integrity="sha384-YM31i/gCH0fIUZ00YkEQb0/bmR7oAubaE08YqxPS3sE9tONjBkghcE5ijVgeskA+" crossorigin="anonymous"></script>
 </body>
 </html>

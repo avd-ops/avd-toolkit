@@ -1,5 +1,5 @@
 // avd-swarm adapters/foundry: Azure Policy deny keeping Foundry identities read-only and scope-bounded (spec section 3.4, FR5).
-// Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+// Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 //
 // Denies Microsoft.Authorization/roleAssignments/write when an assignee principalId belongs to a
 // Foundry hosted-agent, Cost specialist, or project managed identity and the assignment does not match

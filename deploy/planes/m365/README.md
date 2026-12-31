@@ -2,12 +2,12 @@
 
 Part of [avd-ops](https://avd-ops.dev/), the open toolkit for Azure Virtual Desktop.
 
-Greenfield Microsoft 365 workplace and VDI productivity control plane (`avd-m365`), orchestrated by [avd-landing-zone](https://github.com/avd-ops/avd-landing-zone#readme) ([avd-ops docs](https://avd-ops.dev/docs/repos/avd-m365.html), [decision 0009](https://avd-ops.dev/docs/decisions/0009-split-landing-zone-into-five-control-planes.html)).
+Greenfield Microsoft 365 workplace and VDI productivity control plane (`avd-m365`), orchestrated by [avd-toolkit/deploy](../../README.md) ([avd-ops docs](https://avd-ops.dev/docs/repos/avd-m365.html), [decision 0009](https://avd-ops.dev/docs/decisions/0009-split-landing-zone-into-five-control-planes.html)).
 
 > [!WARNING]
 > **Community research project. Use at your own risk. No warranty.**
 >
-> - This is my own personal project, built on my own time **for research and learning**. It is **not affiliated with, endorsed by or supported by my employer** or Microsoft, and it does not represent their views, products or guidance.
+> - Community research project. Use at your own risk. No warranty. Built on personal time **for research and learning**, and **not affiliated with, endorsed by or supported by my employer** or Microsoft.
 > - Test it first in a dedicated lab subscription and tenant before using it in production; you are responsible for reviewing the code and validating it for your environment.
 > - It is provided **"as is", without warranty of any kind**, under the [MIT License](LICENSE). You use it at your own risk.
 > - **Contributions and forks are welcome and encouraged.** See [Contributing](#contributing).
@@ -17,9 +17,9 @@ Greenfield Microsoft 365 workplace and VDI productivity control plane (`avd-m365
 | Direction | Repo | Relationship |
 |---|---|---|
 | Front door | [avd-ops](https://github.com/avd-ops/avd-ops#readme) | Overview, [repo page](https://avd-ops.dev/docs/repos/avd-m365.html), and platform decisions |
-| Orchestrator | [avd-landing-zone](https://github.com/avd-ops/avd-landing-zone#readme) | Invokes `avd-m365` in the multi-plane deployment pipeline |
+| Orchestrator | [avd-toolkit/deploy](../../README.md) | Invokes `avd-m365` in the multi-plane deployment pipeline |
 | Upstream | [avd-entra](https://github.com/avd-ops/avd-entra#readme) | Supplies `entra-manifest.json` user group targets |
-| Assess & remediate | [avd-assess](https://github.com/avd-ops/avd-assess#readme) / [avd-remediate](https://github.com/avd-ops/avd-remediate#readme) | M365 VDI standards (`methods/m365.md`) and `C24` remediation plane |
+| Assess & remediate | [avd-toolkit/standards](../../../standards/README.md) / [avd-toolkit/workbench/remediate](../../../workbench/remediate/README.md) | M365 VDI standards (`methods/m365.md`) and `C24` remediation plane |
 
 ## What it does
 

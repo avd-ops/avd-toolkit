@@ -7,8 +7,9 @@ BeforeAll {
     $script:ModulePath = Join-Path $script:RepoRoot 'scripts/deploy/FederalAvdDeploy.psm1'
     $script:ConverterScriptPath = Join-Path $script:RepoRoot 'scripts/deploy/ConvertFrom-AvdIntakeToDeployConfig.ps1'
     $script:DeployScriptPath = Join-Path $script:RepoRoot 'scripts/deploy/Invoke-FederalAvdDeploy.ps1'
-    $script:SourceDeployDir = if (Test-Path -LiteralPath (Join-Path $script:RepoRoot 'site/deploy') -PathType Container) {
-        Join-Path $script:RepoRoot 'site/deploy'
+    $script:PortalsDeployDir = Join-Path (Split-Path -Parent $script:RepoRoot) 'portals/deploy'
+    $script:SourceDeployDir = if (Test-Path -LiteralPath $script:PortalsDeployDir -PathType Container) {
+        $script:PortalsDeployDir
     }
     else {
         Join-Path $script:RepoRoot 'contracts/deploy'

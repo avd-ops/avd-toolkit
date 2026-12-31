@@ -16,7 +16,8 @@
       }
     },
     "avd-second-brain": {
-      "repository": "https://github.com/avd-ops/avd-second-brain",
+      "repository": "https://github.com/avd-ops/avd-ops",
+      "subdir": "docs/knowledge/",
       "commit": "26e40d8e1346c617ab0659f97a05603399f7db41",
       "files": {
         "contracts/calibration.json": "475794e573dd8b8c46e9af875a4027047885a76b1e9788dad76bf20222a84407",

@@ -1,4 +1,4 @@
-# avd-swarm MCP server: Mode B internal mission proxy to agent_api. Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# avd-swarm MCP server: Mode B internal mission proxy to agent_api. Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """Stdlib-only internal proxy allowing ca-avdswarm-mcp to read caller-scoped Mode B missions
 from agent_api without any Storage RBAC, Key Vault, or Azure SDK dependencies.
 """

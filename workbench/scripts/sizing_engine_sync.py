@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """Deterministic vendoring and verification for avd-ops sizing_cost_engine and retail pricing catalog.
 
 Pure Python standard library only.

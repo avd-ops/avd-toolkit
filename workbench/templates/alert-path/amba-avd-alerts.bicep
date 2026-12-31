@@ -1,5 +1,5 @@
 // AMBA-aligned Azure Virtual Desktop alert rules wired to the avd-swarm alert path Action Group.
-// Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+// Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 //
 // Upstream pins:
 // - Azure/azure-monitor-baseline-alerts@3c1180e84e0456ae5174a1147e4422c5502964e6

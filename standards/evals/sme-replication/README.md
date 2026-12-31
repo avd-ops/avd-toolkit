@@ -1,8 +1,8 @@
 # SME Scoring Replication Pilot (`evals/sme-replication/`)
 
-Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
+Community research project. Use at your own risk. No warranty. Provided "as is"; not affiliated with the author's employer or Microsoft.
 
-This directory holds a self-contained, zero-Azure-spend pilot bundle for testing whether an independent Azure Virtual Desktop (AVD) practitioner reaches the same `C21` assessment outcomes and agrees with the verdicts using only the public `avd-assess` methodology at a frozen release.
+This directory holds a self-contained, zero-Azure-spend pilot bundle for testing whether an independent Azure Virtual Desktop (AVD) practitioner reaches the same `C21` assessment outcomes and agrees with the verdicts using only the public `avd-toolkit/standards` (`avd-assess`) methodology at a frozen release.
 
 It directly probes **circularity** (`thesis.md` section 9) -- the risk that a methodology built and scored by one author only agrees with itself -- while full deploy-and-teardown replication (`H1.4`) remains parked.
 

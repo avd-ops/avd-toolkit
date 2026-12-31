@@ -1,4 +1,4 @@
-# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """Unit and security tests for ADR 0075 Phase A Mission Overview MCP surfaces."""
 
 from __future__ import annotations

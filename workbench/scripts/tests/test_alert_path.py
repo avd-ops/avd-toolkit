@@ -1,4 +1,4 @@
-# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """Tests for the alert path (core-and-adapters.md WP6): the gate's V1-4 rule, the alert job and the guard.
 Offline: Azure Monitor, the queue and the agent API are fakes."""
 

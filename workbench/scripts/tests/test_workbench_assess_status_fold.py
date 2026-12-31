@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """Eligible #2 tests: Fold avd-current-state Assess (/assess/) & Status (/status/) into AVD Workbench."""
 
 from __future__ import annotations
@@ -33,11 +33,12 @@ import build_buddy_icons
 import server as buddy_server
 import vendor_sync
 
-APP_DIR = ROOT / "buddy" / "app"
+APP_DIR = ROOT.parent / "portals" / "workbench"
+ASSETS_DIR = ROOT.parent / "portals" / "assets"
 ASSESS_DIR = APP_DIR / "assess"
 STATUS_DIR = APP_DIR / "status"
 DEPLOY_DIR = APP_DIR / "deploy"
-ENGINE_DIR = APP_DIR / "assets" / "engine"
+ENGINE_DIR = ASSETS_DIR / "engine"
 
 BANNED_TERMS = (
     "ai-" + "brain",
@@ -134,9 +135,9 @@ class AssessStatusFoldStaticTests(unittest.TestCase):
         wb_html = (APP_DIR / "index.html").read_text(encoding="utf-8")
         self.assertRegex(
             wb_html,
-            r'<script\s+src="assets/portal-theme\.js"\s+integrity="sha384-[A-Za-z0-9+/=]+"(?:\s+crossorigin="anonymous")?\s*></script>',
+            r'<script\s+src="\.\./assets/portal-theme\.js"\s+integrity="sha384-[A-Za-z0-9+/=]+"(?:\s+crossorigin="anonymous")?\s*></script>',
         )
-        self.assertNotIn('src="assets/theme.js"', wb_html)
+        self.assertNotIn('src="../assets/theme.js"', wb_html)
         self.assertIn('href="https://avd-ops.app/interrogate/"', wb_html)
         self.assertIn('href="https://avd-ops.app/status/"', wb_html)
 
@@ -151,14 +152,14 @@ class AssessStatusFoldStaticTests(unittest.TestCase):
         self.assertNotIn("outerHTML", wb_nc)
         self.assertNotIn("eval(", wb_nc)
         self.assertIn('runtimeTier === "hosted"', wb_js)
-        self.assertIn("https://avd-ops.app/workbench/", wb_js)
+        self.assertIn("https://avd-ops.app/", wb_js)
         self.assertIn('"assess/"', wb_js)
         self.assertIn('"status/"', wb_js)
 
         # Locked DS assets untouched on disk
-        ds_lock = json.loads((APP_DIR / "assets" / "design-system.lock.json").read_text(encoding="utf-8"))
+        ds_lock = json.loads((ASSETS_DIR / "design-system.lock.json").read_text(encoding="utf-8"))
         for rel, sha in ds_lock["files"].items():
-            actual = hashlib.sha256((APP_DIR / "assets" / rel).read_bytes()).hexdigest()
+            actual = hashlib.sha256((ASSETS_DIR / rel).read_bytes()).hexdigest()
             self.assertEqual(actual, sha, f"Locked DS asset modified: {rel}")
 
     def test_byte_budgets_per_route_and_combined(self) -> None:
@@ -170,29 +171,36 @@ class AssessStatusFoldStaticTests(unittest.TestCase):
                 APP_DIR / "app.js",
                 APP_DIR / "workbench.js",
                 APP_DIR / "fixtures.js",
-                APP_DIR / "assets" / "portal-theme.js",
+                ASSETS_DIR / "portal-theme.js",
             ]
         )
         self.assertLessEqual(zone_b_js, 80 * 1024, f"zone_b_js {zone_b_js} B > 80 KiB")
 
         total_paths = [
-            APP_DIR / rel
-            for rel in (
-                "index.html",
-                "app.css",
-                "app.js",
-                "workbench.js",
-                "fixtures.js",
-                "manifest.webmanifest",
-                "assets/avd-ops.css",
-                "assets/avd-ops-portal.css",
-                "assets/avd-ops-shell.css",
-                "assets/adopter-palettes.css",
-                "assets/portal-theme.js",
-                "assets/brand/favicon.svg",
-                "assets/brand/mark.svg",
-                *(f"assets/fonts/{f}" for f in build_artifacts.CORE_OFFLINE_FONTS),
-            )
+            *(
+                APP_DIR / rel
+                for rel in (
+                    "index.html",
+                    "app.css",
+                    "app.js",
+                    "workbench.js",
+                    "fixtures.js",
+                    "manifest.webmanifest",
+                )
+            ),
+            *(
+                ASSETS_DIR / rel
+                for rel in (
+                    "avd-ops.css",
+                    "avd-ops-portal.css",
+                    "avd-ops-shell.css",
+                    "adopter-palettes.css",
+                    "portal-theme.js",
+                    "brand/favicon.svg",
+                    "brand/mark.svg",
+                    *(f"fonts/{f}" for f in build_artifacts.CORE_OFFLINE_FONTS),
+                )
+            ),
         ]
         total_gz = gz_sum(total_paths)
         self.assertLessEqual(total_gz, 400 * 1024, f"Combined total_paths {total_gz} B > 400 KiB")
@@ -210,7 +218,7 @@ class AssessStatusFoldStaticTests(unittest.TestCase):
         guid_re = re.compile(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
 
         paths = [
-            APP_DIR / "assets" / "portal-theme.js",
+            ASSETS_DIR / "portal-theme.js",
             APP_DIR / "index.html",
             APP_DIR / "sw.js",
             APP_DIR / "workbench.js",

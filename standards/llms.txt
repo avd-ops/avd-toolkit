@@ -1,6 +1,6 @@
-# avd-assess
+# avd-toolkit/standards (formerly avd-assess)
 
-> Public community organizational second brain for Azure Virtual Desktop and Desktop DevOps: a pinned, verifiable map to Source-of-Truth (SOT) guidance wherever it lives, plus empirical run observations, documented gaps, and foundation contracts. No tools, no copied vendor text, and no tenant data.
+> Public community organizational second brain and standards library for Azure Virtual Desktop and Desktop DevOps (consolidated from archived `avd-assess` under ADR 0084): a pinned, verifiable map to Source-of-Truth (SOT) guidance wherever it lives, plus empirical run observations, documented gaps, and foundation contracts. Community research project. Use at your own risk. No warranty. No tools, no copied vendor text, and no tenant data.
 
 ## Start Here
 

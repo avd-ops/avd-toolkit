@@ -1,4 +1,4 @@
-# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """Unit tests for the WP7 offline policy engine (gate/avd_gate/policy.py, scripts/check_policy.py, governance/policy.yml)."""
 
 from __future__ import annotations

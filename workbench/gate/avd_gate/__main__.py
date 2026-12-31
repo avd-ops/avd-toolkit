@@ -1,4 +1,4 @@
-# avd-swarm gate CLI. Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# avd-swarm gate CLI. Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """Command-line entry point for `templates/workflows/approve.yml` (spec section 5 steps 5-7, avd-swarm#43).
 
   check --plan FILE [--summary FILE]

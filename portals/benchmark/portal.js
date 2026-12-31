@@ -1,5 +1,5 @@
-/* Personal project, not for production, as is; not affiliated with the author's employer or Microsoft. MIT.
-   portal.js: browser wiring for the AVD Benchmark Explorer & Runner Portal (site/portal/index.html). */
+/* Community research project, not for production, as is; not affiliated with the author's employer or Microsoft. MIT.
+   portal.js: browser wiring for the AVD Benchmark Explorer & Runner Portal (portals/benchmark/index.html). */
 (function () {
   'use strict';
 

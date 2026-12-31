@@ -1,4 +1,4 @@
-/* Personal project, not for production, as is; not affiliated with the author's employer or Microsoft. MIT.
+/* Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft. MIT.
    tests/runner-canonical.test.mjs: verifies byte-identical canonical JSON and SHA-256 digests
    between Node.js and PowerShell AvdBenchmarkRunner.psm1, plus structural & leak checks for Track A contracts. */
 import { test } from 'node:test';

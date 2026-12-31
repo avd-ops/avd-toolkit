@@ -16,4 +16,4 @@
 
 **Preview limits and exclusions (F13, FR17).** Routines are a preview SDK feature gated per subscription, have no customer-managed key support, and are unavailable in UK West, Switzerland West, Japan West, UAE North, and Norway East.
 
-Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
