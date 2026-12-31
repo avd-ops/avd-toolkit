@@ -231,6 +231,7 @@
 
   let runtimeTier = "demo";
   let isUnauthenticated = false;
+  let isStaticDemo = false;
   let hostedStaticBaseUrl = DEFAULT_HOSTED_ZONE_A_BASE;
   let missionEnabled = true;
   let placementEnabled = true;
@@ -1411,12 +1412,24 @@
     }
     let isSim = false;
     try {
-      isSim = new URLSearchParams(window.location.search).get("sim") === "1";
+      const sp = new URLSearchParams(window.location.search);
+      isSim = sp.get("sim") === "1" || sp.get("demo") === "1";
     } catch (_err) {
       isSim = false;
     }
+    if (!isSim && !isStaticDemo && !isUnauthenticated && typeof window !== "undefined" && window.__avdWorkbenchStatusPromise) {
+      try {
+        const st = await window.__avdWorkbenchStatusPromise;
+        if (st && st.status === 404) {
+          runtimeTier = "demo";
+          isStaticDemo = true;
+        } else if (st && st.status === 401) {
+          isUnauthenticated = true;
+        }
+      } catch (_err) { /* fall through */ }
+    }
     const placeFallback = currentPlacementEnv || DEMO_ARTIFACTS.placement;
-    if (isSim) {
+    if (isSim || isStaticDemo) {
       const env = kind === "mission" ? (currentMissionEnv || getMissionFixture()) : (kind === "placement" ? placeFallback : DEMO_ARTIFACTS[kind]);
       renderer(env);
       if (kind === "mission") renderAttentionStrip(env);
@@ -1690,6 +1703,7 @@
       host === "avd-ops.app"
     ) {
       runtimeTier = "demo";
+      isStaticDemo = true;
       return;
     }
     try {
@@ -1710,10 +1724,12 @@
       }
       if (res.status === 404) {
         runtimeTier = "demo";
+        isStaticDemo = true;
         return;
       }
       if (res.ok && res.data) {
         isUnauthenticated = false;
+        isStaticDemo = false;
         const statusData = res.data;
         if (statusData && typeof statusData.runtimeTier === "string" && statusData.runtimeTier) {
           runtimeTier = statusData.runtimeTier;

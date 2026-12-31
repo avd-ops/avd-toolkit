@@ -124,7 +124,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: 'avd-ops/avd-ops'
-          ref: '0509b16502164498f4ed127c161f6b916ae4d178'
+          ref: '34cab8dded3860a85a99d5805fa19746a2054522'
           path: '.avd-ops-tools'
           sparse-checkout: |
             scripts/ops/check_hygiene.py
