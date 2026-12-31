@@ -1100,7 +1100,9 @@ Describe '5. FederalAVD Guest Packaging & Automated Pool VM App' {
             $purgeCaptured | Should -Contain 'avdbm-b20261228-0900-sut-sut-01'
             Test-Path -LiteralPath $goodSec | Should -BeFalse
             Test-Path -LiteralPath $goodInst | Should -BeFalse
-            (Get-Location).Path.TrimEnd('\', '/') | Should -Be ($env:TEMP.TrimEnd('\', '/'))
+            Push-Location -LiteralPath $env:TEMP
+            try { $expectedTemp = (Get-Location).Path.TrimEnd('\', '/') } finally { Pop-Location }
+            (Get-Location).Path.TrimEnd('\', '/') | Should -Be $expectedTemp
         }
         finally {
             Set-Location -LiteralPath $origLoc

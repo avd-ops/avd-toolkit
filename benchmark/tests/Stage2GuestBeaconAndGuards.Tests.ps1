@@ -151,9 +151,13 @@ Describe '2. Cross-Language BeaconCodec Parity & Guest Binary Self-Tests' {
         $rpaSelf = & $rpaExe --self-test 2>&1
         $LASTEXITCODE | Should -Be 0 -Because (($rpaSelf | ForEach-Object { "$_" }) -join "`n")
 
-        # Cross-language parity: load net48 BeaconCodec from FixtureApp.exe under Windows PowerShell 5.1 (.NET 4.8)
-        $ps51 = Get-Command powershell.exe -ErrorAction SilentlyContinue
-        $ps51 | Should -Not -BeNullOrEmpty
+        # Cross-language parity: load 32-bit (win-x86) net48 BeaconCodec from FixtureApp.exe under 32-bit Windows PowerShell 5.1 (.NET 4.8)
+        $ps51Path = Join-Path $env:SystemRoot 'SysWOW64\WindowsPowerShell\v1.0\powershell.exe'
+        if (-not (Test-Path -LiteralPath $ps51Path -PathType Leaf)) {
+            $ps51Cmd = Get-Command powershell.exe -ErrorAction SilentlyContinue
+            $ps51Path = if ($ps51Cmd) { $ps51Cmd.Source } else { $null }
+        }
+        $ps51Path | Should -Not -BeNullOrEmpty
 
         $goldenReady = (New-AvdV2KeyedBeaconTag -SessionKey ([byte[]](1..32)) -StepSeq 3 -PhaseFlag 'READY').KeyedMacTag
         $goldenStart0 = (New-AvdV2KeyedBeaconTag -SessionKey ([byte[]](1..32)) -StepSeq 0 -PhaseFlag 'START').KeyedMacTag
@@ -237,7 +241,7 @@ if (-not `$seqState.TryAccept(2, `$pStart)) { throw 'Failed 2:Start' }
 Write-Output 'PARITY_OK'
 "@
         $encoded = [Convert]::ToBase64String([System.Text.Encoding]::Unicode.GetBytes($parityScript))
-        $pOut = & $ps51.Source -NoProfile -NonInteractive -EncodedCommand $encoded 2>&1
+        $pOut = & $ps51Path -NoProfile -NonInteractive -EncodedCommand $encoded 2>&1
         $LASTEXITCODE | Should -Be 0 -Because (($pOut | ForEach-Object { "$_" }) -join "`n")
         ($pOut -join "`n") | Should -Match 'PARITY_OK'
     }
