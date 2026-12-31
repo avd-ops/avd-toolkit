@@ -12,7 +12,7 @@ permissions: {}
 
 jobs:
   hygiene:
-    uses: avd-ops/avd-ops/.github/workflows/reusable-hygiene.yml@0509b16502164498f4ed127c161f6b916ae4d178 # main
+    uses: avd-ops/avd-ops/.github/workflows/reusable-hygiene.yml@34cab8dded3860a85a99d5805fa19746a2054522 # main
     permissions:
       contents: read
     with:
@@ -24,4 +24,5 @@ jobs:
       check-ps-help: false
       notice-profile: 'lab-only'
       notice-files: 'README.md,portals/*/index.html'
-      tools-ref: '0509b16502164498f4ed127c161f6b916ae4d178'
+      sri-files: 'portals/*/index.html'
+      tools-ref: '34cab8dded3860a85a99d5805fa19746a2054522'

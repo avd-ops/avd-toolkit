@@ -115,37 +115,134 @@ test('Zone B workbench.avd-ops.app is treated as live Zone B host (not demo-forc
   }
 });
 
-test('portals/workbench/index.html SRI sha384 hashes match local file bytes', () => {
-  const htmlPath = join(portalsRoot, 'workbench/index.html');
-  const htmlDir = dirname(htmlPath);
-  const html = readFileSync(htmlPath, 'utf8');
-  const rawIntegrityCount = [...html.matchAll(/\sintegrity\s*=/gi)].length;
-  let checked = 0;
+test('all four portal index.html files have matching sha384 SRI hashes and crossorigin="anonymous"', () => {
+  const portalHtmlFiles = [
+    'workbench/index.html',
+    'benchmark/index.html',
+    'deploy/index.html',
+    'remediate/index.html'
+  ];
 
-  for (const [tag, tagName] of html.matchAll(/<(link|script)\b[^>]*>/gi)) {
-    const kind = tagName.toLowerCase();
-    const isStylesheet = kind === 'link' && /\srel\s*=\s*["']?stylesheet["']?(?=[\s/>])/i.test(tag);
-    const refMatch = tag.match(/\s(?:href|src)\s*=\s*(["'])([^"']+)\1/i);
-    if (!refMatch) continue;
-    const rawRef = refMatch[2];
-    if (/^(?:https?:|data:|mailto:|#)/i.test(rawRef)) continue;
-    const integrityMatch = tag.match(/\sintegrity\s*=\s*(["'])([^"']+)\1/i);
-    if (isStylesheet || kind === 'script') {
-      assert.ok(integrityMatch, `missing integrity attribute on ${tag}`);
+  for (const relHtml of portalHtmlFiles) {
+    const htmlPath = join(portalsRoot, relHtml);
+    const htmlDir = dirname(htmlPath);
+    const html = readFileSync(htmlPath, 'utf8');
+    const rawIntegrityCount = [...html.matchAll(/\sintegrity\s*=/gi)].length;
+    let checked = 0;
+
+    for (const [tag, tagName] of html.matchAll(/<(link|script)\b[^>]*>/gi)) {
+      const kind = tagName.toLowerCase();
+      const isStylesheet = kind === 'link' && /\srel\s*=\s*["']?stylesheet["']?(?=[\s/>])/i.test(tag);
+      const refMatch = tag.match(/\s(?:href|src)\s*=\s*(["'])([^"']+)\1/i);
+      if (!refMatch) continue;
+      const rawRef = refMatch[2];
+      if (/^(?:https?:|data:|mailto:|#)/i.test(rawRef)) continue;
+      const integrityMatch = tag.match(/\sintegrity\s*=\s*(["'])([^"']+)\1/i);
+      if (isStylesheet || kind === 'script') {
+        assert.ok(integrityMatch, `${relHtml}: missing integrity attribute on ${tag}`);
+      }
+      if (!integrityMatch) continue;
+      assert.match(integrityMatch[2], /^sha384-[A-Za-z0-9+/]{64}$/, `${relHtml}: invalid sha384 SRI value on ${rawRef}`);
+      assert.match(tag, /\scrossorigin\s*=\s*(["'])anonymous\1/i, `${relHtml}: missing crossorigin="anonymous" on ${rawRef}`);
+      assert.doesNotMatch(rawRef, /[\\]|%/, `${relHtml}: unsafe asset ref: ${rawRef}`);
+      const cleanRef = rawRef.split('#')[0].split('?')[0];
+      const targetPath = resolve(htmlDir, cleanRef);
+      const rel = relative(portalsRoot, targetPath);
+      assert.ok(rel && !rel.startsWith('..') && !isAbsolute(rel), `${relHtml}: SRI target escapes portals/: ${rawRef}`);
+      assert.ok(existsSync(targetPath), `${relHtml}: SRI target missing: ${cleanRef}`);
+      const actual = `sha384-${createHash('sha384').update(readFileSync(targetPath)).digest('base64')}`;
+      assert.equal(integrityMatch[2], actual, `${relHtml}: SRI mismatch for ${cleanRef}`);
+      checked += 1;
     }
-    if (!integrityMatch) continue;
-    assert.match(integrityMatch[2], /^sha384-[A-Za-z0-9+/]{64}$/, `invalid sha384 SRI value on ${rawRef}`);
-    assert.doesNotMatch(rawRef, /[\\]|%/, `unsafe asset ref: ${rawRef}`);
-    const cleanRef = rawRef.split('#')[0].split('?')[0];
-    const targetPath = resolve(htmlDir, cleanRef);
-    const rel = relative(portalsRoot, targetPath);
-    assert.ok(rel && !rel.startsWith('..') && !isAbsolute(rel), `SRI target escapes portals/: ${rawRef}`);
-    assert.ok(existsSync(targetPath), `SRI target missing: ${cleanRef}`);
-    const actual = `sha384-${createHash('sha384').update(readFileSync(targetPath)).digest('base64')}`;
-    assert.equal(integrityMatch[2], actual, `SRI mismatch for ${cleanRef}`);
-    checked += 1;
+
+    assert.ok(checked > 0, `expected at least one sha384 SRI tag in portals/${relHtml}`);
+    assert.equal(checked, rawIntegrityCount, `every integrity attribute in portals/${relHtml} must be verified`);
+  }
+});
+
+test('workbench.js skips /api/artifacts/* after /api/status 404 while keeping live demo-tier fetches', async () => {
+  const wbSrc = read('workbench/workbench.js');
+
+  async function runScenario(statusResponse, artifactStatus = 200) {
+    const calls = [];
+    const domReadyHandlers = [];
+    const noop = () => {};
+    const docEl = {
+      dataset: {},
+      setAttribute: noop,
+      removeAttribute: noop
+    };
+    const fakeDocument = {
+      documentElement: docEl,
+      addEventListener(type, fn) {
+        if (type === 'DOMContentLoaded') domReadyHandlers.push(fn);
+      },
+      getElementById: () => null,
+      querySelectorAll: () => [],
+      createElement: () => ({
+        attributes: {},
+        classList: { add: noop, remove: noop, toggle: noop, contains: () => false },
+        setAttribute(k, v) { this.attributes[k] = v; },
+        appendChild: noop,
+        addEventListener: noop
+      })
+    };
+    const ctx = {
+      URL,
+      URLSearchParams,
+      console,
+      Map,
+      Set,
+      Promise,
+      HTMLButtonElement: function HTMLButtonElement() {},
+      HTMLDialogElement: function HTMLDialogElement() {},
+      location: {
+        protocol: 'https:',
+        hostname: 'workbench.avd-ops.app',
+        pathname: '/',
+        search: '',
+        hash: ''
+      },
+      history: { replaceState: noop },
+      localStorage: { getItem: () => null, setItem: noop, removeItem: noop },
+      document: fakeDocument,
+      fetch: async (url) => {
+        calls.push(String(url));
+        if (url === '/api/status') {
+          return statusResponse;
+        }
+        return {
+          status: artifactStatus,
+          ok: artifactStatus >= 200 && artifactStatus < 300,
+          json: async () => ({ schemaVersion: 'estate-posture/v1', payload: {} })
+        };
+      }
+    };
+    ctx.window = ctx;
+    ctx.globalThis = ctx;
+    vm.createContext(ctx);
+    vm.runInContext(wbSrc, ctx);
+    assert.equal(domReadyHandlers.length, 1);
+    await domReadyHandlers[0]();
+    await new Promise((r) => setImmediate(r));
+    await ctx.AvdWorkbench.selectTab('plan');
+    await new Promise((r) => setImmediate(r));
+    return { calls, hasStatusPromise: Boolean(ctx.window.__avdWorkbenchStatusPromise) };
   }
 
-  assert.ok(checked > 0, 'expected at least one sha384 SRI tag in portals/workbench/index.html');
-  assert.equal(checked, rawIntegrityCount, 'every integrity attribute in portals/workbench/index.html must be verified');
+  // Case 1: static hosting (/api/status -> 404) skips all /api/artifacts/* calls.
+  const staticRes = await runScenario({ status: 404, ok: false, json: async () => null });
+  assert.equal(staticRes.hasStatusPromise, true);
+  assert.deepEqual(staticRes.calls, ['/api/status']);
+
+  // Case 2: live Zone B server in demo tier (/api/status -> 200) still fetches /api/artifacts/*.
+  const liveDemoRes = await runScenario({
+    status: 200,
+    ok: true,
+    json: async () => ({ runtimeTier: 'demo', switchPosition: 'run' })
+  });
+  assert.equal(liveDemoRes.hasStatusPromise, true);
+  assert.equal(liveDemoRes.calls.filter((u) => u === '/api/status').length, 1);
+  assert.ok(liveDemoRes.calls.includes('/api/artifacts/posture'), 'expected live demo-tier /api/artifacts/posture fetch');
+  assert.ok(liveDemoRes.calls.includes('/api/artifacts/plan'), 'expected live demo-tier /api/artifacts/plan fetch');
 });
