@@ -66,7 +66,7 @@ These hold in every AVD repo. Component `CLAUDE.md` files add component-specific
 Authoritative lifecycle states and supersession paths live in `avd-ops/lifecycle.json` (ADR 0084):
 
 - **avd-ops** (active) — front door website, centralized KB (`docs/knowledge/`), reusable CI workflows, and hosted app router.
-- **avd-inspect** (active) — standalone read-only PowerShell collector, validator, drift engine, and `/interrogate/` portal (replaces archived `avd-current-state`).
+- **avd-inspect** (active) — standalone read-only PowerShell collector, validator, drift engine, and `/intake/` (Design Intake) portal (replaces archived `avd-current-state`).
 - **avd-toolkit** (active) — unified toolkit monorepo holding `standards/`, `deploy/`, `benchmark/`, `workbench/`, and `portals/`.
 - **avd-current-state** (archived), **avd-assess** (archived), **avd-benchmark** (archived), **avd-landing-zone** (archived), **avd-swarm** (archived) — archived read-only stubs superseded by `avd-inspect` and `avd-toolkit` (ADR 0084).
 - **avd-archive** (archived), **avd-hcl** (archived), **avd-second-brain** (archived), **avd-remediate** (archived), **avd-linecheck** (archived), **avd-aws** (archived), **avd-gcp** (archived), **avd-servicenow** (archived) — archived read-only references (never open PRs against archived repositories). The optional Liquidware partner tier moved out of the org to public `nickprignano/lw-automation` (ADR 0084).
