@@ -192,7 +192,7 @@ class StandingCostLedgerTests(unittest.TestCase):
         self.assertIn("HTTP 502", self.checklist)
         self.assertIn("tier2-posture-unavailable", self.checklist)
         self.assertIn("7-Point Workbench Fold Gate", self.checklist)
-        for tool in ("Benchmark", "Linecheck", "Customizer", "Interrogate", "Second Brain Lineage"):
+        for tool in ("Benchmark", "Linecheck", "Customizer", "Intake", "Second Brain Lineage"):
             self.assertIn(tool, self.checklist)
             self.assertIn("Separate", self.checklist)
 
