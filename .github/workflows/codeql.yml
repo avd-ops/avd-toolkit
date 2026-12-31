@@ -8,7 +8,7 @@ on:
       - 'benchmark/**'
       - 'workbench/**'
       - 'portals/**'
-      - '.github/workflows/codeql.yml'
+      - '.github/workflows/**'
       - '.github/codeql/**'
   pull_request:
     branches: [main]
@@ -17,7 +17,7 @@ on:
       - 'benchmark/**'
       - 'workbench/**'
       - 'portals/**'
-      - '.github/workflows/codeql.yml'
+      - '.github/workflows/**'
       - '.github/codeql/**'
   schedule:
     - cron: '27 6 * * 1'
@@ -45,6 +45,9 @@ jobs:
           - language: javascript-typescript
             runs-on: ubuntu-latest
             config: .github/codeql/codeql-config-js.yml
+          - language: actions
+            runs-on: ubuntu-latest
+            config: .github/codeql/codeql-config-actions.yml
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
