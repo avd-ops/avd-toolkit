@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 
@@ -113,4 +113,39 @@ test('Zone B workbench.avd-ops.app is treated as live Zone B host (not demo-forc
   ]) {
     assert.equal(existsSync(join(repoRoot, mirror)), false, `Legacy mirror ${mirror}/ must be removed`);
   }
+});
+
+test('portals/workbench/index.html SRI sha384 hashes match local file bytes', () => {
+  const htmlPath = join(portalsRoot, 'workbench/index.html');
+  const htmlDir = dirname(htmlPath);
+  const html = readFileSync(htmlPath, 'utf8');
+  const rawIntegrityCount = [...html.matchAll(/\sintegrity\s*=/gi)].length;
+  let checked = 0;
+
+  for (const [tag, tagName] of html.matchAll(/<(link|script)\b[^>]*>/gi)) {
+    const kind = tagName.toLowerCase();
+    const isStylesheet = kind === 'link' && /\srel\s*=\s*["']?stylesheet["']?(?=[\s/>])/i.test(tag);
+    const refMatch = tag.match(/\s(?:href|src)\s*=\s*(["'])([^"']+)\1/i);
+    if (!refMatch) continue;
+    const rawRef = refMatch[2];
+    if (/^(?:https?:|data:|mailto:|#)/i.test(rawRef)) continue;
+    const integrityMatch = tag.match(/\sintegrity\s*=\s*(["'])([^"']+)\1/i);
+    if (isStylesheet || kind === 'script') {
+      assert.ok(integrityMatch, `missing integrity attribute on ${tag}`);
+    }
+    if (!integrityMatch) continue;
+    assert.match(integrityMatch[2], /^sha384-[A-Za-z0-9+/]{64}$/, `invalid sha384 SRI value on ${rawRef}`);
+    assert.doesNotMatch(rawRef, /[\\]|%/, `unsafe asset ref: ${rawRef}`);
+    const cleanRef = rawRef.split('#')[0].split('?')[0];
+    const targetPath = resolve(htmlDir, cleanRef);
+    const rel = relative(portalsRoot, targetPath);
+    assert.ok(rel && !rel.startsWith('..') && !isAbsolute(rel), `SRI target escapes portals/: ${rawRef}`);
+    assert.ok(existsSync(targetPath), `SRI target missing: ${cleanRef}`);
+    const actual = `sha384-${createHash('sha384').update(readFileSync(targetPath)).digest('base64')}`;
+    assert.equal(integrityMatch[2], actual, `SRI mismatch for ${cleanRef}`);
+    checked += 1;
+  }
+
+  assert.ok(checked > 0, 'expected at least one sha384 SRI tag in portals/workbench/index.html');
+  assert.equal(checked, rawIntegrityCount, 'every integrity attribute in portals/workbench/index.html must be verified');
 });

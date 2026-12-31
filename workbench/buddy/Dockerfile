@@ -7,38 +7,40 @@
 
 FROM python:3.13-slim-trixie AS builder
 
-WORKDIR /app
+WORKDIR /app/workbench
 
 RUN pip install --no-cache-dir --target /opt/pydeps pyyaml==6.0.2
 
-COPY assets/buddy/ /app/assets/buddy/
-COPY assets/assistant/ /app/assets/assistant/
-COPY governance/buddy-voice.yml /app/governance/buddy-voice.yml
-COPY governance/assistant-triage.yml /app/governance/assistant-triage.yml
-COPY governance/model-prices.yml /app/governance/model-prices.yml
-COPY governance/assistant-index.yml /app/governance/assistant-index.yml
-COPY governance/answers.yml /app/governance/answers.yml
-COPY governance/policy.yml /app/governance/policy.yml
-COPY governance/compliance.yml /app/governance/compliance.yml
-COPY catalog/ /app/catalog/
-COPY contracts/ /app/contracts/
-COPY gate/ /app/gate/
-COPY mcp_server/ /app/mcp_server/
-COPY gateway/avd_gateway/__init__.py /app/gateway/avd_gateway/__init__.py
-COPY gateway/avd_gateway/prices.py /app/gateway/avd_gateway/prices.py
-COPY gateway/avd_gateway/operator_assertion.py /app/gateway/avd_gateway/operator_assertion.py
-COPY scripts/voice_check.py /app/scripts/voice_check.py
-COPY scripts/build_buddy_icons.py /app/scripts/build_buddy_icons.py
-COPY scripts/scan_issue_leaks.py /app/scripts/scan_issue_leaks.py
-COPY scripts/public-ids.txt /app/scripts/public-ids.txt
-COPY buddy/ /app/buddy/
+COPY workbench/assets/buddy/ /app/workbench/assets/buddy/
+COPY workbench/assets/assistant/ /app/workbench/assets/assistant/
+COPY workbench/governance/buddy-voice.yml /app/workbench/governance/buddy-voice.yml
+COPY workbench/governance/assistant-triage.yml /app/workbench/governance/assistant-triage.yml
+COPY workbench/governance/model-prices.yml /app/workbench/governance/model-prices.yml
+COPY workbench/governance/assistant-index.yml /app/workbench/governance/assistant-index.yml
+COPY workbench/governance/answers.yml /app/workbench/governance/answers.yml
+COPY workbench/governance/policy.yml /app/workbench/governance/policy.yml
+COPY workbench/governance/compliance.yml /app/workbench/governance/compliance.yml
+COPY workbench/catalog/ /app/workbench/catalog/
+COPY workbench/contracts/ /app/workbench/contracts/
+COPY workbench/gate/ /app/workbench/gate/
+COPY workbench/mcp_server/ /app/workbench/mcp_server/
+COPY workbench/gateway/avd_gateway/__init__.py /app/workbench/gateway/avd_gateway/__init__.py
+COPY workbench/gateway/avd_gateway/prices.py /app/workbench/gateway/avd_gateway/prices.py
+COPY workbench/gateway/avd_gateway/operator_assertion.py /app/workbench/gateway/avd_gateway/operator_assertion.py
+COPY workbench/scripts/voice_check.py /app/workbench/scripts/voice_check.py
+COPY workbench/scripts/build_buddy_icons.py /app/workbench/scripts/build_buddy_icons.py
+COPY workbench/scripts/scan_issue_leaks.py /app/workbench/scripts/scan_issue_leaks.py
+COPY workbench/scripts/public-ids.txt /app/workbench/scripts/public-ids.txt
+COPY workbench/buddy/ /app/workbench/buddy/
+COPY portals/workbench/ /app/portals/workbench/
+COPY portals/assets/ /app/portals/assets/
 
-RUN python3 /app/scripts/build_buddy_icons.py && \
+RUN python3 /app/workbench/scripts/build_buddy_icons.py && \
     chmod -R a-w /app /opt/pydeps
 
 FROM gcr.io/distroless/python3-debian13:nonroot
 
-WORKDIR /app
+WORKDIR /app/workbench
 
 COPY --from=builder --chown=0:0 /opt/pydeps /opt/pydeps
 COPY --from=builder --chown=0:0 /app /app
@@ -56,4 +58,4 @@ EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
     CMD ["/usr/bin/python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/healthz', timeout=2)"]
 
-CMD ["/app/buddy/server.py"]
+CMD ["/app/workbench/buddy/server.py"]

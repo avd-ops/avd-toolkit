@@ -1388,9 +1388,11 @@ class DockerfileParityWorkflowAndHygieneTests(unittest.TestCase):
         self.assertNotIn("notifications", buddy_imports)
         self.assertNotIn("avd_runner", buddy_imports)
         buddy_copies = _dockerfile_copied_paths(BUDDY_DOCKERFILE_PATH)
-        self.assertIn("buddy", buddy_copies)
-        self.assertIn("mcp_server", buddy_copies)
-        self.assertIn("gate", buddy_copies)
+        self.assertIn("workbench/buddy", buddy_copies)
+        self.assertIn("workbench/mcp_server", buddy_copies)
+        self.assertIn("workbench/gate", buddy_copies)
+        self.assertIn("portals/workbench", buddy_copies)
+        self.assertIn("portals/assets", buddy_copies)
 
         # Verify agent_api/Dockerfile covers all local imports in spikes/s1a/agent_api/
         agent_api_copies = _dockerfile_copied_paths(AGENT_API_DOCKERFILE_PATH)

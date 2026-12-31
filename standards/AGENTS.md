@@ -1,4 +1,4 @@
-# Standards (`avd-toolkit/standards`) — Agent Instructions
+# Standards (`avd-toolkit/standards`) -- Agent Instructions
 
 Component-specific addendum to root [`../AGENTS.md`](../AGENTS.md). Read root `AGENTS.md` and [`CLAUDE.md`](CLAUDE.md) first; where they differ, the more specific rule and the owner's explicit instructions take precedence.
 

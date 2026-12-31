@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - 'workbench/buddy/**'
+      - 'portals/workbench/**'
+      - 'portals/assets/**'
       - 'workbench/assets/assistant/**'
       - 'workbench/governance/assistant-*.yml'
       - 'workbench/governance/buddy-voice.yml'
@@ -22,6 +24,8 @@ on:
   pull_request:
     paths:
       - 'workbench/buddy/**'
+      - 'portals/workbench/**'
+      - 'portals/assets/**'
       - 'workbench/assets/assistant/**'
       - 'workbench/governance/assistant-*.yml'
       - 'workbench/governance/buddy-voice.yml'
@@ -60,7 +64,7 @@ jobs:
           OWNER_LOWER=$(echo "$REPO_OWNER" | tr '[:upper:]' '[:lower:]')
           IMAGE="ghcr.io/${OWNER_LOWER}/avd-buddy"
           TAG_SHA="sha-${GITHUB_SHA::12}"
-          docker build -f workbench/buddy/Dockerfile -t "${IMAGE}:${TAG_SHA}" -t "${IMAGE}:latest" workbench
+          docker build -f workbench/buddy/Dockerfile -t "${IMAGE}:${TAG_SHA}" -t "${IMAGE}:latest" .
           echo "image=${IMAGE}" >> "$GITHUB_OUTPUT"
           echo "tag_sha=${TAG_SHA}" >> "$GITHUB_OUTPUT"
 
@@ -150,7 +154,7 @@ jobs:
           OWNER_LOWER=$(echo "$REPO_OWNER" | tr '[:upper:]' '[:lower:]')
           IMAGE="ghcr.io/${OWNER_LOWER}/avd-buddy"
           TAG_SHA="sha-${GITHUB_SHA::12}"
-          docker build -f workbench/buddy/Dockerfile -t "${IMAGE}:${TAG_SHA}" -t "${IMAGE}:latest" workbench
+          docker build -f workbench/buddy/Dockerfile -t "${IMAGE}:${TAG_SHA}" -t "${IMAGE}:latest" .
           echo "$GHCR_TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
           docker push "${IMAGE}:${TAG_SHA}"
           docker push "${IMAGE}:latest"
