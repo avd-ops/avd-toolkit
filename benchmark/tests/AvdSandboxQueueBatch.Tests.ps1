@@ -1148,6 +1148,77 @@ Describe '6. Invoke-AvdSandboxQueueBatch.ps1 Exit Codes, -Resume, Inter-Group Ga
         (Test-RunnerJsonSchema -Data $closeF -Schema $closeSchema -RootSchema $closeSchema).Valid | Should -BeTrue
     }
 
+    It 'Treats failed-clean (exit 3) on a keep-bearing group with null redactedArtifactSha256 as partial-clean instead of halted-dirty' {
+        $dir = Join-Path $TestDrive 'invoke-keep-exit3'
+        $outDir = Join-Path $dir 'out'
+        New-Item -ItemType Directory -Path $dir -Force | Out-Null
+
+        $g1 = [ordered]@{
+            groupId = 'G1'
+            items = @([ordered]@{
+                number = 201
+                source = [ordered]@{ repo = 'avd-ops/avd-benchmark'; sha = $script:SampleCommit }
+                codeHashes = [ordered]@{ sourceRepo = 'avd-ops/avd-benchmark'; sourceSha = $script:SampleCommit; runnerScriptSha256 = $script:SampleShaA; entrypointSha256 = $script:SampleShaB }
+                estimatedHours = 1.0
+                keep = @('evidence-dir')
+            })
+            deploymentKey = 'key-keep-fail'; region = 'eastus2'; unattended = $true; sequentialMode = 'auto'; pricingSource = 'snapshot'
+            dependsOnItems = @(); dependsOnGroups = @(); groupEstimatedHours = 1.0; deadlineHours = 1.5; plannedCeilingHours = 3.58; estimateUsd = 0.5; runnerMaxUsd = 0.15; approvedCeilingUsd = 1.94
+        }
+        $g2 = [ordered]@{
+            groupId = 'G2'
+            items = @([ordered]@{
+                number = 202
+                source = [ordered]@{ repo = 'avd-ops/avd-benchmark'; sha = $script:SampleCommit }
+                codeHashes = [ordered]@{ sourceRepo = 'avd-ops/avd-benchmark'; sourceSha = $script:SampleCommit; runnerScriptSha256 = $script:SampleShaA; entrypointSha256 = $script:SampleShaB }
+                estimatedHours = 1.0
+            })
+            deploymentKey = 'key-after-keep-fail'; region = 'eastus2'; unattended = $true; sequentialMode = 'auto'; pricingSource = 'snapshot'
+            dependsOnItems = @(); dependsOnGroups = @(); groupEstimatedHours = 1.0; deadlineHours = 1.5; plannedCeilingHours = 3.58; estimateUsd = 0.5; runnerMaxUsd = 0.15; approvedCeilingUsd = 1.94
+        }
+
+        $q = New-SyntheticQueueBatch -ExecutionSurface 'ci-unattended' -GuardBackend 'avdbm' -OrderedGroups @($g1, $g2)
+        $manPath = Join-Path $dir 'batch.json'
+        $appPath = Join-Path $dir 'approval.json'
+        Write-Utf8NoBomLf -Path $manPath -Content (($q | ConvertTo-Json -Depth 12) + "`n")
+        $now = [DateTimeOffset]::Parse('2026-12-30T19:00:00Z')
+        $app = New-RunnerApprovalRecord -BatchConfig $q -OperatorObjectId $script:OperatorGuid -GoBatchRef "go batch $($q['batchId']) `$$($q['totalCeilingUsd'].ToString('0.00', [System.Globalization.CultureInfo]::InvariantCulture))" -ApprovedUsd ([decimal]$q['totalCeilingUsd']) -ExpiresInHours 20 -NowUtc $now
+        Write-Utf8NoBomLf -Path $appPath -Content (($app | ConvertTo-Json -Depth 12) + "`n")
+
+        $h = New-DefaultInvokeHandlers -GroupExecutor {
+            param($ctx)
+            $gid = $ctx.groupId
+            $rgId = "/subscriptions/$($ctx.targetSubscriptionId)/resourceGroups/avd-bm-batch-$($ctx.batchId)-$gid"
+            $rc = if ($gid -eq 'G1') { 3 } else { 0 }
+            $outc = if ($gid -eq 'G1') { 'failed-clean' } else { 'passed' }
+            return [ordered]@{
+                exitCode = $rc; outcome = $outc; spendRunId = "run-$($ctx.batchId)-$gid"
+                recordRef = "records/detached/$($ctx.batchId)/$gid/summary.json"
+                groupActualHours = 0.5; estimatedAccruedUsd = 0.4; teardownVerified = $true
+                runClosed = $true; leftoverCount = 0; leftoverResourceIds = @(); resourceGroupId = $rgId
+                registeredResourceGroupIds = @($rgId); redactedArtifactSha256 = $null; resultLine = "$gid $outc"
+            }
+        }
+
+        $res = Invoke-QueueBatchTestRun -OutDir $outDir -InvokeParams ($h + @{
+            ManifestFile = $manPath; ApprovalFile = $appPath; GuardBackend = 'avdbm'
+            ExecutionSurface = 'ci-unattended'; OutputPath = $outDir; NowUtc = $now
+        })
+        $res.ExitCode | Should -Be 3
+        $res.Closeout.summaryOutcome | Should -Be 'partial-clean'
+        $g1Item = $res.Closeout.items | Where-Object { $_.groupId -eq 'G1' }
+        $g2Item = $res.Closeout.items | Where-Object { $_.groupId -eq 'G2' }
+        $g1Item.outcome | Should -Be 'failed-clean'
+        $g1Item.exitCode | Should -Be 3
+        $g1Item.teardownVerified | Should -BeTrue
+        $g1Item.redactedArtifactSha256 | Should -Be $null
+        $g2Item.outcome | Should -Be 'passed'
+        $g2Item.exitCode | Should -Be 0
+        $closeObj = Read-RunnerJsonSafe -Path (Join-Path $outDir 'closeout-manifest.json')
+        $closeSchema = Read-RunnerJsonSafe -Path (Join-Path $script:ContractsDir 'closeout-manifest.schema.json')
+        (Test-RunnerJsonSchema -Data $closeObj -Schema $closeSchema -RootSchema $closeSchema).Valid | Should -BeTrue
+    }
+
     It 'Supports -Resume with carried-forward closeout bijection and fails closed on preserve-and-alert, tampered results, or expired claim' {
         $dir = Join-Path $TestDrive 'invoke-resume'
         $outDir = Join-Path $dir 'out'

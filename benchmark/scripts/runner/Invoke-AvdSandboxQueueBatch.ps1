@@ -1494,8 +1494,8 @@ foreach ($og in $orderedGroups) {
             exit 2
         }
 
-        # Verify redactedArtifactSha256 when any item declares keep paths
-        $requiresKeepSha = (@($og['items'] | Where-Object { @(Get-MapVal $_ 'keep' @()).Count -gt 0 }).Count -gt 0)
+        # Verify redactedArtifactSha256 when a passing group declares keep paths
+        $requiresKeepSha = ($gExitCode -eq 0) -and (@($og['items'] | Where-Object { @(Get-MapVal $_ 'keep' @()).Count -gt 0 }).Count -gt 0)
         if ($requiresKeepSha -and ([string]$gRedactedSha -cnotmatch '\A[0-9a-f]{64}\z')) {
             $dirtyItems = [System.Collections.Generic.List[object]]::new()
             foreach ($ogIt in @($og['items'])) {
