@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Checks tools/assess_query.py: AST safety, routing parity, CLI, bundle fail-closed, and MCP stdio.
 
-Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
+Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """
 import ast
 import hashlib

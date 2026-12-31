@@ -10,7 +10,7 @@ Checks:
 4. scripts/compare_sme_replication.py handles identical raters, partial
    disagreement, and invalid verdict rejection.
 
-Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
+Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """
 import csv
 import json

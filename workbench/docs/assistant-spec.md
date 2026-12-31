@@ -1,6 +1,6 @@
 # AVD Assistant (`avd-assistant`) — Adaptive Assistant & Zero-Token-First Architecture Spec
 
-> **Personal research project — not for production.** Provided as is, without warranty; not affiliated with the author's employer or Microsoft.
+> **Community research project — not for production. Use at your own risk. No warranty.** Provided as is, without warranty; not affiliated with the author's employer or Microsoft.
 
 - **Status:** Accepted direction (updated 2026-12-28 by `avd-ops` ADR 0073) — previously proposed 2026-11-17 with Fable red-team fixes (`F1`–`F19`).
 - **Supersedes / Evolves:** [`buddy-app.md`](buddy-app.md), [`buddy-voice.md`](buddy-voice.md) (renaming user-facing `avd-buddy` → **AVD Assistant**, Chief of Staff role, and collapsing 4 manual modes into 3 deterministic adaptive stances: `brief`, `challenge`, `explain`).

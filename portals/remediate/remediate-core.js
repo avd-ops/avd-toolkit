@@ -24,35 +24,35 @@
   const PLANES = ['azure', 'entra', 'intune', 'm365', 'power-platform'];
 
   const PLATFORMS = {
-    './scripts/Invoke-AvdDiagnosticProbe.ps1': {
+    'workbench/remediate/scripts/Invoke-AvdDiagnosticProbe.ps1': {
       'cloudshell-pwsh': 'tested',
       'cloudshell-bash': 'tested',
       windows: 'tested',
       macos: 'tested',
       requires: 'PowerShell 7, Azure CLI (az)'
     },
-    './scripts/Invoke-AvdRemediationPlan.ps1': {
+    'workbench/remediate/scripts/Invoke-AvdRemediationPlan.ps1': {
       'cloudshell-pwsh': 'tested',
       'cloudshell-bash': 'tested',
       windows: 'tested',
       macos: 'tested',
       requires: 'PowerShell 7, Azure CLI (az)'
     },
-    './scripts/ConvertFrom-AvdRemediationPlan.ps1': {
+    'workbench/remediate/scripts/ConvertFrom-AvdRemediationPlan.ps1': {
       'cloudshell-pwsh': 'tested',
       'cloudshell-bash': 'tested',
       windows: 'tested',
       macos: 'tested',
       requires: 'PowerShell 7'
     },
-    './scripts/Save-AvdIncidentBundle.ps1': {
+    'workbench/remediate/scripts/Save-AvdIncidentBundle.ps1': {
       'cloudshell-pwsh': 'tested',
       'cloudshell-bash': 'tested',
       windows: 'tested',
       macos: 'tested',
       requires: 'PowerShell 7'
     },
-    './scripts/Export-AvdHostTelemetry.ps1': {
+    'workbench/remediate/scripts/Export-AvdHostTelemetry.ps1': {
       'cloudshell-pwsh': 'tested',
       'cloudshell-bash': 'tested',
       windows: 'tested',
@@ -61,7 +61,7 @@
     }
   };
 
-  const SCRIPT_RE = /(\.\/scripts\/[A-Za-z0-9_.-]+\.ps1)\b/g;
+  const SCRIPT_RE = /(workbench\/remediate\/scripts\/[A-Za-z0-9_.-]+\.ps1)\b/g;
 
   const DOMAINS = [
     {
@@ -117,7 +117,7 @@
         actionSummary: 'Enable the Intune Settings Catalog RDP Shortpath profile and verify UDP 3390 listener on session hosts.',
         rollbackSummary: 'Restore previous Settings Catalog assignment state from rollback snapshot.',
         c24Change: { kind: 'lz-setting', plane: 'intune', name: 'intune-settings-catalog-shortpath' },
-        lzStage: { stage: 2, repo: 'avd-ops/avd-intune', deployEntrypoint: 'scripts/Deploy-AvdIntune.ps1', manifest: 'intune-manifest.json', orchestratorCommand: './scripts/deploy/Invoke-AvdControlPlanes.ps1 -Planes intune -DryRun' },
+        lzStage: { stage: 2, repo: 'avd-ops/avd-intune', deployEntrypoint: 'scripts/Deploy-AvdIntune.ps1', manifest: 'intune-manifest.json', orchestratorCommand: 'deploy/scripts/deploy/Invoke-AvdControlPlanes.ps1 -Planes intune -DryRun' },
         swarmAction: 'host.drain',
         swarmKql: 'wvd-connection-transport-rtt-24h.kql'
       }
@@ -147,7 +147,7 @@
         actionSummary: 'Enable drain mode on the affected host, log off hung ghost sessions, and verify RDAgent/SxS stack status.',
         rollbackSummary: 'Re-enable allowNewSession ($true) on the session host.',
         c24Change: { kind: 'manual', plane: 'azure', code: 'rebuild-hosts' },
-        lzStage: { stage: 2, repo: 'avd-ops/avd-azure', deployEntrypoint: 'scripts/deploy/deploy.sh', manifest: 'azure-outputs.json', orchestratorCommand: './scripts/deploy/Invoke-AvdControlPlanes.ps1 -Planes azure -DryRun' },
+        lzStage: { stage: 2, repo: 'avd-ops/avd-azure', deployEntrypoint: 'scripts/deploy/deploy.sh', manifest: 'azure-outputs.json', orchestratorCommand: 'deploy/scripts/deploy/Invoke-AvdControlPlanes.ps1 -Planes azure -DryRun' },
         swarmAction: 'host.drain',
         swarmKql: 'wvd-connection-errors-last-24h.kql'
       }
@@ -176,7 +176,7 @@
         actionSummary: 'Link the Private DNS zones to the session host VNet and verify Private Endpoint connection state is Approved.',
         rollbackSummary: 'Remove the VNet link recorded in the rollback snapshot.',
         c24Change: { kind: 'lz-parameter', plane: 'azure', name: 'enableAvdPrivateLink', to: true },
-        lzStage: { stage: 2, repo: 'avd-ops/avd-azure', deployEntrypoint: 'scripts/deploy/deploy.sh', manifest: 'azure-outputs.json', orchestratorCommand: './scripts/deploy/Invoke-AvdControlPlanes.ps1 -Planes azure -DryRun' },
+        lzStage: { stage: 2, repo: 'avd-ops/avd-azure', deployEntrypoint: 'scripts/deploy/deploy.sh', manifest: 'azure-outputs.json', orchestratorCommand: 'deploy/scripts/deploy/Invoke-AvdControlPlanes.ps1 -Planes azure -DryRun' },
         swarmAction: 'host.drain',
         swarmKql: 'wvd-connection-errors-last-24h.kql'
       }
@@ -207,7 +207,7 @@
         actionSummary: 'Ensure Azure Files SMB channel encryption includes AES-128-GCM;AES-256-GCM, grant admin consent for User.Read on the storage service principal, and verify SMB share RBAC.',
         rollbackSummary: 'Revert SMB channelEncryption or service principal changes recorded in rollback snapshot.',
         c24Change: { kind: 'lz-setting', plane: 'entra', name: 'entra-kerberos-consent' },
-        lzStage: { stage: 1, repo: 'avd-ops/avd-entra', deployEntrypoint: 'scripts/Deploy-AvdEntra.ps1', manifest: 'entra-manifest.json', orchestratorCommand: './scripts/deploy/Invoke-AvdControlPlanes.ps1 -Planes entra,azure -DryRun' },
+        lzStage: { stage: 1, repo: 'avd-ops/avd-entra', deployEntrypoint: 'scripts/Deploy-AvdEntra.ps1', manifest: 'entra-manifest.json', orchestratorCommand: 'deploy/scripts/deploy/Invoke-AvdControlPlanes.ps1 -Planes entra,azure -DryRun' },
         swarmAction: 'host.drain',
         swarmKql: 'wvd-logon-checkpoints-p95-24h.kql'
       }
@@ -236,7 +236,7 @@
         actionSummary: 'Log off the stale disconnected user session and apply the Intune Settings Catalog session time limits policy.',
         rollbackSummary: 'Restore previous Settings Catalog policy assignment.',
         c24Change: { kind: 'lz-setting', plane: 'intune', name: 'intune-session-time-limits' },
-        lzStage: { stage: 2, repo: 'avd-ops/avd-intune', deployEntrypoint: 'scripts/Deploy-AvdIntune.ps1', manifest: 'intune-manifest.json', orchestratorCommand: './scripts/deploy/Invoke-AvdControlPlanes.ps1 -Planes intune -DryRun' },
+        lzStage: { stage: 2, repo: 'avd-ops/avd-intune', deployEntrypoint: 'scripts/Deploy-AvdIntune.ps1', manifest: 'intune-manifest.json', orchestratorCommand: 'deploy/scripts/deploy/Invoke-AvdControlPlanes.ps1 -Planes intune -DryRun' },
         swarmAction: 'host.recycle-empty',
         swarmKql: 'wvd-logon-checkpoints-p95-24h.kql'
       }
@@ -265,7 +265,7 @@
         actionSummary: 'Apply the M365 Outlook cached mode sync window baseline via Intune Settings Catalog.',
         rollbackSummary: 'Revert Settings Catalog policy to previous revision.',
         c24Change: { kind: 'lz-parameter', plane: 'm365', name: 'enableOutlookCachedModeTuning', to: true },
-        lzStage: { stage: 2, repo: 'avd-ops/avd-m365', deployEntrypoint: 'scripts/Deploy-AvdM365.ps1', manifest: 'm365-manifest.json', orchestratorCommand: './scripts/deploy/Invoke-AvdControlPlanes.ps1 -Planes m365 -DryRun' },
+        lzStage: { stage: 2, repo: 'avd-ops/avd-m365', deployEntrypoint: 'scripts/Deploy-AvdM365.ps1', manifest: 'm365-manifest.json', orchestratorCommand: 'deploy/scripts/deploy/Invoke-AvdControlPlanes.ps1 -Planes m365 -DryRun' },
         swarmAction: 'host.drain',
         swarmKql: 'wvd-logon-checkpoints-p95-24h.kql'
       }
@@ -294,7 +294,7 @@
         actionSummary: 'Place unhealthy session host in drain mode, restart RDAgentBootLoader via Azure VM RunCommand, and re-verify Status == Available.',
         rollbackSummary: 'Keep host in drain mode for image redeploy if health check remains failed.',
         c24Change: { kind: 'manual', plane: 'azure', code: 'rebuild-hosts' },
-        lzStage: { stage: 2, repo: 'avd-ops/avd-azure', deployEntrypoint: 'scripts/deploy/deploy.sh', manifest: 'azure-outputs.json', orchestratorCommand: './scripts/deploy/Invoke-AvdControlPlanes.ps1 -Planes azure -DryRun' },
+        lzStage: { stage: 2, repo: 'avd-ops/avd-azure', deployEntrypoint: 'scripts/deploy/deploy.sh', manifest: 'azure-outputs.json', orchestratorCommand: 'deploy/scripts/deploy/Invoke-AvdControlPlanes.ps1 -Planes azure -DryRun' },
         swarmAction: 'host.restart-agent',
         swarmKql: 'wvd-agent-health-latest-7d.kql'
       }
@@ -323,7 +323,7 @@
         actionSummary: 'Enable allowNewSession on healthy hosts that passed all health checks.',
         rollbackSummary: 'Restore allowNewSession=false on the hosts listed in the rollback snapshot.',
         c24Change: { kind: 'lz-setting', plane: 'azure', name: 'hostpool-scaling-plan' },
-        lzStage: { stage: 2, repo: 'avd-ops/avd-azure', deployEntrypoint: 'scripts/deploy/deploy.sh', manifest: 'azure-outputs.json', orchestratorCommand: './scripts/deploy/Invoke-AvdControlPlanes.ps1 -Planes azure -DryRun' },
+        lzStage: { stage: 2, repo: 'avd-ops/avd-azure', deployEntrypoint: 'scripts/deploy/deploy.sh', manifest: 'azure-outputs.json', orchestratorCommand: 'deploy/scripts/deploy/Invoke-AvdControlPlanes.ps1 -Planes azure -DryRun' },
         swarmAction: 'host.resume',
         swarmKql: 'wvd-agent-health-latest-7d.kql'
       }
@@ -353,7 +353,7 @@
         actionSummary: 'Enable Teams VDI media offload policy and align host pool maxSessionLimit with the validated SKU threshold.',
         rollbackSummary: 'Restore previous maxSessionLimit and policy state.',
         c24Change: { kind: 'lz-parameter', plane: 'm365', name: 'enableTeamsVdiOptimization', to: true },
-        lzStage: { stage: 2, repo: 'avd-ops/avd-m365', deployEntrypoint: 'scripts/Deploy-AvdM365.ps1', manifest: 'm365-manifest.json', orchestratorCommand: './scripts/deploy/Invoke-AvdControlPlanes.ps1 -Planes m365,azure -DryRun' },
+        lzStage: { stage: 2, repo: 'avd-ops/avd-m365', deployEntrypoint: 'scripts/Deploy-AvdM365.ps1', manifest: 'm365-manifest.json', orchestratorCommand: 'deploy/scripts/deploy/Invoke-AvdControlPlanes.ps1 -Planes m365,azure -DryRun' },
         swarmAction: 'host.drain',
         swarmKql: 'wvd-logon-checkpoints-p95-24h.kql'
       }
@@ -386,7 +386,7 @@
         actionSummary: 'Enable enablerdsaadauth:i:1 on the host pool and ensure AVD Conditional Access excludes break-glass accounts and matches Intune compliance state.',
         rollbackSummary: 'Restore previous customRdpProperty string from rollback snapshot.',
         c24Change: { kind: 'lz-parameter', plane: 'entra', name: 'enableEntraSso', to: true },
-        lzStage: { stage: 1, repo: 'avd-ops/avd-entra', deployEntrypoint: 'scripts/Deploy-AvdEntra.ps1', manifest: 'entra-manifest.json', orchestratorCommand: './scripts/deploy/Invoke-AvdControlPlanes.ps1 -Planes entra,azure -DryRun' },
+        lzStage: { stage: 1, repo: 'avd-ops/avd-entra', deployEntrypoint: 'scripts/Deploy-AvdEntra.ps1', manifest: 'entra-manifest.json', orchestratorCommand: 'deploy/scripts/deploy/Invoke-AvdControlPlanes.ps1 -Planes entra,azure -DryRun' },
         swarmAction: 'host.drain',
         swarmKql: 'wvd-signins-without-ca-24h.kql'
       }
@@ -418,7 +418,7 @@
         actionSummary: 'Assign the multi-session Settings Catalog baseline and compliance policy to the dynamic session-host group and trigger an Intune device sync.',
         rollbackSummary: 'Restore previous group assignment on the Settings Catalog profile.',
         c24Change: { kind: 'lz-setting', plane: 'intune', name: 'intune-settings-catalog-fslogix' },
-        lzStage: { stage: 2, repo: 'avd-ops/avd-intune', deployEntrypoint: 'scripts/Deploy-AvdIntune.ps1', manifest: 'intune-manifest.json', orchestratorCommand: './scripts/deploy/Invoke-AvdControlPlanes.ps1 -Planes intune -DryRun' },
+        lzStage: { stage: 2, repo: 'avd-ops/avd-intune', deployEntrypoint: 'scripts/Deploy-AvdIntune.ps1', manifest: 'intune-manifest.json', orchestratorCommand: 'deploy/scripts/deploy/Invoke-AvdControlPlanes.ps1 -Planes intune -DryRun' },
         swarmAction: 'host.reregister',
         swarmKql: 'wvd-agent-health-latest-7d.kql'
       }
@@ -451,7 +451,7 @@
         actionSummary: 'Enable Shared Computer Activation, OneDrive Silent Account Configuration + KFM, and Teams VDI optimization in the M365 control-plane slice.',
         rollbackSummary: 'Remove or revert the M365 Settings Catalog profile assignments.',
         c24Change: { kind: 'lz-parameter', plane: 'm365', name: 'enableSharedComputerActivation', to: true },
-        lzStage: { stage: 2, repo: 'avd-ops/avd-m365', deployEntrypoint: 'scripts/Deploy-AvdM365.ps1', manifest: 'm365-manifest.json', orchestratorCommand: './scripts/deploy/Invoke-AvdControlPlanes.ps1 -Planes m365 -DryRun' },
+        lzStage: { stage: 2, repo: 'avd-ops/avd-m365', deployEntrypoint: 'scripts/Deploy-AvdM365.ps1', manifest: 'm365-manifest.json', orchestratorCommand: 'deploy/scripts/deploy/Invoke-AvdControlPlanes.ps1 -Planes m365 -DryRun' },
         swarmAction: 'host.drain',
         swarmKql: 'wvd-control-plane-changes-7d.kql'
       }
@@ -480,7 +480,7 @@
         actionSummary: 'Export the plane-grouped C24 remediation plan and re-run the affected control-plane stage in avd-landing-zone.',
         rollbackSummary: 'Restore previous manifest parameters from the companion vault run journal.',
         c24Change: { kind: 'lz-setting', plane: 'entra', name: 'entra-group-rbac-only' },
-        lzStage: { stage: 1, repo: 'avd-ops/avd-entra', deployEntrypoint: 'scripts/Deploy-AvdEntra.ps1', manifest: 'entra-manifest.json', orchestratorCommand: './scripts/deploy/Invoke-AvdControlPlanes.ps1 -Planes entra,intune,m365,azure,power-platform -DryRun' },
+        lzStage: { stage: 1, repo: 'avd-ops/avd-entra', deployEntrypoint: 'scripts/Deploy-AvdEntra.ps1', manifest: 'entra-manifest.json', orchestratorCommand: 'deploy/scripts/deploy/Invoke-AvdControlPlanes.ps1 -Planes entra,intune,m365,azure,power-platform -DryRun' },
         swarmAction: 'host.drain',
         swarmKql: 'wvd-control-plane-changes-7d.kql'
       }
@@ -513,7 +513,7 @@
         actionSummary: 'Apply the strict DLP policy (`Default` group `Blocked`) and link the `Microsoft.PowerPlatform/enterprisePolicies` resource to the delegated subnet.',
         rollbackSummary: 'Restore previous DLP connector classification from rollback snapshot.',
         c24Change: { kind: 'lz-setting', plane: 'power-platform', name: 'power-platform-strict-dlp' },
-        lzStage: { stage: 3, repo: 'avd-ops/avd-power-platform', deployEntrypoint: 'scripts/Deploy-AvdPowerPlatform.ps1', manifest: 'power-platform-manifest.json', orchestratorCommand: './scripts/deploy/Invoke-AvdControlPlanes.ps1 -Planes power-platform -DryRun' },
+        lzStage: { stage: 3, repo: 'avd-ops/avd-power-platform', deployEntrypoint: 'scripts/Deploy-AvdPowerPlatform.ps1', manifest: 'power-platform-manifest.json', orchestratorCommand: 'deploy/scripts/deploy/Invoke-AvdControlPlanes.ps1 -Planes power-platform -DryRun' },
         swarmAction: 'host.stop',
         swarmKql: 'wvd-control-plane-changes-7d.kql'
       }
@@ -544,7 +544,7 @@
         actionSummary: 'Update local Windows App (avoid web client) with background run allowed, allow Microsoft.Teams.SlimCoreVdiHost MSIX for non-admin/WDAC endpoints, verify IsWVDEnvironment=1 on hosts, and fully quit/restart Teams.',
         rollbackSummary: 'Revert M365/Intune policy assignments and restore prior HKLM\\SOFTWARE\\Microsoft\\Teams registry state.',
         c24Change: { kind: 'lz-parameter', plane: 'm365', name: 'enableTeamsVdiOptimization', to: true },
-        lzStage: { stage: 2, repo: 'avd-ops/avd-m365', deployEntrypoint: 'scripts/Deploy-AvdM365.ps1', manifest: 'm365-manifest.json', orchestratorCommand: './scripts/deploy/Invoke-AvdControlPlanes.ps1 -Planes m365 -DryRun' },
+        lzStage: { stage: 2, repo: 'avd-ops/avd-m365', deployEntrypoint: 'scripts/Deploy-AvdM365.ps1', manifest: 'm365-manifest.json', orchestratorCommand: 'deploy/scripts/deploy/Invoke-AvdControlPlanes.ps1 -Planes m365 -DryRun' },
         swarmAction: 'host.drain',
         swarmKql: 'wvd-control-plane-changes-7d.kql'
       }
@@ -576,7 +576,7 @@
         actionSummary: 'Verify fEnableTimeZoneRedirection=1 in the golden image and deploy the Intune multi-session baseline with ADMX_TerminalServer TS_TIME_ZONE enabled.',
         rollbackSummary: 'Restore previous Settings Catalog assignment state from rollback snapshot.',
         c24Change: { kind: 'lz-setting', plane: 'intune', name: 'intune-settings-catalog-timezone-redirection' },
-        lzStage: { stage: 2, repo: 'avd-ops/avd-intune', deployEntrypoint: 'scripts/Deploy-AvdIntune.ps1', manifest: 'intune-manifest.json', orchestratorCommand: './scripts/deploy/Invoke-AvdControlPlanes.ps1 -Planes intune -DryRun' },
+        lzStage: { stage: 2, repo: 'avd-ops/avd-intune', deployEntrypoint: 'scripts/Deploy-AvdIntune.ps1', manifest: 'intune-manifest.json', orchestratorCommand: 'deploy/scripts/deploy/Invoke-AvdControlPlanes.ps1 -Planes intune -DryRun' },
         swarmAction: 'host.drain',
         swarmKql: 'wvd-control-plane-changes-7d.kql'
       }
@@ -608,7 +608,7 @@
         actionSummary: 'Verify W32Time is running (Skip in WDOT), confirm w32tm /query /source (NT5DS for AD-joined, VMICTimeProvider/NTP for Entra-joined), and run w32tm /resync.',
         rollbackSummary: 'No persistent infrastructure change; revert any manual W32Time registry override if applied.',
         c24Change: { kind: 'lz-setting', plane: 'azure', name: 'w32time-service-resync' },
-        lzStage: { stage: 2, repo: 'avd-ops/avd-azure', deployEntrypoint: 'scripts/deploy/deploy.sh', manifest: 'azure-outputs.json', orchestratorCommand: './scripts/deploy/Invoke-AvdControlPlanes.ps1 -Planes azure -DryRun' },
+        lzStage: { stage: 2, repo: 'avd-ops/avd-azure', deployEntrypoint: 'scripts/deploy/deploy.sh', manifest: 'azure-outputs.json', orchestratorCommand: 'deploy/scripts/deploy/Invoke-AvdControlPlanes.ps1 -Planes azure -DryRun' },
         swarmAction: 'host.restart-agent',
         swarmKql: 'wvd-agent-health-latest-7d.kql'
       }
@@ -639,7 +639,7 @@
         actionSummary: 'Verify session hosts are Entra-joined and Intune-compliant, scope pilot Conditional Access rules to the AVD pilot group, confirm Edge BrowserSignin=2 with RestrictSigninToPattern, and restrict third-party user OAuth consent.',
         rollbackSummary: 'Set the pilot Conditional Access policy to Report-only or exclude the pilot group.',
         c24Change: { kind: 'lz-setting', plane: 'entra', name: 'entra-ca-m365-copilot-edp' },
-        lzStage: { stage: 1, repo: 'avd-ops/avd-entra', deployEntrypoint: 'scripts/Deploy-AvdEntra.ps1', manifest: 'entra-manifest.json', orchestratorCommand: './scripts/deploy/Invoke-AvdControlPlanes.ps1 -Planes entra -DryRun' },
+        lzStage: { stage: 1, repo: 'avd-ops/avd-entra', deployEntrypoint: 'scripts/Deploy-AvdEntra.ps1', manifest: 'entra-manifest.json', orchestratorCommand: 'deploy/scripts/deploy/Invoke-AvdControlPlanes.ps1 -Planes entra -DryRun' },
         swarmAction: 'host.drain',
         swarmKql: 'wvd-signins-without-ca-24h.kql'
       }
@@ -671,7 +671,7 @@
         actionSummary: 'Confirm TRv2 firewall protection is disabled unless App Control app tagging is deployed first, and adjust the Entra cross-tenant access policy referenced by trv2_payload so only consumer MSA and disallowed tenants are blocked.',
         rollbackSummary: 'Unassign the pilot TRv2 Intune profile or revert the cross-tenant partner rule and trigger policy sync.',
         c24Change: { kind: 'lz-setting', plane: 'entra', name: 'entra-trv2-cross-tenant-policy' },
-        lzStage: { stage: 1, repo: 'avd-ops/avd-entra', deployEntrypoint: 'scripts/Deploy-AvdEntra.ps1', manifest: 'entra-manifest.json', orchestratorCommand: './scripts/deploy/Invoke-AvdControlPlanes.ps1 -Planes entra -DryRun' },
+        lzStage: { stage: 1, repo: 'avd-ops/avd-entra', deployEntrypoint: 'scripts/Deploy-AvdEntra.ps1', manifest: 'entra-manifest.json', orchestratorCommand: 'deploy/scripts/deploy/Invoke-AvdControlPlanes.ps1 -Planes entra -DryRun' },
         swarmAction: 'host.drain',
         swarmKql: 'wvd-control-plane-changes-7d.kql'
       }
@@ -701,7 +701,7 @@
         actionSummary: 'Verify endpoint Windows App and Teams VDI 2.0 (SlimCore/WebRTC) versions on the pilot pool; revert SCP mode from snapshot on affected pools until compatible client versions are deployed.',
         rollbackSummary: 'Restore prior fEnableScreenCaptureProtection policy setting from snapshot and reconnect sessions.',
         c24Change: { kind: 'lz-setting', plane: 'intune', name: 'intune-scp-teams-vdi-check' },
-        lzStage: { stage: 2, repo: 'avd-ops/avd-intune', deployEntrypoint: 'scripts/Deploy-AvdIntune.ps1', manifest: 'intune-manifest.json', orchestratorCommand: './scripts/deploy/Invoke-AvdControlPlanes.ps1 -Planes intune -DryRun' },
+        lzStage: { stage: 2, repo: 'avd-ops/avd-intune', deployEntrypoint: 'scripts/Deploy-AvdIntune.ps1', manifest: 'intune-manifest.json', orchestratorCommand: 'deploy/scripts/deploy/Invoke-AvdControlPlanes.ps1 -Planes intune -DryRun' },
         swarmAction: 'host.drain',
         swarmKql: 'wvd-connection-errors-last-24h.kql'
       }
@@ -732,7 +732,7 @@
         actionSummary: 'Switch the WDAC/AppLocker policy back to Audit mode if enforced, allowlist C:\\Program Files\\Microsoft RDInfra SxS executables (rdpinit.exe, rdpshell.exe, rdpstartup.exe, rdpstartuplauncher.exe, rdpvchost.exe, rdpclipcdv.exe, rdpinputcdv.exe) plus Intune/FSLogix scripts, and reboot pilot hosts.',
         rollbackSummary: 'Remove the enforcing CI policy or revert to Audit mode and reboot affected session hosts.',
         c24Change: { kind: 'lz-setting', plane: 'intune', name: 'intune-wdac-rdinfra-allowlist' },
-        lzStage: { stage: 2, repo: 'avd-ops/avd-intune', deployEntrypoint: 'scripts/Deploy-AvdIntune.ps1', manifest: 'intune-manifest.json', orchestratorCommand: './scripts/deploy/Invoke-AvdControlPlanes.ps1 -Planes intune -DryRun' },
+        lzStage: { stage: 2, repo: 'avd-ops/avd-intune', deployEntrypoint: 'scripts/Deploy-AvdIntune.ps1', manifest: 'intune-manifest.json', orchestratorCommand: 'deploy/scripts/deploy/Invoke-AvdControlPlanes.ps1 -Planes intune -DryRun' },
         swarmAction: 'host.restart-agent',
         swarmKql: 'wvd-agent-health-latest-7d.kql'
       }
@@ -762,7 +762,7 @@
         actionSummary: 'Use Edge for Business inline DLP for browser text/file uploads and Endpoint DLP for local/RDP actions, run an explicit precedence test, keep URLBlocklist/MDE blocks for claude.ai, and manually confirm retracted Intune browser policies on rollback.',
         rollbackSummary: 'Disable the pilot Purview DLP policy and manually verify companion auto-pushed Intune/Edge browser-blocking policies were retracted.',
         c24Change: { kind: 'lz-setting', plane: 'm365', name: 'm365-purview-edge-dlp-precedence' },
-        lzStage: { stage: 2, repo: 'avd-ops/avd-m365', deployEntrypoint: 'scripts/Deploy-AvdM365.ps1', manifest: 'm365-manifest.json', orchestratorCommand: './scripts/deploy/Invoke-AvdControlPlanes.ps1 -Planes m365 -DryRun' },
+        lzStage: { stage: 2, repo: 'avd-ops/avd-m365', deployEntrypoint: 'scripts/Deploy-AvdM365.ps1', manifest: 'm365-manifest.json', orchestratorCommand: 'deploy/scripts/deploy/Invoke-AvdControlPlanes.ps1 -Planes m365 -DryRun' },
         swarmAction: 'host.drain',
         swarmKql: 'wvd-control-plane-changes-7d.kql'
       }
@@ -1247,7 +1247,7 @@
     }
     lines.push(
       '$ErrorActionPreference = \'Stop\'',
-      '& ./scripts/Invoke-AvdDiagnosticProbe.ps1' +
+      '& workbench/remediate/scripts/Invoke-AvdDiagnosticProbe.ps1' +
         blocks.arg('ProbeId', probeId, ID_PATTERN) +
         blocks.arg('VaultPath', vaultPath, PATH_PATTERN)
     );
@@ -1273,7 +1273,7 @@
     }
     lines.push(
       '$ErrorActionPreference = \'Stop\'',
-      '& ./scripts/Invoke-AvdRemediationPlan.ps1' +
+      '& workbench/remediate/scripts/Invoke-AvdRemediationPlan.ps1' +
         blocks.arg('PlaybookId', playbookId, ID_PATTERN) +
         blocks.arg('Mode', mode, /^(DryRunPreflight|ApplyApprovedFix|VerifyOnly|Rollback)$/) +
         blocks.arg('VaultPath', vaultPath, PATH_PATTERN)
@@ -1306,7 +1306,7 @@
     }
     lines.push(
       '$ErrorActionPreference = \'Stop\'',
-      '& ./scripts/Export-AvdHostTelemetry.ps1' +
+      '& workbench/remediate/scripts/Export-AvdHostTelemetry.ps1' +
         blocks.arg('Mode', mode, /^(OfflineVault|LogAnalytics|LocalHost)$/) +
         blocks.arg('ProfileId', profileId, ID_PATTERN) +
         blocks.arg('WorkloadClass', workloadClass, /^(light|medium|heavy|power)$/) +
@@ -1714,8 +1714,8 @@
       totalItems: items.length,
       planesAffected: planesAffected,
       orchestratorDryRun: planesAffected.length
-        ? ('./scripts/deploy/Invoke-AvdControlPlanes.ps1 -Planes ' + planesAffected.join(',') + ' -DryRun')
-        : './scripts/deploy/Invoke-AvdControlPlanes.ps1 -DryRun'
+        ? ('deploy/scripts/deploy/Invoke-AvdControlPlanes.ps1 -Planes ' + planesAffected.join(',') + ' -DryRun')
+        : 'deploy/scripts/deploy/Invoke-AvdControlPlanes.ps1 -DryRun'
     };
 
     const basis = {

@@ -5,7 +5,7 @@ pin each cited reference now carries (lists and notes alike), no row restates an
 concrete names are probed, a browser probes only HTTPS on 443, every claim a note cites exists, and
 the generated JSON files pass assess-endpoints.schema.json (contract C20, avd-assess-endpoints/v1).
 
-Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
+Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """
 import json
 import re

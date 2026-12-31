@@ -4,7 +4,7 @@ against the shared fixtures, diff_bundle's bump rules and deprecation gate, the 
 schemas' $id, deprecated field and local-only $refs. The PowerShell verifier runs the same fixtures in
 tests/AvdAssessBundle.Tests.ps1; the bundle itself is built by scripts/bundle/build_bundle.py --check.
 
-Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
+Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """
 import contextlib
 import copy

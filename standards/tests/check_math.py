@@ -3,7 +3,7 @@
 (--corpus), rounding-safe degeneracy, Bessel-Popoviciu, exact integer right-censoring,
 unit-invariant Fraction sign-flip, N > 12 fail-closed, and zero-variance Spearman.
 
-Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
+Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """
 import copy
 import json

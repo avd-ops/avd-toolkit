@@ -9,7 +9,7 @@ ceilings, RFC 8785 JCS vectors + Node.js parity (when node is installed), runtim
 observed-c11 immutability, missing/stale cost-guard unknown safety, wave-00 boundaries, and
 LLM proposal validation.
 
-Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
+Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """
 from __future__ import annotations
 

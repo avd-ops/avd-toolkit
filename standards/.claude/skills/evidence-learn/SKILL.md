@@ -13,7 +13,7 @@ metadata:
 
 Human-invoked learning-capture workflow for `avd-assess` (ADR 0079). Use this skill after a completed benchmark run, lab finding, or upstream documentation check to draft and validate public-safe updates on a dedicated branch for pull-request review.
 
-Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
+Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 
 ## Non-Negotiable Rules
 

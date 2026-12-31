@@ -2,7 +2,7 @@
 
 Status: active Phase 2 reference (2026-12-22; Stage 0 ACM v1.1 terminology alignment 2026-12-26, non-breaking for `avd-benchmark-result/v2` / `v5.x`). Companion to `avd-ops/docs/formal-validation-math-spec.md` and `avd-ops` Decision 0059.
 
-Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
+Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 
 ## Guarantee and Scope
 

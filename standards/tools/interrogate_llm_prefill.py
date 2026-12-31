@@ -16,7 +16,7 @@ Security and subordination invariants (avd-ops ADR 0062 section 5):
    exact quoteSpan substring of scrubbed input) and stay unselected (llm-proposed) until
    the human operator explicitly accepts each item. quoteSpan is never written to --out.
 
-Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
+Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """
 from __future__ import annotations
 

@@ -1136,7 +1136,7 @@ def load_docs_from_sources(
                             "source": "avd-learn",
                             "tags": f"{c_id} {c.get('track', '')} {exams} {c.get('domain', '')} {gotchas}".strip(),
                             "summary": summary,
-                            "learn_url": "https://avd-ops.github.io/avd-learn/site/",
+                            "learn_url": "https://avd-ops.dev/",
                             "snippets": [],
                         }
                     )
@@ -1162,7 +1162,7 @@ def load_docs_from_sources(
                             "source": "avd-learn",
                             "tags": f"{s_id} {exams} {s.get('difficulty', '')} scenario".strip(),
                             "summary": summary,
-                            "learn_url": "https://avd-ops.github.io/avd-learn/site/",
+                            "learn_url": "https://avd-ops.dev/",
                             "snippets": [],
                         }
                     )

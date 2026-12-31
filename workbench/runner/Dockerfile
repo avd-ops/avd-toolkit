@@ -1,5 +1,5 @@
 # avd-swarm alert-job Container Apps Job image (ADR 0082 Phase 2).
-# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 #
 # Hardened 2-stage distroless build matching buddy/Dockerfile and spikes/s1a/agent_api/Dockerfile:
 # - Stage 1 installs pinned pyyaml==6.0.2 into /opt/pydeps and stages read-only runtime modules.

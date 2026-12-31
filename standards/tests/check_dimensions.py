@@ -3,7 +3,7 @@
 home, a pillar from pillars.yaml, a baseline whose claims exist, and landing zone parameters that exist;
 every landing zone parameter has a home or a reason; and pillars.yaml itself is well formed.
 
-Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
+Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """
 import json
 import re

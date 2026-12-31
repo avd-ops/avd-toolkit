@@ -2,7 +2,7 @@
 """Checks the C38 threat register (threat-register.yaml -> threat-register.json) and C39 threat triage
 schema conformance, including two-tier proofByCloud verification and freshness invariants.
 
-Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
+Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """
 import copy
 import json

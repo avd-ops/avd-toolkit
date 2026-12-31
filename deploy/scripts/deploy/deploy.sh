@@ -409,7 +409,7 @@ DEPLOY_NAME="${DEPLOY_NAME:-avdlz-$(basename "$PARAM_FILE" .bicepparam)-$(date +
 
 # Machine-readable state for the deployment portal (site/portal). Schema: site/portal/README.md.
 # AVD_PORTAL_URL points at a copy published into the subscription (Publish-AvdPortal.ps1, decision 0017).
-DEFAULT_PORTAL_URL="https://deploy.avd-ops.dev/portal/"
+DEFAULT_PORTAL_URL="https://avd-ops.app/deploy/"
 PORTAL_URL="$DEFAULT_PORTAL_URL"
 if [[ "${AVD_PORTAL_URL:-}" =~ ^https://[A-Za-z0-9.-]+(/[^[:space:]\"\'\<\>]*)?$ ]]; then PORTAL_URL="${AVD_PORTAL_URL%/}/"; fi
 json_str() { local s=${1//\\/\\\\}; s=${s//\"/\\\"}; printf '"%s"' "$s"; }

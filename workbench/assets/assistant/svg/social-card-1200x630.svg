@@ -57,7 +57,7 @@
   <!-- Top Telemetry Header -->
   <rect x="88" y="86" width="8" height="8" fill="#1ca998"/>
   <text x="108" y="95" fill="#64748b" font-family="'JetBrains Mono', 'IBM Plex Mono', 'DejaVu Sans Mono', monospace" font-size="13" font-weight="600" letter-spacing="2.0">AVD-OPS  //  OPERATIONS ASSISTANT PWA</text>
-  <text x="1112" y="95" text-anchor="end" fill="#1ca998" font-family="'JetBrains Mono', 'IBM Plex Mono', 'DejaVu Sans Mono', monospace" font-size="13" font-weight="600" letter-spacing="2.2">DEPLOY QUIETLY  ·  DS-V3.0</text>
+  <text x="1112" y="95" text-anchor="end" fill="#1ca998" font-family="'JetBrains Mono', 'IBM Plex Mono', 'DejaVu Sans Mono', monospace" font-size="13" font-weight="600" letter-spacing="2.2">SEE, THEN ACT  ·  DS-V3.1.3</text>
 
   <!-- LEFT PANE: Primary Horizontal Lockup + 4 Mode Sub-Badges -->
   <g transform="translate(88, 156) scale(0.21)">

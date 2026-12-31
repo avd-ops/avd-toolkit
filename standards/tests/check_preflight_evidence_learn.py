@@ -5,7 +5,7 @@ Runnable via:
   py -3 tests/check_preflight_evidence_learn.py
   py -3 -m unittest tests/check_preflight_evidence_learn.py
 
-Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
+Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """
 
 from __future__ import annotations

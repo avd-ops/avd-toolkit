@@ -3,7 +3,7 @@
 record's enums, cites claims that exist, names a real baseline class, fact register decisions and dimension
 rows, and every move it suggests points at an entry that exists.
 
-Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
+Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """
 import json
 import sys

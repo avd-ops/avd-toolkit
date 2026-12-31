@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Checks deploy-config/v2 schema constraints and securityWaivers[] conformance against C38.
 
-Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
+Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """
 import copy
 import json

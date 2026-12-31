@@ -13,7 +13,7 @@ Verifies:
   and every listed matchingRuleId can fire over the archetype's coordinate slice.
 - map.json['migrationScenarios'] matches migration-scenarios.yaml when map.json exists.
 
-Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
+Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """
 from __future__ import annotations
 

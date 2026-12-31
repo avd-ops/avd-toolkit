@@ -1,6 +1,6 @@
 # Snippet allowlist (`catalog/snippets/`)
 
-> **Personal research project — not for production.** Provided as is, without warranty; not affiliated with the author's employer or Microsoft.
+> **Community research project — not for production. Use at your own risk. No warranty.** Provided as is, without warranty; not affiliated with the author's employer or Microsoft.
 
 Protected path (`docs/assistant-spec.md` §4, Fable finding `F1`).
 

@@ -16,7 +16,7 @@ Implements:
 - Exact wave-00 pilot formula min(N, min(250, max(5, ceil(0.03 * N)))).
 - Runtime export redaction linter and optional subordinated LLM proposal validator.
 
-Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
+Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """
 from __future__ import annotations
 
@@ -2425,7 +2425,7 @@ def render_decision_register_markdown(
             for eline in exp.splitlines():
                 lines.append(f"  - {eline}")
 
-    lines.extend(["", "Personal project, not for production, as is; not affiliated with the author's employer or Microsoft."])
+    lines.extend(["", "Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft."])
     return "\n".join(lines) + "\n"
 
 

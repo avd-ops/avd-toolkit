@@ -5,7 +5,7 @@ out-of-core LLM pre-filler (tools/interrogate_llm_prefill.py).
 All sensitive test tokens (IPv4, IPv6, UUID, email, NetBIOS user, secret prefixes) are
 assembled dynamically at runtime so repo leak checks stay clean.
 
-Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
+Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """
 from __future__ import annotations
 
@@ -218,7 +218,7 @@ with tempfile.TemporaryDirectory() as tmp:
     check(intake_v2["useCases"] == ["knowledge-worker"], "intake v2 missing useCases")
     check(intake_v2["interrogation"]["designFingerprint"] == bundle["designFingerprint"], "designFingerprint mismatch")
     check(intake_v2["hasSuppressedSmallCohorts"] is False, "expected hasSuppressedSmallCohorts=False")
-    check("Personal project, not for production" in md_text, "decision register missing disclaimer")
+    check("Community research project, not for production" in md_text, "decision register missing disclaimer")
     check(bundle["designFingerprint"] in md_text, "decision register missing designFingerprint")
 
     # Verify scope prefixes on decisions[] (est.*, sub.*, hp.*)

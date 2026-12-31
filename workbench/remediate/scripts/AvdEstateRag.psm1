@@ -8,9 +8,9 @@
     and AVDREM-STATE lines never read from or depend on this module.
     Strictly 7-bit ASCII. Offline and read-only.
 
-    Personal project, not for production use. Provided as is, without warranty
-    of any kind (MIT License, see LICENSE). Not affiliated with the author's
-    employer or with Microsoft.
+    Community research project. Use at your own risk. No warranty. Provided as is,
+    without warranty of any kind (MIT License, see LICENSE). Not affiliated with the
+    author's employer or Microsoft.
 #>
 
 Set-StrictMode -Version Latest

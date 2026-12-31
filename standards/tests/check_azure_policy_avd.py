@@ -4,7 +4,7 @@ across C26 (cloud-environments.json), C11/C15 (current-state-facts.schema.json, 
 C20 (method.json, index.json, map.json), dimensions.yaml, and references/azure-policy-avd.yaml.
 Enforces name-only citations (zero GUIDs) and C26 c26-bindings.json parity.
 
-Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
+Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """
 import copy
 import json
