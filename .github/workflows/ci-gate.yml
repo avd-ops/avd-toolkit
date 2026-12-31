@@ -237,20 +237,15 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
-      - name: Python, Node, and Pester checks
+      - name: Python, Node, and shell checks
         run: |
           python3 -m pip install --quiet jsonschema
           python3 -m unittest discover -s tests -v
           node --test "tests/*.test.mjs"
           bash -n scripts/runner/entrypoint.sh
-      - name: Pester runner and core tests
-        shell: pwsh
-        run: |
-          Install-Module Pester -MinimumVersion 5.5.0 -Scope CurrentUser -Force -SkipPublisherCheck
-          Invoke-Pester -Path ./tests -CI
 
   benchmark-windows:
-    name: Benchmark .NET net48 build (Windows)
+    name: Benchmark .NET net48 and Pester checks (Windows)
     needs: [changes]
     if: ${{ needs.changes.outputs.benchmark == 'true' || needs.changes.outputs.run_all == 'true' }}
     runs-on: windows-latest
@@ -266,6 +261,12 @@ jobs:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: '8.0.x'
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
       - name: Build net48 projects and run self-tests
         shell: pwsh
         run: |
@@ -274,6 +275,20 @@ jobs:
           dotnet build src/AvdBenchmark.DriverCapture/AvdBenchmark.DriverCapture.csproj -c Release -p:RestoreLockedMode=true -o out/rpa-bundle
           .\out\rpa-bundle\AvdBenchmark.RpaWorker.exe --self-test
           .\out\rpa-bundle\AvdBenchmark.DriverCapture.exe --self-test
+      - name: Pester runner and core tests
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          python -m pip install --quiet pyyaml jsonschema
+          if (-not (Get-Command bicep -ErrorAction SilentlyContinue)) {
+            $bicepExe = Join-Path $env:USERPROFILE '.azure\bin\bicep.exe'
+            if (-not (Test-Path -LiteralPath $bicepExe)) {
+              az bicep install
+            }
+          }
+          Install-Module Pester -MinimumVersion 5.5.0 -MaximumVersion 5.99.99 -Scope CurrentUser -Force -SkipPublisherCheck
+          Import-Module Pester -MinimumVersion 5.5.0 -MaximumVersion 5.99.99 -Force
+          Invoke-Pester -Path ./tests -CI
 
   workbench:
     name: Workbench checks
@@ -294,12 +309,16 @@ jobs:
           node-version: '22'
       - name: Workbench Python, Buddy, and Remediate checks
         run: |
-          python3 -m pip install --quiet pyyaml==6.0.2 mcp==2.3.0 jsonschema
+          python3 -m pip install --quiet pyyaml==6.0.2 jsonschema
           (cd workbench && bash scripts/check-no-ids.sh)
           (cd workbench && python3 buddy/vendor_sync.py --verify)
           (cd workbench && python3 buddy/build_artifacts.py --out "$RUNNER_TEMP/wb-dist" --verify)
           (cd workbench && python3 -m unittest discover -s scripts/tests)
           (cd workbench/remediate && node --test "tests/*.test.mjs")
+      - name: MCP Phase A stdio server against pinned requirements
+        run: |
+          python3 -m pip install --quiet mcp==2.3.0 pyyaml==6.0.4
+          (cd workbench && python3 -m unittest scripts/tests/test_avd_swarm_mcp.py -v)
       - name: Remediate PowerShell checks
         shell: pwsh
         working-directory: workbench/remediate

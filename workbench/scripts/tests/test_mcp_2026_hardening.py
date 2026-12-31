@@ -794,9 +794,10 @@ class Mcp2026HardeningTests(unittest.TestCase):
 
             sdk_srv = server.build_sdk_server(self.core)
             self.assertEqual(sdk_srv.name, "avd-swarm-mcp")
-            list_res_handler = sdk_srv.request_handlers.get(mcp_types.ListResourcesRequest)
-            list_tmpl_handler = sdk_srv.request_handlers.get(mcp_types.ListResourceTemplatesRequest)
-            read_res_handler = sdk_srv.request_handlers.get(mcp_types.ReadResourceRequest)
+            handlers = getattr(sdk_srv, "request_handlers", None) or getattr(sdk_srv, "_request_handlers", {})
+            list_res_handler = handlers.get(mcp_types.ListResourcesRequest)
+            list_tmpl_handler = handlers.get(mcp_types.ListResourceTemplatesRequest)
+            read_res_handler = handlers.get(mcp_types.ReadResourceRequest)
             if list_res_handler is not None:
                 lr = asyncio.run(list_res_handler(mcp_types.ListResourcesRequest(method="resources/list")))
                 ui_items = [r for r in lr.root.resources if str(r.uri).startswith("ui://avd-workbench/")]
