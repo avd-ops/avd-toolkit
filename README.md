@@ -29,7 +29,7 @@ Read-only estate collection lives separately in [`avd-ops/avd-inspect`](https://
 | Direction | Repo / Layer | Relationship |
 |---|---|---|
 | Front door | [avd-ops](https://github.com/avd-ops/avd-ops#readme) | Website, centralized knowledge base (`docs/knowledge/`), reusable CI workflows, and [avd-toolkit docs](https://avd-ops.dev/docs/repos/avd-toolkit.html) |
-| Upstream sensor | [avd-inspect](https://github.com/avd-ops/avd-inspect#readme) | Standalone read-only PowerShell collector, validator, drift engine, and `/interrogate/` portal supplying redacted `C11`/`C21`/`C25`/`C27` facts |
+| Upstream sensor | [avd-inspect](https://github.com/avd-ops/avd-inspect#readme) | Standalone read-only PowerShell collector, validator, drift engine, and `/intake/` (Design Intake) portal supplying redacted `C11`/`C21`/`C25`/`C27` facts |
 | Standards (`standards/`) | [`standards/`](standards/README.md) | Zero-Azure assessment method (`method.json`), JSON schemas, citation graph, sizing/cost catalogs, and threat register |
 | Deploy (`deploy/`) | [`deploy/`](deploy/README.md) | AI-assisted AVD and Windows 365 landing-zone front door and `planes/` overlays (ADR 0078) consuming `standards/` contracts and checked for drift by `avd-inspect` |
 | Benchmark (`benchmark/`) | [`benchmark/`](benchmark/README.md) | Dual-ended `net48` RPA harness, two-tier sandbox runner (`scripts/runner/`), and fleet kit (`infra/guard/`) pairing `avd-inspect` observations with synthetic runs |
