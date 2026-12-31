@@ -316,7 +316,8 @@ def main(argv: list[str]) -> int:
     except Exception as exc:
         print(f"build_buddy_icons: {exc}", file=sys.stderr)
         return 1
-    print(f"Generated 8 icon files in {out_dir.relative_to(ROOT)}")
+    rel = out_dir.relative_to(ROOT.parent) if out_dir.is_relative_to(ROOT.parent) else out_dir
+    print(f"Generated 8 icon files in {rel}")
     return 0
 
 
