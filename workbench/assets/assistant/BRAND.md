@@ -1,7 +1,7 @@
 # `avd-assistant` (Assistant) — Brand & Icon Identity Specification
 
 **Parent Ecosystem:** `avd-ops` Design System 3.0 ("Quiet Instrument")  
-**Ethos & Tagline:** `"Deploy quietly"`  
+**Ethos & Tagline:** `"See, then act"`
 **Canonical Endpoint:** `https://assistant.avd-ops.dev`  
 **Short UI / Home Screen Name:** `Assistant`
 

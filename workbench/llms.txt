@@ -1,14 +1,14 @@
-# avd-swarm: Desktop DevOps execution and AVD Workbench
+# avd-toolkit/workbench: Desktop DevOps execution and AVD Workbench
 
-> Agent-based Desktop DevOps execution plane, AVD Workbench UI (`buddy/`), `avd-swarm-mcp` server (`mcp_server/`), and folded read-only diagnostics (`remediate/`) for Azure Virtual Desktop, Windows 365, and Microsoft Intune.
+> Agent-based Desktop DevOps operations plane, AVD Workbench UI (`../portals/workbench/`), `avd-swarm-mcp` server (`mcp_server/`), and folded read-only diagnostics (`remediate/`) consolidated from archived `avd-swarm` and `avd-remediate` under ADR 0084.
 
-Part of [avd-ops](https://avd-ops.dev/), the open toolkit for Azure Virtual Desktop. Personal community research project, provided "as is" under the MIT License without warranty of any kind, not for production use, and not affiliated with, endorsed by, or supported by the author's employer or Microsoft. Agents read freely and propose plans; no write path runs in this public repo, and no cloud or model spend occurs without explicit human approval.
+Part of [avd-ops](https://avd-ops.dev/), the open toolkit for Azure Virtual Desktop. Community research project. Use at your own risk. No warranty. Provided "as is" under the MIT License, not for production use, and not affiliated with, endorsed by, or supported by the author's employer or Microsoft. Agents read freely and propose plans; no write path runs in this public repo, and no cloud or model spend occurs without explicit human approval.
 
 ## Architecture and specs
 
-- [README](README.md): Overview, build order, lab S1a spike, and sibling repo connections
+- [README](README.md): Overview, build order, lab S1a spike, and sibling connections
 - [Platform spec](docs/spec.md): End-to-end architecture for coordinator/specialist agents, plans, and human approval gates
-- [AVD Workbench spec](docs/workbench-spec.md): Single-pane-of-glass operations workbench design (`buddy/app/`)
+- [AVD Workbench spec](docs/workbench-spec.md): Single-pane-of-glass operations workbench design (`../portals/workbench/`)
 - [avd-swarm-mcp spec](docs/mcp-server-spec.md): Dual-mode MCP server and harness integration specification
 - [Workbench parity checklist](docs/workbench-parity-checklist.md): Phase 1 release gates, byte budgets, and parity verification
 - [Core and adapters](docs/core-and-adapters.md): Open-source core boundaries and optional adapters
@@ -21,17 +21,18 @@ Part of [avd-ops](https://avd-ops.dev/), the open toolkit for Azure Virtual Desk
 
 ## Workbench, remediate, and MCP
 
-- [AVD Workbench README](buddy/README.md): Static demo (`avd-ops.app/workbench/`) and Container App hosting under `buddy/`
-- [AVD Workbench shell](buddy/app/index.html): Zero-build installable Workbench HTML entry point
+- [AVD Workbench packaging](buddy/README.md): Static build (`buddy/build_artifacts.py`) and Container App hosting under `buddy/`
+- [AVD Workbench shell](../portals/workbench/index.html): Consolidated installable Workbench HTML entry point (`https://workbench.avd-ops.app/`)
 - [Buddy app guide](docs/buddy-app.md): PWA behavior, simulation mode, and Easy Auth relay
-- [Remediate README](remediate/README.md): Folded `avd-remediate` 5-step diagnostics portal, `C24` probes, and remediation playbooks
+- [Remediate README](remediate/README.md): Folded `avd-remediate` 5-step diagnostics module, `C24` probes, and remediation playbooks
+- [Remediate portal](../portals/remediate/index.html): Consolidated 5-step Remediate portal page
 - [Remediate spec](remediate/docs/spec.md): Architecture for host-level telemetry collection and human-approved remediation plans
 - [Playbook catalog](remediate/playbooks/catalog.json): Deterministic diagnostic playbook definitions
 - [Python package manifest](pyproject.toml): `avd-swarm-mcp` package metadata and pinned runtime dependencies
 
 ## Contracts and catalog
 
-- [Contract pins](contracts/PINS.json): Pinned upstream `avd-assess` contract manifest and commit metadata
+- [Contract pins](contracts/PINS.json): Pinned `standards/` (`avd-assess`) contract manifest and commit metadata
 - [C26 bindings](contracts/c26-bindings.json): Contract `C26` agent and workbench bindings
 - [Cloud environments](contracts/cloud-environments.json): Supported Azure cloud environment metadata
 - [Fact register](contracts/fact-register.json): Pinned `C15` fact register for `C11`/`C12` cited evidence
@@ -49,4 +50,4 @@ Part of [avd-ops](https://avd-ops.dev/), the open toolkit for Azure Virtual Desk
 - [S1a spike entrypoint](spikes/s1a/Invoke-Spike.ps1): End-to-end S1a spike PowerShell runner
 - [Changelog](CHANGELOG.md): Release history and merged change log
 - [Security](SECURITY.md): Security policy and vulnerability reporting
-- [License](LICENSE): MIT License
+- [Root License](../LICENSE): MIT License

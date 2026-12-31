@@ -3,8 +3,8 @@
   "brand": {
     "id": "avd-assistant",
     "shortName": "Assistant",
-    "parentSystem": "avd-ops Design System 3.0",
-    "tagline": "Deploy quietly",
+    "parentSystem": "avd-ops Design System 3.1.3",
+    "tagline": "See, then act",
     "domain": "assistant.avd-ops.dev"
   },
   "color": {

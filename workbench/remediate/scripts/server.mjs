@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // avd-remediate local / Azure Cloud Shell web server v0.2.0.
-// Personal project, not for production, as is; not affiliated with the author's employer or Microsoft. MIT.
+// Community research project, not for production, as is; not affiliated with the author's employer or Microsoft. MIT.
 // Zero external npm dependencies: uses Node.js 20+ built-in modules only.
 
 import http from 'node:http';
@@ -15,8 +15,9 @@ import { queryEstateRag } from './estate-rag-client.mjs';
 
 const require = createRequire(import.meta.url);
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
-const Core = require(path.join(ROOT, 'site/portal/remediate-core.js'));
-const Redact = require(path.join(ROOT, 'site/assets/engine/redact.js'));
+const PORTALS_ROOT = path.resolve(ROOT, '../../portals');
+const Core = require(path.join(PORTALS_ROOT, 'remediate/remediate-core.js'));
+const Redact = require(path.join(PORTALS_ROOT, 'assets/engine/redact.js'));
 const SCOPE = JSON.parse(fs.readFileSync(path.join(ROOT, 'rebuild/scope.json'), 'utf8'));
 
 const MIME = {
@@ -1040,7 +1041,7 @@ export function createRemediationServer(options = {}) {
       }
     }
 
-    // Serve static files under site/
+    // Serve static files from consolidated portals/remediate/ and portals/assets/
     let reqPath = url.pathname;
     if (reqPath === '/' || reqPath === '/portal') {
       res.writeHead(302, { Location: '/portal/' });
@@ -1049,16 +1050,20 @@ export function createRemediationServer(options = {}) {
     }
     if (reqPath.endsWith('/')) reqPath += 'index.html';
 
-    const safeRel = path.normalize(reqPath).replace(/^(\.\.(\/|\\|$))+/, '');
-    const siteRoot = path.join(ROOT, 'site');
-    let fileOnDisk = path.join(siteRoot, safeRel);
-    if (!fs.existsSync(fileOnDisk)) {
-      const portalFallback = path.join(siteRoot, 'portal', safeRel);
-      if (portalFallback.startsWith(siteRoot) && fs.existsSync(portalFallback)) {
-        fileOnDisk = portalFallback;
-      }
+    const remediateRoot = path.resolve(PORTALS_ROOT, 'remediate');
+    const assetsRoot = path.resolve(PORTALS_ROOT, 'assets');
+    let allowedRoot = remediateRoot;
+    let relTarget = reqPath;
+    if (reqPath.startsWith('/assets/')) {
+      allowedRoot = assetsRoot;
+      relTarget = reqPath.slice('/assets/'.length);
+    } else if (reqPath.startsWith('/portal/')) {
+      allowedRoot = remediateRoot;
+      relTarget = reqPath.slice('/portal/'.length);
     }
-    if (!fileOnDisk.startsWith(siteRoot) || !fs.existsSync(fileOnDisk) || fs.statSync(fileOnDisk).isDirectory()) {
+    const safeRel = path.normalize(relTarget).replace(/^(\.\.(\/|\\|$))+/, '').replace(/^[/\\]+/, '');
+    const fileOnDisk = path.resolve(allowedRoot, safeRel);
+    if (!fileOnDisk.startsWith(allowedRoot + path.sep) || !fs.existsSync(fileOnDisk) || fs.statSync(fileOnDisk).isDirectory()) {
       res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
       res.end('Not found');
       return;

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Checks the foundation contracts held in contracts/: schemas, examples and the fact register.
 
-Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
+Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """
 import copy
 import json

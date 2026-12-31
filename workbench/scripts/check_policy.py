@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """Offline policy engine validator and three-rule CI spike (core-and-adapters.md WP7; governance.md section 2.1; red team V1-6).
 
 Checks:

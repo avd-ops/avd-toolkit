@@ -1,4 +1,4 @@
-# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """Tests for ADR 0073 Group B Bicep hardening, RBAC scoping, and budget alert invariants."""
 
 from __future__ import annotations

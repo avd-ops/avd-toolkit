@@ -2,7 +2,7 @@
   "id": "/",
   "name": "AVD Workbench",
   "short_name": "Workbench",
-  "description": "Single-pane-of-glass AVD operations workbench for avd-swarm (zero-token-first, read and propose only). Personal research project, not for production.",
+  "description": "Single-pane-of-glass AVD operations workbench in avd-toolkit (zero-token-first, read and propose only). Community research project, not for production.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

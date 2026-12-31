@@ -6,7 +6,7 @@ compatibility: Requires Python 3.11+, PyYAML (for YAML verification), git, and o
 
 # `swarm-learn` (`avd-swarm`)
 
-> **Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.**
+> **Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.**
 
 Human-invoked learning-capture skill for `avd-swarm`. Turns resolved triage incidents, operator corrections, voice/RAG grounding misses, and post-mortem diagnostic gaps into verified, public-safe pull requests or local proposal/handoff artifacts without autonomous self-modification or cross-repo writes.
 

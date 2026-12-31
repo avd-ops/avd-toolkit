@@ -1,4 +1,4 @@
-# avd-swarm S1a specialist routing and tool-loop runtime. Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# avd-swarm S1a specialist routing and tool-loop runtime. Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """Coordinator handoff and specialist runtime across the Desktop DevOps specialists (decision 0027):
 
   - hosts     (hosts-and-cloudpcs): governed by governance/allowlists/hosts.yml

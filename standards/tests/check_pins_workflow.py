@@ -6,7 +6,7 @@ persist-credentials hygiene, explicit timeouts, zero ${{ ... }} injection in run
 artifact retention days, and exact CLI invocations of check_pins.py, pin_baseline.py, and
 diff_pin_transitions.py.
 
-Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
+Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """
 import re
 import sys

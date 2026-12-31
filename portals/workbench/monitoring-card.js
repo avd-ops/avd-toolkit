@@ -1,5 +1,5 @@
 /* AVD Workbench deterministic zero-LLM session timeline card renderer (ADR 0082 R5).
-   Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+   Community research project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
    Pure DOM (createElement/textContent/replaceChildren): zero innerHTML, zero outerHTML, zero eval,
    zero inline style attributes, zero raw hex colors, strict finite clamping & C0/C1/bidi/ZW scrubbing. */
 

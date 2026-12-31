@@ -1,4 +1,4 @@
-# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """Exact-FQDN egress and sha256 image-digest validators for Foundry hosted agents (stdlib only).
 
 Adopts the exact-hostname and immutable-digest validation pattern from Azure/agent-landing-zone

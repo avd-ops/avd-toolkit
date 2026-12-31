@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """4-stage deterministic-first router for avd-assistant (docs/assistant-spec.md).
 
 Pure Python stdlib + PyYAML only. Holds zero model credentials and imports zero model SDKs (F3).
@@ -1136,7 +1136,7 @@ def load_docs_from_sources(
                             "source": "avd-learn",
                             "tags": f"{c_id} {c.get('track', '')} {exams} {c.get('domain', '')} {gotchas}".strip(),
                             "summary": summary,
-                            "learn_url": "https://avd-ops.github.io/avd-learn/site/",
+                            "learn_url": "https://avd-ops.dev/",
                             "snippets": [],
                         }
                     )
@@ -1162,7 +1162,7 @@ def load_docs_from_sources(
                             "source": "avd-learn",
                             "tags": f"{s_id} {exams} {s.get('difficulty', '')} scenario".strip(),
                             "summary": summary,
-                            "learn_url": "https://avd-ops.github.io/avd-learn/site/",
+                            "learn_url": "https://avd-ops.dev/",
                             "snippets": [],
                         }
                     )

@@ -1,4 +1,4 @@
-# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """CLI entry point for `avd-swarm-mcp` (local stdio server + separate human `approve-local` CLI)."""
 
 from __future__ import annotations

@@ -254,8 +254,9 @@ namespace AvdOps {
             $env:GIT_TERMINAL_PROMPT = $prevPrompt
         }
 
-        $sourceDeployDir = if (Test-Path -LiteralPath (Join-Path $script:RepoRoot 'site/deploy') -PathType Container) {
-            Join-Path $script:RepoRoot 'site/deploy'
+        $portalsDeployDir = Join-Path (Split-Path -Parent $script:RepoRoot) 'portals/deploy'
+        $sourceDeployDir = if (Test-Path -LiteralPath $portalsDeployDir -PathType Container) {
+            $portalsDeployDir
         }
         else {
             Join-Path $script:RepoRoot 'contracts/deploy'

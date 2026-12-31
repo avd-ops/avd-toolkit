@@ -1,4 +1,4 @@
-# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """Tests for gate/avd_gate/apply.py and templates/workflows/approve.yml (spec section 5, 5a, 6d, 6f; avd-swarm#43)."""
 
 import json

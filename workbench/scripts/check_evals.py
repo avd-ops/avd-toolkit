@@ -1,4 +1,4 @@
-# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """Offline CI check for evals/README.md, spikes/s1a/evals/questions.json, evals/agents/cases.yml, and evals/monitoring/cases.yml."""
 
 from __future__ import annotations

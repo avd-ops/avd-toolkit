@@ -1,5 +1,5 @@
 // Smart Notification, Escalation & Multi-Platform Approval Router (docs/notifications.md; decision 0011).
-// Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+// Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 //
 // Deploys an independent Consumption host so halt-all and stop-spend notifications survive avd-buddy stopping:
 // - Event Grid custom topic for avd-swarm signals + dead-letter blob container

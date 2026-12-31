@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """Black-box acceptance, security, Bicep, ledger, and Dockerfile parity tests for ADR 0082 Phase 2."""
 
 from __future__ import annotations
@@ -1230,7 +1230,7 @@ class McpAppsTimelineAndBuddyBundleTests(unittest.TestCase):
         node_bin = shutil.which("node")
         if not node_bin:
             self.skipTest("node not installed")
-        js_path = (ROOT / "buddy/app/monitoring-card.js").resolve().as_posix()
+        js_path = (ROOT.parent / "portals/workbench/monitoring-card.js").resolve().as_posix()
         brief_json = json.dumps(
             {
                 "schema": "avd-morning-brief/v1",
@@ -1297,7 +1297,7 @@ console.log("NODE_BRIEF_OK");
         node_bin = shutil.which("node")
         if not node_bin:
             self.skipTest("node not installed")
-        js_path = (ROOT / "buddy/app/monitoring-card.js").resolve().as_posix()
+        js_path = (ROOT.parent / "portals/workbench/monitoring-card.js").resolve().as_posix()
         script = f"""
 const mc = require({json.dumps(js_path)});
 
@@ -1388,9 +1388,11 @@ class DockerfileParityWorkflowAndHygieneTests(unittest.TestCase):
         self.assertNotIn("notifications", buddy_imports)
         self.assertNotIn("avd_runner", buddy_imports)
         buddy_copies = _dockerfile_copied_paths(BUDDY_DOCKERFILE_PATH)
-        self.assertIn("buddy", buddy_copies)
-        self.assertIn("mcp_server", buddy_copies)
-        self.assertIn("gate", buddy_copies)
+        self.assertIn("workbench/buddy", buddy_copies)
+        self.assertIn("workbench/mcp_server", buddy_copies)
+        self.assertIn("workbench/gate", buddy_copies)
+        self.assertIn("portals/workbench", buddy_copies)
+        self.assertIn("portals/assets", buddy_copies)
 
         # Verify agent_api/Dockerfile covers all local imports in spikes/s1a/agent_api/
         agent_api_copies = _dockerfile_copied_paths(AGENT_API_DOCKERFILE_PATH)

@@ -2,12 +2,12 @@
 
 Part of [avd-ops](https://avd-ops.dev/), the open toolkit for Azure Virtual Desktop.
 
-Desktop DevOps endpoint configuration and Windows 365 Cloud PC control plane (`avd-intune`), orchestrated by [avd-landing-zone](https://github.com/avd-ops/avd-landing-zone#readme) ([avd-ops docs](https://avd-ops.dev/docs/repos/avd-intune.html), [decision 0009](https://avd-ops.dev/docs/decisions/0009-split-landing-zone-into-five-control-planes.html), [decision 0012](https://avd-ops.dev/docs/decisions/0012-desktop-devops-for-avd-win365-and-intune.html)).
+Desktop DevOps endpoint configuration and Windows 365 Cloud PC control plane (`avd-intune`), orchestrated by [avd-toolkit/deploy](../../README.md) ([avd-ops docs](https://avd-ops.dev/docs/repos/avd-intune.html), [decision 0009](https://avd-ops.dev/docs/decisions/0009-split-landing-zone-into-five-control-planes.html), [decision 0012](https://avd-ops.dev/docs/decisions/0012-desktop-devops-for-avd-win365-and-intune.html)).
 
 > [!WARNING]
 > **Community research project. Use at your own risk. No warranty.**
 >
-> - This is my own personal project, built on my own time **for research and learning**. It is **not affiliated with, endorsed by or supported by my employer** or Microsoft, and it does not represent their views, products or guidance.
+> - Community research project. Use at your own risk. No warranty. Built on personal time **for research and learning**, and **not affiliated with, endorsed by or supported by my employer** or Microsoft.
 > - Test it first in a dedicated lab subscription and tenant before using it in production; you are responsible for reviewing the code and validating it for your environment.
 > - It is provided **"as is", without warranty of any kind**, under the [MIT License](LICENSE). You use it at your own risk.
 > - **Contributions and forks are welcome and encouraged.** See [Contributing](#contributing).
@@ -17,10 +17,10 @@ Desktop DevOps endpoint configuration and Windows 365 Cloud PC control plane (`a
 | Direction | Repo | Relationship |
 |---|---|---|
 | Front door | [avd-ops](https://github.com/avd-ops/avd-ops#readme) | Overview, [repo page](https://avd-ops.dev/docs/repos/avd-intune.html), and platform decisions |
-| Orchestrator | [avd-landing-zone](https://github.com/avd-ops/avd-landing-zone#readme) | Invokes `avd-intune` in the multi-plane deployment pipeline |
+| Orchestrator | [avd-toolkit/deploy](../../README.md) | Invokes `avd-intune` in the multi-plane deployment pipeline |
 | Upstream | [avd-entra](https://github.com/avd-ops/avd-entra#readme) | Supplies `entra-manifest.json` device and user group targets |
 | Downstream | [avd-azure](https://github.com/avd-ops/avd-azure#readme) | Enrolls session hosts into Intune on join via `AADLoginForWindows` |
-| Assess & operate | [avd-assess](https://github.com/avd-ops/avd-assess#readme) / [avd-swarm](https://github.com/avd-ops/avd-swarm#readme) | Intune standards (`methods/intune.md`) and policy-as-code agent PRs |
+| Assess & operate | [avd-toolkit/standards](../../../standards/README.md) / [avd-swarm](https://github.com/avd-ops/avd-swarm#readme) | Intune standards (`methods/intune.md`) and policy-as-code agent PRs |
 
 ## What it does
 

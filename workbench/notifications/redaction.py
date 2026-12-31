@@ -1,4 +1,4 @@
-# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """Strict R17 redaction for external notification channels (docs/notifications.md section 4)."""
 
 from __future__ import annotations

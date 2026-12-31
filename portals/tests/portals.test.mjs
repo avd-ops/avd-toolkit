@@ -1,4 +1,4 @@
-/* Personal project, not for production, as is; not affiliated with the author's employer or Microsoft. MIT. */
+/* Community research project, not for production, as is; not affiliated with the author's employer or Microsoft. MIT. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -11,17 +11,21 @@ const portalsRoot = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const repoRoot = resolve(portalsRoot, '..');
 const read = (rel) => readFileSync(join(portalsRoot, rel), 'utf8');
 
-test('portals/assets/theme.js preserves ds-v3.1.0 and matches MANIFEST.json and design-system.lock.json', () => {
+test('portals/assets/theme.js preserves ds-v3.1.3 and matches MANIFEST.json, design-system.lock.json, and disclaimer.lock.json', () => {
   const manifest = JSON.parse(read('assets/MANIFEST.json'));
   const lock = JSON.parse(read('assets/design-system.lock.json'));
-  assert.equal(manifest.version, '3.1.0');
-  assert.equal(lock.tag, 'ds-v3.1.0');
+  const dlock = JSON.parse(read('assets/disclaimer.lock.json'));
+  assert.equal(manifest.version, '3.1.3');
+  assert.equal(lock.tag, 'ds-v3.1.3');
 
   const themeJs = read('assets/theme.js');
-  assert.match(themeJs, /^\/\* avd-ops theme and drawer v3\.1\.0 /);
+  assert.match(themeJs, /^\/\* avd-ops theme and drawer v3\.1\.3 /);
   const actualThemeSha = createHash('sha256').update(readFileSync(join(portalsRoot, 'assets/theme.js'))).digest('hex');
   assert.equal(actualThemeSha, manifest.files['theme.js']);
   assert.equal(actualThemeSha, lock.files['theme.js']);
+
+  const actualDisclaimerSha = createHash('sha256').update(readFileSync(join(portalsRoot, 'assets/disclaimer.json'))).digest('hex');
+  assert.equal(actualDisclaimerSha, dlock.sha256);
 });
 
 test('all four consolidated portals exist and refuse boot on *.github.io', () => {
@@ -88,12 +92,10 @@ test('benchmark/portal.js halts initialization when location.hostname ends with 
   assert.match(appended[0].children[0].textContent, /github\.io/i);
 });
 
-test('Zone B workbench.avd-ops.app is treated as live Zone B host (not demo-forced) in portals/ and workbench/', () => {
+test('Zone B workbench.avd-ops.app is treated as live Zone B host (not demo-forced) and legacy mirror dirs are removed', () => {
   for (const rel of [
     'portals/workbench/app.js',
-    'portals/workbench/workbench.js',
-    'workbench/buddy/app/app.js',
-    'workbench/buddy/app/workbench.js'
+    'portals/workbench/workbench.js'
   ]) {
     const src = readFileSync(join(repoRoot, rel), 'utf8');
     assert.match(src, /\.toLowerCase\(\)\.endsWith\(["']\.github\.io["']\)/, `${rel} missing *.github.io boot refusal`);
@@ -103,9 +105,14 @@ test('Zone B workbench.avd-ops.app is treated as live Zone B host (not demo-forc
       `${rel} must not force workbench.avd-ops.app into demo mode`
     );
   }
-  assert.equal(existsSync(join(repoRoot, 'workbench/buddy/app/deploy')), false);
-  assert.equal(existsSync(join(repoRoot, 'workbench/buddy/app/assess')), false);
-  assert.equal(existsSync(join(repoRoot, 'workbench/buddy/app/status')), false);
+  for (const mirror of [
+    'workbench/buddy/app',
+    'benchmark/site',
+    'deploy/site',
+    'workbench/remediate/site'
+  ]) {
+    assert.equal(existsSync(join(repoRoot, mirror)), false, `Legacy mirror ${mirror}/ must be removed`);
+  }
 });
 
 test('portals/workbench/index.html SRI sha384 hashes match local file bytes', () => {

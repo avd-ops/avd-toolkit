@@ -1,4 +1,4 @@
-# Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
+# Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 #
 # Runs tools/AvdAssessBundle.psm1 against the shared fixtures (tests/fixtures/bundle/cases.json), the
 # same cases tests/check_bundle.py runs against the Python verifier. Pester 5, on Windows PowerShell 5.1

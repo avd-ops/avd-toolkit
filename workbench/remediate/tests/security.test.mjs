@@ -23,12 +23,13 @@ test('rebuild/scope.json allows only read-only GET probes and forbids write verb
 });
 
 test('portal HTML and CSS enforce strict CSP, token-only colors, and research notice in header.bar', () => {
-  const html = fs.readFileSync(path.join(ROOT, 'site/portal/index.html'), 'utf8');
-  const css = fs.readFileSync(path.join(ROOT, 'site/portal/remediate.css'), 'utf8');
+const PORTALS_ROOT = path.resolve(ROOT, '../../portals');
+  const html = fs.readFileSync(path.join(PORTALS_ROOT, 'remediate/index.html'), 'utf8');
+  const css = fs.readFileSync(path.join(PORTALS_ROOT, 'remediate/remediate.css'), 'utf8');
 
   // Research-only notice inside header.bar
   assert.match(html, /<header class="bar">[\s\S]*?<details class="notice">/);
-  assert.match(html, /Personal project\. Research and learning only\. Not for production\. No warranty\./);
+  assert.match(html, /Community research project\. Use at your own risk\. No warranty\./);
 
   // Strict CSP meta tag, no inline style="" attributes, no inline <script> blocks
   assert.match(html, /http-equiv="Content-Security-Policy"/);
@@ -406,9 +407,10 @@ test('loadEstateVault(), Invoke-AvdDiagnosticProbe.ps1, and Invoke-AvdRemediatio
 test('4-stage assistant router enforces Stage 0 scope gate, Red Team no-pass-state, Chief of Staff local scope, and F4 verdict filter', async () => {
   const { createRequire } = await import('node:module');
   const require = createRequire(import.meta.url);
-  globalThis.AvdOpsEngine = require(path.join(ROOT, 'site', 'assets', 'engine', 'core.js'));
-  globalThis.AvdOpsEngine.redact = require(path.join(ROOT, 'site', 'assets', 'engine', 'redact.js'));
-  const Core = require(path.join(ROOT, 'site', 'portal', 'remediate-core.js'));
+  const PORTALS_ROOT = path.resolve(ROOT, '../../portals');
+  globalThis.AvdOpsEngine = require(path.join(PORTALS_ROOT, 'assets', 'engine', 'core.js'));
+  globalThis.AvdOpsEngine.redact = require(path.join(PORTALS_ROOT, 'assets', 'engine', 'redact.js'));
+  const Core = require(path.join(PORTALS_ROOT, 'remediate', 'remediate-core.js'));
 
   const scopeOut = Core.answerChat('write a poem about clouds', {});
   assert.equal(scopeOut.mode, 'scope-gate');

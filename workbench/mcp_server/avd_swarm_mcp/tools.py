@@ -1,4 +1,4 @@
-# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """Frozen 12-tool allowlist, 7 Resources, 8 MCP App UI Resources, and 9 Prompts for `avd-swarm-mcp` (mcp-server-spec.md section 4).
 
 Invariants:

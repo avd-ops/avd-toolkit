@@ -1,6 +1,6 @@
 <!doctype html>
-<!-- avd-ops FederalAVD paste-back deployment stepper (ADR 0064). Design system v3.1.0, Portal Engine v1.2.0.
-     Personal project, not for production, as is; not affiliated with the author's employer or Microsoft. MIT. -->
+<!-- avd-ops FederalAVD paste-back deployment stepper (ADR 0064). Design system v3.1.3, Portal Engine v1.2.0.
+     Community research project, not for production, as is; not affiliated with the author's employer or Microsoft. MIT. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -12,17 +12,17 @@
 <link rel="canonical" href="https://avd-ops.app/deploy/">
 <meta name="description" content="Zero-credential, zero-network paste-back deployment stepper for Azure/FederalAVD. Runs commands in your own shell; nothing leaves this browser.">
 <link rel="icon" href="../assets/brand/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../assets/avd-ops.css" integrity="sha384-+UAdvbRtvst91Drml0O5DZw9T+/Qo6U/iZlrZKG0qUucYcdwhPDB0cyR/EwF/WAK" crossorigin="anonymous">
-<link rel="stylesheet" href="../assets/avd-ops-portal.css" integrity="sha384-g1YppSrdNzVSceJUwRMhW4oZB85hzNV/vYhXptwkedIsF+tYbTUJbuLnUYYmQ/NU" crossorigin="anonymous">
-<link rel="stylesheet" href="../assets/avd-ops-shell.css" integrity="sha384-Jhqk+2MNcvN1FkOCjmYnBw3AYYkAOc6mbwrzifnsEz8l3VW+NILdw4Dyalc11o/4" crossorigin="anonymous">
-<link rel="stylesheet" href="deploy.css" integrity="sha384-hXTKvl+zCD7prpwNkr+tLEsBe0ZaJDXQu9Gsc7lWxnjt1pnkdNVlDplMJSyrcP5m" crossorigin="anonymous">
-<script src="deploy-theme.js" integrity="sha384-HyDNKe+qfMgO1RxUiaWrOyh0FdEHHbCowRE5qBbnr5K1pk+9+8gDRqOzGVBGdnBP" crossorigin="anonymous"></script>
+<link rel="stylesheet" href="../assets/avd-ops.css" integrity="sha384-DwlezaiVzvVjios6nJ0bsU4bF4zX9axldOP0mTPWtY9vEmHvTyKz8Tt6XsA5oCmC" crossorigin="anonymous">
+<link rel="stylesheet" href="../assets/avd-ops-portal.css" integrity="sha384-Atn1I5IUJ03jdf0iIE5mdmLhmAIM6DM9fw+sTHV838SDvj9NVm4qV2YlbiBfeF0E" crossorigin="anonymous">
+<link rel="stylesheet" href="../assets/avd-ops-shell.css" integrity="sha384-8l7k4zl9IYzPahSoa4j+FGrltypi8vEDudvclkUt+apoRAGn9p+X7F+QHA5TiH/7" crossorigin="anonymous">
+<link rel="stylesheet" href="deploy.css" integrity="sha384-kZojuWijc1Dn8eUlHzAVvobFZnGVNlXkv1L5o4X5hYag1GQuKv5tMRBEt1+ZNAmS" crossorigin="anonymous">
+<script src="deploy-theme.js" integrity="sha384-wJey9+aMnapHYV9S44lQlF1+OOHDVsyMxCkibYGcOAEMKxbbNR1E3TyaWpAL2SaL" crossorigin="anonymous"></script>
 </head>
 <body class="portal shell">
 <a class="skip" href="#main">Skip to content</a>
 
 <header class="bar"><div class="bar-in"><a class="brand" href="https://avd-ops.dev/"><img class="mark" src="../assets/brand/mark.svg" alt="" width="44" height="44"><span class="name"><span class="word">avd-ops</span><span class="tag">See, then act</span></span></a>
-<nav class="switcher" aria-label="avd-ops tools"><a href="https://avd-ops.dev/">Docs</a><a href="https://workbench.avd-ops.app/">Workbench</a><a href="./" aria-current="true">Deploy</a><a href="https://avd-ops.app/intake/">Assess</a><a href="https://avd-ops.app/benchmark/">Benchmark</a><a href="https://avd-ops.dev/blog/index.html">Blog</a></nav>
+<nav class="switcher" aria-label="avd-ops tools"><a href="https://avd-ops.dev/">Docs</a><a href="https://workbench.avd-ops.app/" aria-current="true">Workbench</a><a href="https://avd-ops.app/intake/">Intake</a><a href="https://avd-ops.app/benchmark/">Benchmark</a><a href="https://avd-ops.dev/blog/index.html">Blog</a></nav>
 <!-- shell:notice -->
 <details class="notice" id="disclaimer"><summary><strong class="long">Community research project. Use at your own risk. No warranty.</strong><strong class="short">Use at your own risk</strong></summary>
 <div class="full"><ul><li>Built on my own time for research and learning. Not affiliated with, endorsed by or supported by my employer or Microsoft.</li>
@@ -64,7 +64,7 @@
       <label class="filedrop" id="intake-drop" for="intake-file">
         <input type="file" id="intake-file" accept=".json,application/json">
         <span class="what">Drop an intake or brownfield facts JSON file, or choose a file</span>
-        <span class="hint">Supports avd-assess interrogation/intake JSON or avd-current-state redacted facts (&lt;= 512 KB, depth &lt;= 12). Read in browser memory only.</span>
+        <span class="hint">Supports avd-toolkit (standards/) interrogation/intake JSON or avd-inspect redacted facts (&lt;= 512 KB, depth &lt;= 12). Read in browser memory only.</span>
         <span class="file" id="intake-file-name"></span>
         <span class="error" id="intake-error" role="alert"></span>
       </label>
@@ -106,7 +106,7 @@
 
       <details class="more">
         <summary>About pinned Azure/FederalAVD version and zero-network boundary</summary>
-        <p>Commands pin an exact immutable 40-character commit SHA from <code>Azure/FederalAVD</code> (<code id="pinned-sha-label">loading</code>) matching the bundled offline schema snapshot. This page makes zero HTTP requests (<code>connect-src 'none'</code>), never stores your IDs in <code>localStorage</code>, and excludes browser network probe modules (use <a href="https://avd-ops.app/linecheck/">avd-linecheck</a> separately for client network checks).</p>
+        <p>Commands pin an exact immutable 40-character commit SHA from <code>Azure/FederalAVD</code> (<code id="pinned-sha-label">loading</code>) matching the bundled offline schema snapshot. This page makes zero HTTP requests (<code>connect-src 'none'</code>), never stores your IDs in <code>localStorage</code>, and excludes browser network probe modules (use <a href="https://avd-ops.app/linecheck/">avd-ops.app/linecheck/</a> separately for client network checks).</p>
       </details>
     </section>
 
@@ -785,7 +785,7 @@ pwsh -NoProfile -File $scriptPath -ConfigFile $cfgPath</pre>
       <p class="purpose">Test client connectivity separately on <code>/linecheck/</code>, then export a <code>federalavd-handoff/v1</code> JSON bundle locally with explicit redaction mode.</p>
 
       <div class="callout">
-        <p><strong>Browser network check lives separately:</strong> Because this page enforces <code>connect-src 'none'</code>, run client reachability, RTT, and jitter checks in <a href="https://avd-ops.app/linecheck/">avd-linecheck</a>.</p>
+        <p><strong>Browser network check lives separately:</strong> Because this page enforces <code>connect-src 'none'</code>, run client reachability, RTT, and jitter checks in <a href="https://avd-ops.app/linecheck/">avd-ops.app/linecheck/</a>.</p>
       </div>
 
       <div class="panel">
@@ -872,9 +872,9 @@ pwsh -NoProfile -File $scriptPath -ConfigFile $cfgPath</pre>
           <h3>Next steps across avd-ops</h3>
           <p class="muted">Use your exported <code>local-attach</code> bundle offline with sibling repos:</p>
           <ul class="reply-list">
-            <li><strong>Non-Azure overlays:</strong> Apply optional <code>avd-landing-zone/planes/</code> Entra, Intune, or monitoring overlays.</li>
-            <li><strong>Baseline discovery:</strong> Run read-only <code>avd-current-state</code> collection to record post-deploy <code>C11</code> facts.</li>
-            <li><strong>Benchmarking (lab only):</strong> Pass <code>local-attach</code> to non-production <code>avd-benchmark</code> <code>ExternalAttach</code> (never against production pools).</li>
+            <li><strong>Non-Azure overlays:</strong> Apply optional <a href="https://github.com/avd-ops/avd-toolkit/tree/main/deploy"><code>avd-toolkit/deploy/planes/</code></a> Entra, Intune, or monitoring overlays (canonical hosted stepper lives at <a href="https://avd-ops.app/deploy/">avd-ops.app/deploy/</a>).</li>
+            <li><strong>Baseline discovery:</strong> Run read-only <a href="https://github.com/avd-ops/avd-inspect"><code>avd-inspect</code></a> collection to record post-deploy <code>C11</code> facts.</li>
+            <li><strong>Benchmarking (lab only):</strong> Pass <code>local-attach</code> to non-production <a href="https://github.com/avd-ops/avd-toolkit/tree/main/benchmark"><code>avd-toolkit/benchmark/</code></a> <code>ExternalAttach</code> (never against production pools).</li>
           </ul>
         </div>
       </div>
@@ -938,7 +938,7 @@ pwsh -NoProfile -File $scriptPath -ConfigFile $cfgPath</pre>
 <footer class="disclaimer">
   <div class="wrap">
     <p><!-- shell:disclaimer-footer -->
-Community research project. Use at your own risk. No warranty. Built on my own time for research and learning. Not affiliated with, endorsed by or supported by my employer or Microsoft. Provided "as is", without warranty of any kind, under each repo's license. You use it at your own risk and own the Azure charges it incurs. Zero network egress (<code>connect-src 'none'</code>). <a href="https://avd-ops.github.io/avd-landing-zone/portal/">Legacy avd-landing-zone portal</a> &middot; <a href="https://avd-ops.dev/docs/decisions/0064-federalavd-paste-back-deploy-stepper.html">ADR 0064</a>.
+Community research project. Use at your own risk. No warranty. Built on my own time for research and learning. Not affiliated with, endorsed by or supported by my employer or Microsoft. Provided "as is", without warranty of any kind, under each repo's license. You use it at your own risk and own the Azure charges it incurs. Zero network egress (<code>connect-src 'none'</code>). <a href="https://github.com/avd-ops/avd-toolkit/tree/main/deploy">avd-toolkit (deploy/)</a> &middot; <a href="https://avd-ops.app/deploy/">Canonical hosted stepper</a> &middot; <a href="https://avd-ops.dev/docs/decisions/0064-federalavd-paste-back-deploy-stepper.html">ADR 0064</a>.
 <!-- /shell:disclaimer-footer --></p>
     <p><a href="https://avd-ops.dev/legal.html">Legal</a> &middot; <a href="https://avd-ops.dev/privacy.html">Privacy</a></p>
   </div>
@@ -1045,13 +1045,13 @@ Community research project. Use at your own risk. No warranty. Built on my own t
 
 <div id="aria-announcer" class="visually-hidden" aria-live="polite"></div>
 
-<script src="../assets/engine/core.js" integrity="sha384-18GN9LGKw68CwZdJqnJcEqv1NWoK4ZLMp1qSqtBb9RXf8V1pPa8CeSGccQihmNIZ" crossorigin="anonymous"></script>
-<script src="../assets/engine/blocks.js" integrity="sha384-kzh4YmeJMUGgN/I4aVYX7ry3uhh2ZkGkobSLgxff2VqESPUodUDbjEAv5qcZz6Ub" crossorigin="anonymous"></script>
-<script src="../assets/engine/runin.js" integrity="sha384-1arivnWy5ZFFqXmSNu4JJ6G71fgA+gC9PfbqoLn/0Z0dAwHRrNi/Gke/ETcNKgQp" crossorigin="anonymous"></script>
-<script src="../assets/engine/statelines.js" integrity="sha384-/d6TXHTUK/Xy+UO63vJbNyCuF5uDlHqnrNGWvJaPwCNJxzk6iWypO0DRApSRefij" crossorigin="anonymous"></script>
-<script src="../assets/engine/redact.js" integrity="sha384-/bVymxxs0JC6UyZp1Zly2TjvpFYoKzLaMDq+ecEegri8Stz9ROmmriXt94P/IapH" crossorigin="anonymous"></script>
-<script src="deploy-data.js" integrity="sha384-BCaoNzWnvLc2TzHWJmIVqHpoYNj5SbNnKNy2E+BAqX0g2rkwx6PD8S7W7Zpar4Jx" crossorigin="anonymous"></script>
-<script src="deploy-core.js" integrity="sha384-fGDm4BcalHKU/JWBkXGpKf8q9qjY45qJ2VOlsek4pjNLnx36hTlC5V1I/0IHSfhI" crossorigin="anonymous"></script>
-<script src="deploy-page.js" integrity="sha384-jGYg4DzJsc7SkFiyJvubfoqTCy0neefQr/Y/Dw6NMeXEWuZUy7QRckv/g3Pvvs6b" crossorigin="anonymous"></script>
+<script src="../assets/engine/core.js" integrity="sha384-3LlioAP90F3N4FTHZBfx6OUjUay0aNDXMw4jN37JiIedT3XIq61Pez58Fz2pxjZ6" crossorigin="anonymous"></script>
+<script src="../assets/engine/blocks.js" integrity="sha384-s6Az+oc0ye3E/0pJDFouvcQGmlRyQymmPKJkVuDXu9XaaaVrfx9ILmz65BNH7QbC" crossorigin="anonymous"></script>
+<script src="../assets/engine/runin.js" integrity="sha384-wdf4ta2FBtCidiufUZbAu3PP+SiMeTU+u5O6LgwMeZUNB6/UimnN0keAgb4oF/Bg" crossorigin="anonymous"></script>
+<script src="../assets/engine/statelines.js" integrity="sha384-aCIlpNZz/40zyb47sjfEr5CmDj3J9zbBKwYl0s6ocg81Fpaapci/n61NREV83dYs" crossorigin="anonymous"></script>
+<script src="../assets/engine/redact.js" integrity="sha384-NrF2BtNhUVW90M0OQP/Ua7xPziYI8Q5JjOpY+YiGHsYrt+ZGEE7z036yqrWXWkQc" crossorigin="anonymous"></script>
+<script src="deploy-data.js" integrity="sha384-2MrYTyhcQ9aWct2dAqWg27OVM5gSVgc65Q3BwJP4iOg1qe6hdX2Td7CduCL/Vb2z" crossorigin="anonymous"></script>
+<script src="deploy-core.js" integrity="sha384-cnrNl6qO/oXmJ7dSWjhdPQgzvniSV5Rdxj6px3Ckd4WcQ/UqvJHBYSYx+T1f6WCh" crossorigin="anonymous"></script>
+<script src="deploy-page.js" integrity="sha384-GLih7Jobn4YojSN4NjLcCWx8kJwG14RA3XJ7KAhB/0sPWD0IdAtWuGoVarmOm/j0" crossorigin="anonymous"></script>
 </body>
 </html>

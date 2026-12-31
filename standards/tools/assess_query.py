@@ -18,7 +18,7 @@ When `--bundle <dir>` is supplied, the bundle manifest and resource hashes are v
 via `avd_assess_bundle.check_bundle()` before answering any query or entering the `--mcp`
 loop. Any verification FAIL exits 1 immediately (fail closed).
 
-Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
+Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """
 from __future__ import annotations
 

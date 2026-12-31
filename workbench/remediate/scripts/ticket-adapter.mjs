@@ -4,8 +4,9 @@ import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url);
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
-const Core = require(path.join(ROOT, 'site/portal/remediate-core.js'));
-const Redact = require(path.join(ROOT, 'site/assets/engine/redact.js'));
+const PORTALS_ROOT = path.resolve(ROOT, '../../portals');
+const Core = require(path.join(PORTALS_ROOT, 'remediate/remediate-core.js'));
+const Redact = require(path.join(PORTALS_ROOT, 'assets/engine/redact.js'));
 
 const DEFAULT_JIRA_STATUS_MAP = {
   new: 'Waiting for support',

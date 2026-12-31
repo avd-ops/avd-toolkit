@@ -1,4 +1,4 @@
-# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """Black-box cross-milestone acceptance tests for ADR 0082 Phase 1 monitoring (M1 + M2 + M3 + M4)."""
 
 from __future__ import annotations

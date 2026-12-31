@@ -1,10 +1,10 @@
-# avd-landing-zone: AI-assisted AVD and Windows 365 landing-zone front door
+# avd-toolkit/deploy: AI-assisted AVD and Windows 365 landing-zone front door
 
-> Active orchestration front door composing pinned `Azure/missionlz` (`C37`), `Azure/FederalAVD` (`deploy-config/v2`), and non-Azure control-plane overlays (`planes/`) via contracts.
+> Active orchestration front door (consolidated from archived `avd-landing-zone` under ADR 0084) composing pinned `Azure/missionlz` (`C37`), `Azure/FederalAVD` (`deploy-config/v2`), and non-Azure control-plane overlays (`planes/`) via contracts.
 
 Part of [avd-ops](https://avd-ops.dev/), the open toolkit for Azure Virtual Desktop. Community research project. Use at your own risk. No warranty. Provided "as is" under the MIT License; not affiliated with, endorsed by, or supported by the author's employer or Microsoft.
 
-**Status (ADR 0078):** `avd-landing-zone` is **active** in `avd-ops/lifecycle.json`. Competing root Bicep (`bicep/main.bicep`, `bicep/modules/`, `bicep/demo/main.bicep`, root `parameters/{dev,lab,prod,test}.bicepparam`) and the legacy `site/portal/` wizard have been retired (archived at annotated tag `v1.2.1-legacy-bicep`). The sole hosted browser deployment UI is `https://avd-ops.app/workbench/deploy/`. Sandbox runner and fleet orchestration (`scripts/runner/` and `infra/guard/`) stay in `avd-benchmark` per ADR 0066.
+**Status (ADR 0078 / ADR 0084):** Competing root Bicep (`bicep/main.bicep`, `bicep/modules/`, `bicep/demo/main.bicep`, root `parameters/{dev,lab,prod,test}.bicepparam`) and the legacy `site/portal/` wizard are retired (archived at annotated tag `v1.2.1-legacy-bicep`). The browser deployment UI lives in [`../portals/deploy/index.html`](../portals/deploy/index.html). Sandbox runner and fleet orchestration (`scripts/runner/` and `infra/guard/`) live in `../benchmark/`.
 
 ## Read-only agent skills and prompts
 
@@ -25,29 +25,14 @@ Part of [avd-ops](https://avd-ops.dev/), the open toolkit for Azure Virtual Desk
 - [Power Platform plane](planes/power-platform/README.md): Power Platform DLP baseline and governance overlay
 - [Security plane](planes/security/README.md): Opt-in L1 containment (ADR 0047, operated via separate human runbook; excluded from skills/MCP)
 
-## Documentation and legacy archive guidance
+## Documentation, contracts, and notices
 
-- [README](README.md): Overview, ADR 0078 architecture, legacy teardown links, and entry points
-- [Deploy guide](docs/deploy.md): Legacy deployment and teardown steps (`#8-teardown`)
-- [Operations guide](docs/operations.md): Legacy cleanup (`#cleanup`) and budget/auto-shutdown runbook (`#auto-shutdown`)
-- [Gotchas](docs/gotchas.md): Real-run findings and teardown caveats (`#teardown`)
-- [Architecture](docs/architecture.md): Resource layout, traffic flows, identity, and RBAC model
-- [Design decisions](docs/design-decisions.md): Design choices and comparison with Microsoft LZA and `Azure/FederalAVD`
-- [Threat model](docs/threat-model.md): Assets, trust boundaries, identities, and tested mitigations
-- [Images guide](docs/images.md): Golden image Compute Gallery and monthly image build workflow
-- [CI guide](docs/ci.md): Validation, Pester, skill safety, and hygiene pipelines
-- [Out of scope](docs/out-of-scope.md): Explicit boundaries of this repository
+- [README](README.md): Overview, ADR 0078 / ADR 0084 architecture, and entry points
+- [Deploy guide](docs/deploy.md) & [Operations guide](docs/operations.md): Deployment, teardown, and auto-shutdown runbooks
+- [Architecture](docs/architecture.md), [Design decisions](docs/design-decisions.md), [Threat model](docs/threat-model.md)
+- [CI guide](docs/ci.md) & [Out of scope](docs/out-of-scope.md)
 - [avd-ops KB](https://github.com/avd-ops/avd-ops/tree/main/docs/knowledge): Shared operational knowledge base (`avd-second-brain` is archived)
-
-## Contracts, remaining templates, and notices
-
-- [Contract pins](contracts/PINS.json): Pinned contract manifest metadata
-- [Control planes map](contracts/control-planes.json): Multi-plane control-plane registry
-- [Cloud environments](contracts/cloud-environments.json): Supported cloud environment definitions
-- [Fact register](contracts/fact-register.json): Pinned `C15` fact register
-- [Target state schema](contracts/schemas/target-state.schema.json): Target-state manifest schema (`C14`)
-- [Wave plan schema](contracts/schemas/wave-plan.schema.json): Migration wave plan schema
-- [Images Bicep template](bicep/images/main.bicep): Golden image gallery and Azure Image Builder template
-- [Images parameter file](parameters/images.bicepparam): Images environment parameter file
-- [Legacy portal retirement notice](site/portal/index.html): Static `no-referrer` link-only notice pointing to `https://avd-ops.app/workbench/deploy/`
-- [Contributing](CONTRIBUTING.md), [Changelog](CHANGELOG.md), [Security](SECURITY.md), [License](LICENSE)
+- [Contract pins](contracts/PINS.json), [Control planes map](contracts/control-planes.json), [Cloud environments](contracts/cloud-environments.json), [Fact register](contracts/fact-register.json)
+- [Images Bicep template](bicep/images/main.bicep) & [Images parameter file](parameters/images.bicepparam)
+- [Deploy portal](../portals/deploy/index.html)
+- [Contributing](CONTRIBUTING.md), [Changelog](CHANGELOG.md), [Security](SECURITY.md), [Root License](../LICENSE)

@@ -1,7 +1,7 @@
 # Bouncer §6 Sandbox Verification Spike
 
 > [!NOTE]
-> Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+> Community research project. Use at your own risk. No warranty. Provided "as is"; not affiliated with the author's employer or Microsoft.
 
 Disposable sandbox verification harness for the six unverified assumptions in [`docs/bouncer.md`](../../docs/bouncer.md) §6 before implementing production/adopter templates.
 
@@ -25,20 +25,20 @@ Disposable sandbox verification harness for the six unverified assumptions in [`
 First, check the retail cost estimate (no resources deployed):
 
 ```powershell
-& ~/avd-swarm/spikes/bouncer-verify/Get-SpikeEstimate.ps1
+& ~/avd-toolkit/workbench/spikes/bouncer-verify/Get-SpikeEstimate.ps1
 ```
 
 Then run with your monthly cap (requires `spend_guard.py open` approval):
 
 ```powershell
-if (Test-Path ~/avd-swarm) { git -C ~/avd-swarm pull -q } else { git clone -q https://github.com/avd-ops/avd-swarm ~/avd-swarm }
-& ~/avd-swarm/spikes/bouncer-verify/Invoke-Spike.ps1 -MonthlyCap 50
+if (Test-Path ~/avd-toolkit) { git -C ~/avd-toolkit pull -q } else { git clone -q https://github.com/avd-ops/avd-toolkit ~/avd-toolkit }
+& ~/avd-toolkit/workbench/spikes/bouncer-verify/Invoke-Spike.ps1 -MonthlyCap 50
 ```
 
 Optional parameters for Assumption 4 & 5 against an existing lab host pool and test user:
 
 ```powershell
-& ~/avd-swarm/spikes/bouncer-verify/Invoke-Spike.ps1 -MonthlyCap 50 `
+& ~/avd-toolkit/workbench/spikes/bouncer-verify/Invoke-Spike.ps1 -MonthlyCap 50 `
   -HostPoolResourceId '/subscriptions/<subId>/resourceGroups/<rg>/providers/Microsoft.DesktopVirtualization/hostPools/<hp>' `
   -SessionHostName '<host.fqdn>' `
   -TestUserObjectId '<lab-test-user-object-id>' `
@@ -48,5 +48,5 @@ Optional parameters for Assumption 4 & 5 against an existing lab host pool and t
 Teardown only (if `-KeepOnFailure` was used or a session disconnected):
 
 ```powershell
-& ~/avd-swarm/spikes/bouncer-verify/Invoke-Spike.ps1 -TeardownOnly
+& ~/avd-toolkit/workbench/spikes/bouncer-verify/Invoke-Spike.ps1 -TeardownOnly
 ```

@@ -1,5 +1,5 @@
 # avd-swarm S1a/Mode B agent API container image (ADR 0075 Phase B).
-# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 #
 # Hardened 2-stage distroless build matching buddy/Dockerfile and mcp_server/Dockerfile:
 # - Stage 1 installs pinned spikes/s1a/agent_api/requirements.txt into /opt/pydeps and stages runtime modules.

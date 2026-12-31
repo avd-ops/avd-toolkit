@@ -1,4 +1,4 @@
-# avd-swarm runner: 2-tier readiness and sticky provenance enforcement. Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# avd-swarm runner: 2-tier readiness and sticky provenance enforcement. Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """2-tier telemetry readiness evaluator (full vs. wvd-only degraded, Basic/Aux fail-closed)
 and sticky Step 2 provenance builder/validator (`schedule` / `alert` cannot be laundered into `avd-buddy` / `user`).
 

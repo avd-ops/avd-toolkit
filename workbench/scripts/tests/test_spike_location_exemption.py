@@ -1,4 +1,4 @@
-# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """Offline tests for Start-Spike.ps1 / Spike.psm1 policy-location exemption logic."""
 
 from __future__ import annotations

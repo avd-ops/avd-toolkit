@@ -9,7 +9,7 @@ library only; makes zero network, Azure, or LLM calls.
 Reuses tools/interrogate.py for RFC 8785 (JCS) canonical JSON serialization, the exact
 wave-00 pilot formula min(N, min(250, max(5, ceil(0.03 * N)))), and export redaction checks.
 
-Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
+Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """
 from __future__ import annotations
 

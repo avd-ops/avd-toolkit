@@ -1,4 +1,4 @@
-// Personal project, not for production, as is; not affiliated with the author's employer or Microsoft. MIT.
+// Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft. MIT.
 // Minimal resource-group-scoped role assignment helper module for runner-target.bicep.
 
 targetScope = 'resourceGroup'

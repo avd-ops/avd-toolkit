@@ -1,4 +1,4 @@
-# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """Signed co-signature verification for avd_gate (docs/notifications.md section 5; decision 0011).
 
 Binds (planId, fullPlanHash, signerOid, channel, issuedAt, expiresAt) against an authorized

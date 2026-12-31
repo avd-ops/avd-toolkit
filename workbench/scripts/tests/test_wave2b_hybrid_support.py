@@ -1,4 +1,4 @@
-# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """Wave 2B tests: AVD on Azure Local & AVD Hybrid (ADR 0069 Option 1 BYO-Deployer Only)."""
 
 from __future__ import annotations
@@ -229,30 +229,36 @@ class R1PinAndVendorSyncTests(unittest.TestCase):
         self.assertEqual(report["retiredMirrors"], ["deploy", "assess", "status"])
 
         with tempfile.TemporaryDirectory() as tmp:
-            app_copy = Path(tmp) / "app"
-            shutil.copytree(ROOT / "buddy/app", app_copy)
+            tmp_portals = Path(tmp) / "portals"
+            app_copy = tmp_portals / "workbench"
+            shutil.copytree(ROOT.parent / "portals/workbench", app_copy)
+            shutil.copytree(ROOT.parent / "portals/assets", tmp_portals / "assets")
             self.assertTrue(vendor_sync.verify_vendored_manifests(app_copy)["zoneBOnly"])
 
             # 1. Tampered locked design-system CSS detected
-            ds_css = app_copy / "assets/avd-ops.css"
+            ds_css = tmp_portals / "assets/avd-ops.css"
             ds_css.write_text(ds_css.read_text(encoding="utf-8") + "\n/* tamper */\n", encoding="utf-8", newline="\n")
             with self.assertRaises(ValueError) as ctx_sha:
                 vendor_sync.verify_vendored_manifests(app_copy)
             self.assertIn("SHA-256 mismatch", str(ctx_sha.exception))
 
         with tempfile.TemporaryDirectory() as tmp:
-            app_copy = Path(tmp) / "app"
-            shutil.copytree(ROOT / "buddy/app", app_copy)
+            tmp_portals = Path(tmp) / "portals"
+            app_copy = tmp_portals / "workbench"
+            shutil.copytree(ROOT.parent / "portals/workbench", app_copy)
+            shutil.copytree(ROOT.parent / "portals/assets", tmp_portals / "assets")
             # 2. CRLF line ending detected on portal-theme.js
-            pt_js = app_copy / "assets/portal-theme.js"
+            pt_js = tmp_portals / "assets/portal-theme.js"
             pt_js.write_bytes(pt_js.read_bytes().replace(b"\n", b"\r\n"))
             with self.assertRaises(ValueError) as ctx_crlf:
                 vendor_sync.verify_vendored_manifests(app_copy)
             self.assertIn("CRLF", str(ctx_crlf.exception))
 
         with tempfile.TemporaryDirectory() as tmp:
-            app_copy = Path(tmp) / "app"
-            shutil.copytree(ROOT / "buddy/app", app_copy)
+            tmp_portals = Path(tmp) / "portals"
+            app_copy = tmp_portals / "workbench"
+            shutil.copytree(ROOT.parent / "portals/workbench", app_copy)
+            shutil.copytree(ROOT.parent / "portals/assets", tmp_portals / "assets")
             # 3. Partial retired mirror directory rejected
             (app_copy / "deploy").mkdir()
             with self.assertRaises(ValueError) as ctx_partial:
@@ -618,7 +624,7 @@ class R3McpServerAndUiXssTests(unittest.TestCase):
             )
 
     def test_workbench_js_node_dom_xss_and_url_allowlist(self) -> None:
-        wb_js_path = ROOT / "buddy/app/workbench.js"
+        wb_js_path = ROOT.parent / "portals/workbench/workbench.js"
         wb_raw = wb_js_path.read_text(encoding="utf-8")
         wb_nc = re.sub(r"/\*.*?\*/", "", wb_raw, flags=re.DOTALL)
         wb_nc = re.sub(r"//.*", "", wb_nc)

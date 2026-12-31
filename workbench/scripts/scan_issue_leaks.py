@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 # Vendored/extended leak-scanner baseline from avd-ops/scripts/ops/scan_issue_leaks.py
 # (avd-ops commit b96f20b5, ADR 0046 s1 / ADR 0079 / ADR 0082).
 """Stdlib-only offline leak, PII, identifier, and smuggling scanner for avd-swarm sinks and preflights."""

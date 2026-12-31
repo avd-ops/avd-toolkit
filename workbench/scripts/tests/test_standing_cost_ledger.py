@@ -1,4 +1,4 @@
-# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """Tests for docs/standing-cost-ledger.json, docs/workbench-parity-checklist.md, and templates/buddy/main.bicep invariants."""
 
 from __future__ import annotations
@@ -180,7 +180,7 @@ class StandingCostLedgerTests(unittest.TestCase):
             self.assertEqual(item["status"], "priced")
 
     def test_parity_checklist_required_gates_and_headers(self) -> None:
-        self.assertIn("Personal research project", self.checklist)
+        self.assertIn("Community research project", self.checklist)
         self.assertIn("not affiliated with", self.checklist.lower())
         self.assertIn("default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; object-src 'none'", self.checklist)
         self.assertIn("require-trusted-types-for 'script'; trusted-types default", self.checklist)

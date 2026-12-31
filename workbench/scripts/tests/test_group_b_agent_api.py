@@ -1,4 +1,4 @@
-# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """Unit tests for ADR 0073 §3.3 Group B agent_api hardening (#1, #2, #4, #7, #8, #10)."""
 
 from __future__ import annotations

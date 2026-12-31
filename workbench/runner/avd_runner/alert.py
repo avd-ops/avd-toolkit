@@ -1,4 +1,4 @@
-# avd-swarm alert job: alert-triggered runbooks. Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# avd-swarm alert job: alert-triggered runbooks. Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """The Container Apps Job behind alert-triggered runs (core-and-adapters.md WP6; spec section 3c; ADR 0082 Phase 2).
 
 The path is alert rule, action group, Consumption Logic App, storage queue, this job. The queue message holds

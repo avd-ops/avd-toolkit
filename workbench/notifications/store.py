@@ -1,4 +1,4 @@
-# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """State store for deduplication, escalation timers, rate-limit buckets, and SMS spend caps."""
 
 from __future__ import annotations

@@ -1,5 +1,5 @@
 # avd-swarm Foundry watchdog: hourly Git-diff data-plane check and 5-minute session reaper (FR3, FR7, FR15).
-# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 #
 # A TEMPLATE: GitHub doesn't run files in templates/. An adopter who enables `adapters/foundry` copies it
 # into their single private companion repo (`avd-private`, spec section 5b). It stays a no-op unless

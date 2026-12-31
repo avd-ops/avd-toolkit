@@ -7,7 +7,7 @@ AVD security control plane (Defender for Cloud, Microsoft Sentinel KQL detection
 > [!WARNING]
 > **Community research project. Use at your own risk. No warranty.**
 >
-> - This is my own personal project, built on my own time **for research and learning**. It is **not affiliated with, endorsed by or supported by my employer** or Microsoft, and it does not represent their views, products or guidance.
+> - Community research project. Use at your own risk. No warranty. Built on personal time **for research and learning**, and **not affiliated with, endorsed by or supported by my employer** or Microsoft.
 > - Test it first in a dedicated lab subscription and tenant before using it in production; you are responsible for reviewing the code and validating it for your environment.
 > - It is provided **"as is", without warranty of any kind**, under the [MIT License](LICENSE). You use it at your own risk.
 > - **Contributions and forks are welcome and encouraged.** See [Contributing](#contributing).
@@ -17,8 +17,8 @@ AVD security control plane (Defender for Cloud, Microsoft Sentinel KQL detection
 | Direction | Repo | Relationship |
 |---|---|---|
 | Front door | [avd-ops](https://github.com/avd-ops/avd-ops#readme) | Overview and [security review map](https://avd-ops.dev/security.html) |
-| Standards | [avd-assess](https://github.com/avd-ops/avd-assess#readme) | Pins `C33` (`avd-security-outputs/v1`), `C34` (`avd-security-posture/v1`), `C19` cloud environments, `ref:*` claims, and `asm-*` check IDs |
-| Inventory | [avd-current-state](https://github.com/avd-ops/avd-current-state#readme) | Collects live estate facts (`C11`) consumed by `Invoke-AvdSecurityAudit.ps1` |
+| Standards | [avd-toolkit/standards](../../../standards/README.md) | Pins `C33` (`avd-security-outputs/v1`), `C34` (`avd-security-posture/v1`), `C19` cloud environments, `ref:*` claims, and `asm-*` check IDs |
+| Inventory | [avd-inspect](https://github.com/avd-ops/avd-inspect#readme) | Collects live estate facts (`C11`) consumed by `Invoke-AvdSecurityAudit.ps1` |
 
 ## What it does
 

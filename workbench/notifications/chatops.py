@@ -1,4 +1,4 @@
-# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """Phase 2 Direct ChatOps Approval Proxy (docs/notifications.md section 5; decision 0011).
 
 Enforces per-user Entra ID + per-user GitHub OAuth identity binding (never a shared bot

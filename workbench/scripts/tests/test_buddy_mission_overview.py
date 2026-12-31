@@ -1,4 +1,4 @@
-# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """Track 2 tests for ADR 0075 Phase A: Mission Overview endpoints, inbox ranking, cursor replay, and TranscriptStore."""
 
 from __future__ import annotations
@@ -186,7 +186,7 @@ class TranscriptStoreMissionTests(unittest.TestCase):
 class BuddyMissionOverviewServerTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
-        if not (ROOT / "buddy/app/icons/icon-512.png").is_file():
+        if not (ROOT.parent / "portals/workbench/icons/icon-512.png").is_file():
             build_buddy_icons.build_icons(ROOT)
 
     def setUp(self) -> None:

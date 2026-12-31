@@ -1,4 +1,4 @@
-# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """ADR 0075 Phase A Track 3 UI tests for Mission Overview, Attention Strip, Bounded Polling, and Plan Diff/Oversight."""
 
 from __future__ import annotations
@@ -16,7 +16,8 @@ from html.parser import HTMLParser
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-APP_DIR = ROOT / "buddy/app"
+APP_DIR = ROOT.parent / "portals/workbench"
+ASSETS_DIR = ROOT.parent / "portals/assets"
 for _p in (ROOT, ROOT / "mcp_server", ROOT / "gate"):
     if str(_p) not in sys.path:
         sys.path.insert(0, str(_p))
@@ -126,7 +127,7 @@ class WorkbenchMissionStaticTests(unittest.TestCase):
             return sum(len(gzip.compress(p.read_bytes(), mtime=0)) for p in paths)
 
         budget_60 = gz([APP_DIR / "app.js", APP_DIR / "workbench.js", APP_DIR / "fixtures.js", APP_DIR / "sw.js"])
-        budget_80 = gz([APP_DIR / "app.js", APP_DIR / "workbench.js", APP_DIR / "fixtures.js", APP_DIR / "assets/theme.js"])
+        budget_80 = gz([APP_DIR / "app.js", APP_DIR / "workbench.js", APP_DIR / "fixtures.js", ASSETS_DIR / "portal-theme.js"])
         self.assertLessEqual(budget_60, 60 * 1024, f"60 KiB JS budget exceeded: {budget_60}")
         self.assertLessEqual(budget_80, 80 * 1024, f"80 KiB JS budget exceeded: {budget_80}")
 
@@ -148,7 +149,7 @@ class WorkbenchMissionStaticTests(unittest.TestCase):
         for ref, integrity in parser.assets:
             self.assertTrue((integrity or "").startswith("sha384-"), f"Missing sha384 SRI on {ref}")
             rel_path = ref.split("?", 1)[0].split("#", 1)[0]
-            expected = "sha384-" + base64.b64encode(hashlib.sha384((APP_DIR / rel_path).read_bytes()).digest()).decode("ascii")
+            expected = "sha384-" + base64.b64encode(hashlib.sha384((APP_DIR / rel_path).resolve().read_bytes()).digest()).decode("ascii")
             self.assertEqual(integrity, expected, f"SRI mismatch for {ref}")
 
     def test_zero_estate_or_mission_browser_storage_writes(self) -> None:
@@ -237,7 +238,7 @@ class WorkbenchMissionStaticTests(unittest.TestCase):
                 (
                     'const fs=require("fs"),vm=require("vm");'
                     'const ctx={window:{}};ctx.globalThis=ctx;'
-                    'vm.runInNewContext(fs.readFileSync("buddy/app/fixtures.js","utf8"),ctx);'
+                    'vm.runInNewContext(fs.readFileSync("../portals/workbench/fixtures.js","utf8"),ctx);'
                     'console.log(JSON.stringify(ctx.window.AVD_BUDDY_FIXTURES));'
                 ),
             ],
@@ -340,7 +341,7 @@ const tabs = ["posture", "mission", "plan", "evidence", "deploy", "benchmark"].m
 let fetchCount = 0;
 const fxCtx = { window: {} };
 fxCtx.globalThis = fxCtx;
-vm.runInNewContext(fs.readFileSync("buddy/app/fixtures.js", "utf8"), fxCtx);
+vm.runInNewContext(fs.readFileSync("../portals/workbench/fixtures.js", "utf8"), fxCtx);
 
 const wbCtx = {
   URL, URLSearchParams, Set, Map, Object, Array, Number, String, Boolean, Math, JSON,
@@ -366,7 +367,7 @@ const wbCtx = {
   fetch: async () => { fetchCount += 1; throw new Error("fetch must not be called in draft-only steering"); },
 };
 wbCtx.window.window = wbCtx.window;
-vm.runInNewContext(fs.readFileSync("buddy/app/workbench.js", "utf8"), wbCtx);
+vm.runInNewContext(fs.readFileSync("../portals/workbench/workbench.js", "utf8"), wbCtx);
 const wb = wbCtx.window.AvdWorkbench;
 const bridge = wbCtx.window.AVDWorkbenchBridge;
 const fx = fxCtx.window.AVD_BUDDY_FIXTURES;

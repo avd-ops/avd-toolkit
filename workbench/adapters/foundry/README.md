@@ -36,4 +36,4 @@
 - Entra Agent ID disable and Conditional Access blocks (F8) are person-run steps requiring Agent ID Administrator / Entra ID P1 and do not revoke already-issued tokens mid-run.
 - Per Q3/FR1, out-of-process `halt-agents` enforcement (session deletion, role removal, and disabling routines or cutting `foundry-routines` if no disable-only data action exists) is verified with the in-process flag check removed.
 
-Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.

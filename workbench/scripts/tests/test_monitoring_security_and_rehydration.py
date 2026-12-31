@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """Tests for Milestone 3: Prompt Shields enforce, F0 reserve, kill switch, AVD_MONITORING_TRIAGE=0,
 volatile single-user re-hydration, and deterministic zero-LLM timeline card (ADR 0082 R3 + R4)."""
 

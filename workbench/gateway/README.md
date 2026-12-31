@@ -18,4 +18,4 @@ Both files in `governance/` and this folder are protected paths: an agent-author
 
 **Tests:** `python3 -m unittest discover -s scripts/tests` (`test_gateway.py`, `test_meter.py`, `test_shield.py`), offline. The table counter's test runs only where `azure-data-tables` is installed.
 
-Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.

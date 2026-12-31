@@ -2,7 +2,7 @@
 """Checks tracks.yaml (methods/design-tracks.md, gap:design-tracks): schema string, unique IDs,
 required keys, valid standings/planes/tiers, and that every cited ref:/obs:/gap: claim exists.
 
-Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
+Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """
 import sys
 from pathlib import Path

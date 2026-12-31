@@ -1,4 +1,4 @@
-# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """Offline tests for the Foundry hosted-agent MVP (`spikes/s1a/agent/`, `deploy_agent.py`, `test_models.py`)."""
 
 from __future__ import annotations

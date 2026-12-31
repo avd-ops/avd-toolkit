@@ -1,5 +1,5 @@
 # avd-swarm Foundry Git-diff data-plane watchdog: hourly drift detection (FR7).
-# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """Hourly Git-diff data-plane watchdog for Microsoft Foundry (spec section 3.4, FR7).
 
 Git governs avd-swarm's repo files, not Foundry's hosted-agent, toolbox, or routine data plane. Any

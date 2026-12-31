@@ -8,7 +8,7 @@ import { computeFitnessVector, evaluateFitnessOutcome } from '../scripts/c35-fit
 
 const require = createRequire(import.meta.url);
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
-const Core = require(path.join(ROOT, 'site/portal/remediate-core.js'));
+const Core = require(path.resolve(ROOT, '../../portals/remediate/remediate-core.js'));
 
 test('buildC24Plan and buildSwarmHandoff attach normalized ticketRef without breaking schema', () => {
   const ref = { provider: 'jira-jsm', ticketId: 'AVD-101', correlationId: 'corr-101' };

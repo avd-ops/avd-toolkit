@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """Deterministic vendoring and verification for Zone A Assess, Status & Deploy surfaces.
 
 Pure Python standard library only.
@@ -25,7 +25,14 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_APP_DIR = ROOT / "buddy" / "app"
+DEFAULT_APP_DIR = ROOT.parent / "portals" / "workbench"
+
+
+def _resolve_assets_dir(app_dir: Path) -> Path:
+    local_assets = app_dir / "assets"
+    if local_assets.is_dir():
+        return local_assets
+    return app_dir.parent / "assets"
 
 UPSTREAM_REPO = "avd-ops/avd-current-state"
 ASSESS_MANIFEST_SCHEMA = "assess-vendor-manifest/v1"
@@ -652,18 +659,19 @@ def verify_vendored_manifests(
     deploy_source_dir: Path | None = None,
 ) -> dict[str, Any]:
     resolved_app = app_dir.resolve()
+    assets_dir = _resolve_assets_dir(resolved_app)
     present = [sub for sub in ("deploy", "assess", "status") if (resolved_app / sub).exists()]
     if not present:
-        # ADR 0084: duplicate Zone A deploy/assess/status mirrors removed from buddy/app/.
+        # ADR 0084: duplicate Zone A deploy/assess/status mirrors removed.
         errors: list[str] = []
-        pt = resolved_app / SHARED_THEME_KEY
+        pt = assets_dir / "portal-theme.js"
         if not pt.is_file():
             errors.append(f"Missing {SHARED_THEME_KEY}")
         else:
             raw = pt.read_bytes()
             if raw.startswith(b"\xef\xbb\xbf") or b"\r\n" in raw:
                 errors.append(f"{SHARED_THEME_KEY}: BOM or CRLF forbidden")
-        lock_path = resolved_app / "assets" / "design-system.lock.json"
+        lock_path = assets_dir / "design-system.lock.json"
         if not lock_path.is_file():
             errors.append("Missing assets/design-system.lock.json")
             tag = ""
@@ -671,7 +679,7 @@ def verify_vendored_manifests(
             lock = json.loads(lock_path.read_text(encoding="utf-8"))
             tag = str(lock.get("tag") or "")
             for rel, expected_sha in (lock.get("files") or {}).items():
-                fpath = resolved_app / "assets" / rel
+                fpath = assets_dir / rel
                 if not fpath.is_file():
                     errors.append(f"Missing locked design-system asset: assets/{rel}")
                 elif _sha256_bytes(fpath.read_bytes()) != expected_sha:
@@ -745,7 +753,7 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--commit", help="40-char lowercase hex avd-current-state commit SHA to record/re-pin.")
     parser.add_argument("--deploy-source", help="Path to local avd-ops checkout for syncing or verifying deploy/ and assets/engine/.")
     parser.add_argument("--deploy-commit", help="40-char lowercase hex avd-ops commit SHA to record/re-pin.")
-    parser.add_argument("--app-dir", default=str(DEFAULT_APP_DIR), help="Target buddy/app directory.")
+    parser.add_argument("--app-dir", default=str(DEFAULT_APP_DIR), help="Target portals/workbench directory.")
     parser.add_argument("--verify", action="store_true", help="Verify vendored manifests, hashes, and transforms.")
     args = parser.parse_args(argv)
 

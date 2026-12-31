@@ -1,6 +1,6 @@
 # AVD Workbench (`buddy/`)
 
-> **Personal research project — not for production.** Provided as is, without warranty; not affiliated with the author's employer or Microsoft.
+> **Community research project — not for production. Use at your own risk. No warranty.** Provided as is, without warranty; not affiliated with the author's employer or Microsoft.
 
 AVD Workbench (evolved from `avd-buddy`; `buddy/` path retained until post-cutover) is the installable web and Container App operations workbench for `avd-swarm` ([`docs/workbench-spec.md`](../docs/workbench-spec.md), [`docs/buddy-app.md`](../docs/buddy-app.md), [`docs/buddy-voice.md`](../docs/buddy-voice.md), [`docs/decisions/0010-avd-buddy-container-app-hosting.md`](../docs/decisions/0010-avd-buddy-container-app-hosting.md)).
 

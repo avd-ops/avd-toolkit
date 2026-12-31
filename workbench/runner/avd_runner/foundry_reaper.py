@@ -1,5 +1,5 @@
 # avd-swarm Foundry session reaper: out-of-process wall-clock enforcement (FR3, FR15).
-# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """Out-of-process Microsoft Foundry hosted-agent session reaper (spec section 3.6, FR3, FR15).
 
 A background routine run keeps a hosted-agent session alive past `idle_timeout_seconds: 120`, and stopping

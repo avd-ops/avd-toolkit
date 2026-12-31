@@ -1,4 +1,4 @@
-# Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
+# Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 #
 # Checks a copy of the avd-assess map against its release manifest (datapackage.json, profile
 # avd-assess-bundle/v1), the same checks as tools/avd_assess_bundle.py: the manifest's own hash, its

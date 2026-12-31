@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../../../', import.meta.url));
@@ -23,10 +24,10 @@ test('a release archive holds what a user needs, and not the website or the buil
   for (const f of files) assert.doesNotMatch(f, /^(build|site|\.github|\.claude|\.githooks)\//, `${f} is in the release archive`);
 });
 
-test('legacy site/portal and bicep/ are removed at HEAD (ADR 0078)', () => {
-  assert.equal(existsSync(root + 'site/portal'), false);
+test('legacy site/portal, deploy/site/, and bicep/ are removed at HEAD (ADR 0078 & ADR 0084)', () => {
+  assert.equal(existsSync(root + 'site'), false);
   assert.equal(existsSync(root + 'bicep'), false);
-  assert.ok(existsSync(root + 'site/region-latency/index.html'));
+  assert.ok(existsSync(resolve(root, '../portals/deploy/index.html')));
   assert.ok(existsSync(root + 'planes/security/bicep/main.bicep'));
 });
 

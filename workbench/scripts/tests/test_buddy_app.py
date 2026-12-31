@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """Tests for avd-buddy installable web app and Container App server (docs/buddy-app.md section 12, decision 0010)."""
 
 from __future__ import annotations
@@ -48,7 +48,7 @@ class ManifestAndIconsTests(unittest.TestCase):
         cls.icons_dir = build_buddy_icons.build_icons(ROOT)
 
     def test_manifest_fields_and_token_hex_match(self) -> None:
-        manifest_path = ROOT / "buddy/app/manifest.webmanifest"
+        manifest_path = ROOT.parent / "portals/workbench/manifest.webmanifest"
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
         self.assertEqual(manifest["name"], "AVD Workbench")
         self.assertEqual(manifest["short_name"], "Workbench")
@@ -58,7 +58,7 @@ class ManifestAndIconsTests(unittest.TestCase):
         self.assertEqual(manifest["id"], "/")
 
         # Verify background_color and theme_color match --brand-ink in avd-ops.css, and light meta matches --bg.
-        css_text = (ROOT / "buddy/app/assets/avd-ops.css").read_text(encoding="utf-8")
+        css_text = (ROOT.parent / "portals/assets/avd-ops.css").read_text(encoding="utf-8")
         brand_ink_match = re.search(r"--brand-ink:\s*(#[0-9a-fA-F]{6})", css_text)
         bg_light_match = re.search(r":root\s*\{[^}]*--bg:\s*(#[0-9a-fA-F]{6})", css_text)
         self.assertIsNotNone(brand_ink_match)
@@ -69,7 +69,7 @@ class ManifestAndIconsTests(unittest.TestCase):
         self.assertEqual(manifest["background_color"].lower(), brand_ink)
         self.assertEqual(manifest["theme_color"].lower(), brand_ink)
 
-        html_text = (ROOT / "buddy/app/index.html").read_text(encoding="utf-8")
+        html_text = (ROOT.parent / "portals/workbench/index.html").read_text(encoding="utf-8")
         self.assertIn(f'media="(prefers-color-scheme: light)" content="{bg_light}"', html_text)
         self.assertIn(f'media="(prefers-color-scheme: dark)" content="{brand_ink}"', html_text)
         self.assertIn("viewport-fit=cover", html_text)
@@ -101,24 +101,24 @@ class ManifestAndIconsTests(unittest.TestCase):
     def test_mascot_fails_when_review_md_is_missing_and_placeholder_succeeds(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             tmp_root = Path(tmp)
-            (tmp_root / "buddy/app").mkdir(parents=True)
+            (tmp_root / "portals/workbench").mkdir(parents=True)
             (tmp_root / "assets/buddy").mkdir(parents=True)
             shutil.copy(ROOT / "assets/buddy/avd-buddy-icon.svg", tmp_root / "assets/buddy/avd-buddy-icon.svg")
-            (tmp_root / "buddy/app/brand.json").write_text('{"icon_source": "mascot"}\n', encoding="utf-8")
+            (tmp_root / "portals/workbench/brand.json").write_text('{"icon_source": "mascot"}\n', encoding="utf-8")
 
             # Missing assets/buddy/REVIEW.md must fail build_icons (docs/buddy-app.md section 6.2)
             with self.assertRaises(RuntimeError):
                 build_buddy_icons.build_icons(tmp_root)
 
             # Switching to placeholder works without REVIEW.md (section 6.1)
-            (tmp_root / "buddy/app/brand.json").write_text('{"icon_source": "placeholder"}\n', encoding="utf-8")
+            (tmp_root / "portals/workbench/brand.json").write_text('{"icon_source": "placeholder"}\n', encoding="utf-8")
             out = build_buddy_icons.build_icons(tmp_root)
             self.assertTrue((out / "icon-512.png").is_file())
 
 
 class StaticShellAndBudgetTests(unittest.TestCase):
     def test_service_worker_rules(self) -> None:
-        sw_text = (ROOT / "buddy/app/sw.js").read_text(encoding="utf-8")
+        sw_text = (ROOT.parent / "portals/workbench/sw.js").read_text(encoding="utf-8")
         self.assertIn('pathname.startsWith("/api/")', sw_text)
         self.assertIn('pathname.startsWith("/.auth/")', sw_text)
         self.assertIn("caches.delete", sw_text)
@@ -151,7 +151,7 @@ class StaticShellAndBudgetTests(unittest.TestCase):
                 if self.in_script and data.strip():
                     self.script_data.append(data.strip())
 
-        html_text = (ROOT / "buddy/app/index.html").read_text(encoding="utf-8")
+        html_text = (ROOT.parent / "portals/workbench/index.html").read_text(encoding="utf-8")
         parser = InlineCheckParser()
         parser.feed(html_text)
         self.assertEqual(parser.inline_styles, [])
@@ -159,7 +159,7 @@ class StaticShellAndBudgetTests(unittest.TestCase):
         self.assertEqual(parser.script_data, [])
 
         # app.css must use design system tokens only (no raw hex values)
-        css_text = (ROOT / "buddy/app/app.css").read_text(encoding="utf-8")
+        css_text = (ROOT.parent / "portals/workbench/app.css").read_text(encoding="utf-8")
         css_no_comments = re.sub(r"/\*.*?\*/", "", css_text, flags=re.DOTALL)
         self.assertIsNone(re.search(r"#[0-9a-fA-F]{3,8}\b", css_no_comments))
 
@@ -169,7 +169,7 @@ class StaticShellAndBudgetTests(unittest.TestCase):
 
         total_gz = 0
         for rel in ("index.html", "app.css", "app.js", "workbench.js", "fixtures.js", "sw.js", "manifest.webmanifest"):
-            path = ROOT / "buddy/app" / rel
+            path = ROOT.parent / "portals/workbench" / rel
             text = path.read_text(encoding="utf-8")
             self.assertIsNone(guid_re.search(text), f"GUID found in {rel}")
             self.assertIsNone(jwt_re.search(text), f"JWT found in {rel}")
@@ -180,18 +180,18 @@ class StaticShellAndBudgetTests(unittest.TestCase):
         self.assertLessEqual(total_gz, 60 * 1024)
 
     def test_front_end_only_no_in_app_approve_button_or_endpoint(self) -> None:
-        for rel in ("buddy/app/index.html", "buddy/app/app.js", "buddy/server.py"):
-            text = (ROOT / rel).read_text(encoding="utf-8")
+        for rel_path in (ROOT.parent / "portals/workbench/index.html", ROOT.parent / "portals/workbench/app.js", ROOT / "buddy/server.py"):
+            text = rel_path.read_text(encoding="utf-8")
             self.assertNotIn("/api/approve", text)
             self.assertNotIn("/api/plans/approve", text)
-        app_js = (ROOT / "buddy/app/app.js").read_text(encoding="utf-8")
+        app_js = (ROOT.parent / "portals/workbench/app.js").read_text(encoding="utf-8")
         self.assertIn("Review and approve in GitHub", app_js)
         self.assertIn('target = "_blank"', app_js)
         self.assertIn('rel = "noopener noreferrer nofollow"', app_js)
 
     def test_optional_voice_chat_controls_and_default_off(self) -> None:
-        html_text = (ROOT / "buddy/app/index.html").read_text(encoding="utf-8")
-        app_js = (ROOT / "buddy/app/app.js").read_text(encoding="utf-8")
+        html_text = (ROOT.parent / "portals/workbench/index.html").read_text(encoding="utf-8")
+        app_js = (ROOT.parent / "portals/workbench/app.js").read_text(encoding="utf-8")
         self.assertIn('id="setting-voice"', html_text)
         self.assertIn('id="composer-mic"', html_text)
         self.assertIn('voice: "off"', app_js)
@@ -200,9 +200,9 @@ class StaticShellAndBudgetTests(unittest.TestCase):
         self.assertIn("msg-speak-btn", app_js)
 
     def test_dev_mode_controls_and_friendly_contract_names(self) -> None:
-        html_text = (ROOT / "buddy/app/index.html").read_text(encoding="utf-8")
-        app_js = (ROOT / "buddy/app/app.js").read_text(encoding="utf-8")
-        fixtures_js = (ROOT / "buddy/app/fixtures.js").read_text(encoding="utf-8")
+        html_text = (ROOT.parent / "portals/workbench/index.html").read_text(encoding="utf-8")
+        app_js = (ROOT.parent / "portals/workbench/app.js").read_text(encoding="utf-8")
+        fixtures_js = (ROOT.parent / "portals/workbench/fixtures.js").read_text(encoding="utf-8")
         self.assertIn('id="setting-devmode"', html_text)
         self.assertIn('id="menu-devmode-btn"', html_text)
         self.assertIn('"avd-ops-devmode"', app_js)
@@ -215,7 +215,7 @@ class StaticShellAndBudgetTests(unittest.TestCase):
 class ServerAndIntegrationTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
-        if not (ROOT / "buddy/app/icons/icon-512.png").is_file():
+        if not (ROOT.parent / "portals/workbench/icons/icon-512.png").is_file():
             build_buddy_icons.build_icons(ROOT)
 
     def setUp(self) -> None:
@@ -420,7 +420,7 @@ class ContainerAppBicepTests(unittest.TestCase):
 class LiveAgentApiRelayTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
-        if not (ROOT / "buddy/app/icons/icon-512.png").is_file():
+        if not (ROOT.parent / "portals/workbench/icons/icon-512.png").is_file():
             build_buddy_icons.build_icons(ROOT)
 
     def setUp(self) -> None:
@@ -716,7 +716,7 @@ class LiveAgentApiRelayTests(unittest.TestCase):
 class Tier2PostureGuardTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
-        if not (ROOT / "buddy/app/icons/icon-512.png").is_file():
+        if not (ROOT.parent / "portals/workbench/icons/icon-512.png").is_file():
             build_buddy_icons.build_icons(ROOT)
 
     def _make_valid_posture_envelope(self, pool_ref: str = "hp-remote-tier2") -> dict:
@@ -892,7 +892,7 @@ class Tier2PostureGuardTests(unittest.TestCase):
             agent_httpd.server_close()
 
     def test_v1_root_sw_registration_is_disabled_and_guarded(self) -> None:
-        app_js = (ROOT / "buddy/app/app.js").read_text(encoding="utf-8")
+        app_js = (ROOT.parent / "portals/workbench/app.js").read_text(encoding="utf-8")
         self.assertIn("DISABLE_ROOT_SW_V1 = true", app_js)
         self.assertIn("isRootServiceWorkerScope", app_js)
         self.assertIn("unregisterRootServiceWorkers", app_js)
@@ -906,7 +906,7 @@ class Tier2PostureGuardTests(unittest.TestCase):
 const fs = require("fs");
 const vm = require("vm");
 const assert = require("assert");
-const code = fs.readFileSync("buddy/app/app.js", "utf8");
+const code = fs.readFileSync("../portals/workbench/app.js", "utf8");
 
 function runAt(href) {
   let registerCalls = [];
@@ -1006,7 +1006,7 @@ function runAt(href) {
 class BuddyHardeningTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
-        if not (ROOT / "buddy/app/icons/icon-512.png").is_file():
+        if not (ROOT.parent / "portals/workbench/icons/icon-512.png").is_file():
             build_buddy_icons.build_icons(ROOT)
 
     def setUp(self) -> None:
@@ -1210,7 +1210,7 @@ class BuddyHardeningTests(unittest.TestCase):
             self.assertTrue(etag)
             self.assertIn("max-age=", resp_js.getheader("Cache-Control") or "")
             decompressed = gzip.decompress(js_gz)
-            self.assertEqual(decompressed, (ROOT / "buddy/app/app.js").read_bytes())
+            self.assertEqual(decompressed, (ROOT.parent / "portals/workbench/app.js").read_bytes())
 
             conn.request("GET", "/app.js", headers={"If-None-Match": etag})
             resp_304 = conn.getresponse()
@@ -1255,7 +1255,7 @@ class BuddyHardeningTests(unittest.TestCase):
             srv.server_close()
 
     def test_buddy_ui_login_redirect_and_401_handling(self) -> None:
-        html_text = (ROOT / "buddy/app/index.html").read_text(encoding="utf-8")
+        html_text = (ROOT.parent / "portals/workbench/index.html").read_text(encoding="utf-8")
         self.assertIn('href="/.auth/login/aad?post_login_redirect_uri=/"', html_text)
 
         node_bin = shutil.which("node")
@@ -1268,7 +1268,7 @@ const vm = require("vm");
 const assert = require("assert");
 
 // 1. workbench.js: 401 on /api/status must suppress /api/artifacts/* and DEMO_ARTIFACTS rendering
-const wbCode = fs.readFileSync("buddy/app/workbench.js", "utf8");
+const wbCode = fs.readFileSync("../portals/workbench/workbench.js", "utf8");
 const postureRoot = { children: [], replaceChildren() { this.children = []; }, appendChild(c) { this.children.push(c); } };
 const fetchedUrls = [];
 let wbDomReady = null;
@@ -1313,7 +1313,7 @@ vm.runInNewContext(wbCode, wbCtx);
   assert.strictEqual(postureRoot.children.length, 0, "Must not render DEMO_ARTIFACTS after 401");
 
   // 2. app.js: tripKillSwitch 401 routes to #screen-signin instead of #screen-halted
-  const appCode = fs.readFileSync("buddy/app/app.js", "utf8");
+  const appCode = fs.readFileSync("../portals/workbench/app.js", "utf8");
   const screens = {
     "screen-chat": { hidden: true },
     "screen-status": { hidden: true },

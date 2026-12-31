@@ -1,4 +1,4 @@
-# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """Wave 3 acceptance & regression tests: AVD Threat Defense & Secure-by-Default Architecture (ADR 0079)."""
 
 from __future__ import annotations

@@ -1,4 +1,4 @@
-# avd-swarm S1a read-only Windows 365 Microsoft Graph handlers. Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# avd-swarm S1a read-only Windows 365 Microsoft Graph handlers. Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """Read-only Microsoft Graph GET handlers for the five allowlisted Windows 365 tools:
 
   - cloudpc_list

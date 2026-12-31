@@ -1,5 +1,5 @@
 #requires -Version 7.2
-# Personal project, not for production, as is; not affiliated with the author's employer or Microsoft. MIT.
+# Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft. MIT.
 
 BeforeAll {
     $script:RepoRoot = Split-Path -Parent $PSScriptRoot
@@ -157,8 +157,8 @@ Describe 'AvdBenchmark.psm1 - Fail-Closed Leak & Redaction Guard' {
         ($check.Errors -join ' ') | Should -Match 'raw array'
     }
 
-    It 'Validates every empirical C25 record in site/portal/corpus.json cleanly' {
-        $corpusPath = Join-Path $script:RepoRoot 'site' 'portal' 'corpus.json'
+    It 'Validates every empirical C25 record in portals/benchmark/corpus.json cleanly' {
+        $corpusPath = Join-Path (Split-Path -Parent $script:RepoRoot) 'portals/benchmark/corpus.json'
         $corpus = Get-Content -LiteralPath $corpusPath -Raw | ConvertFrom-Json -Depth 12 -AsHashtable
         $corpus['records'].Count | Should -BeGreaterOrEqual 10
         foreach ($rec in $corpus['records']) {

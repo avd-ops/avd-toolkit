@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """Offline unit and gate tests for Milestone 5 (R6): ADR 0082 monitoring eval suite E01-E10 + N01-N04."""
 
 from __future__ import annotations

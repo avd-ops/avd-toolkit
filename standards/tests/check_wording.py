@@ -3,7 +3,7 @@
 endorsement/SLA claim phrases (avd-ops Decision 0036 allows neutral technical naming of released
 third-party VDI/AVD products with no implied endorsement, affiliation, or SLA).
 
-Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
+Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """
 import json
 import re

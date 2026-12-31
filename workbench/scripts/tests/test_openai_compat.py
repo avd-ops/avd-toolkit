@@ -1,4 +1,4 @@
-# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """Unit tests for spikes/s1a/agent_api/openai_compat.py and Azure OpenAI meter pricing."""
 
 from __future__ import annotations

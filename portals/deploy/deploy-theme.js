@@ -1,7 +1,7 @@
 /* CSP-safe theme and dev-mode helper for site/deploy/ (ADR 0064).
  * Replaces site/assets/theme.js on /deploy/ so no dynamic <style> injection (applyAdopter) runs under style-src 'self'.
  * Stores ONLY non-sensitive UI preferences (avd-ops-theme, avd-ops-devmode) in localStorage.
- * Personal project, not for production, as is; not affiliated with the author's employer or Microsoft. MIT.
+ * Community research project, not for production, as is; not affiliated with the author's employer or Microsoft. MIT.
  */
 (function () {
   'use strict';

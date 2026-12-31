@@ -1,5 +1,5 @@
 /* avd-buddy client application (docs/buddy-app.md).
-   Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+   Community research project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
    Front end only: holds no token, secret or estate data in browser storage; renders plans from the plan store with
    a single external GitHub link and no in-app approval button; enforces voice/calm rules before rendering any aside. */
 
@@ -1907,7 +1907,17 @@
     }
 
     try {
-      const res = await fetch("/api/status", { headers: { Accept: "application/json" } });
+      const statusReq =
+        window.__avdWorkbenchStatusPromise ||
+        (window.__avdWorkbenchStatusPromise = fetch("/api/status", {
+          headers: { Accept: "application/json" },
+          cache: "no-store"
+        }).then(async (r) => ({
+          status: r.status,
+          ok: r.ok,
+          data: r.ok ? await r.json().catch(() => null) : null
+        })));
+      const res = await statusReq;
       if (res.status === 401) {
         showScreen("signin");
         return;
@@ -1917,11 +1927,11 @@
         enableSimMode();
         return;
       }
-      if (!res.ok) {
+      if (!res.ok || !res.data) {
         showScreen("halted");
         return;
       }
-      const statusData = await res.json();
+      const statusData = res.data;
       state.simMode = Boolean(statusData.simMode);
       state.status = statusData;
       const simBar = document.getElementById("sim-bar");

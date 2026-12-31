@@ -1,4 +1,4 @@
-# avd-swarm gateway: HMAC-SHA256 operator identity assertion and hashing. Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# avd-swarm gateway: HMAC-SHA256 operator identity assertion and hashing. Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """Signed operator-assertion header and domain-separated operator hashing (ADR 0073 §3.3 Group B #3, #4).
 
 Pure standard library (zero Azure/Table dependencies) so callers across gateway/, buddy/, and offline

@@ -1,5 +1,5 @@
 /* avd-buddy simulation and test fixtures (docs/buddy-app.md section 12).
-   Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+   Community research project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
    Uses contoso placeholder names only; holds no real tenant, subscription, object or client IDs. */
 
 (function (global) {
@@ -293,7 +293,7 @@
     ],
     rollback: "az desktopvirtualization sessionhost update -g rg-contoso-prod-avd --host-pool-name hp-contoso-prod -n sh-pooled-03 --allow-new-session true",
     expiry: "2026-11-08T21:30:00Z (expires in 30m)",
-    approveUrl: "https://github.com/avd-ops/avd-swarm/actions"
+    approveUrl: "https://github.com/avd-ops/avd-toolkit/actions"
   };
 
   const PRESET_TURNS = {

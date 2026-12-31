@@ -2,7 +2,7 @@
 """Tests Controls A and B: corpus-wide duplicate/matching-metrics checks, declared vs. verified
 provenance honesty, fork-safe provenance verifier (mocked network), and workflow contract.
 
-Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
+Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """
 import copy
 import json

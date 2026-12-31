@@ -1,4 +1,4 @@
-# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """Offline tests for Windows az.cmd resolution in spikes/s1a/tools/{list_mcp_tools,run_evals}.py."""
 
 from __future__ import annotations

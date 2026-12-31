@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """Track B tests: Two-artifact packaging (SWA + classic-script file:// ZIP) and per-route HTTP CSP."""
 
 from __future__ import annotations
@@ -168,10 +168,10 @@ class ArtifactContractUnitTests(unittest.TestCase):
         self.assertNotIn("avd-status-offline.zip", rewritten)
 
     def test_root_sw_disabled_and_deploy_has_no_sw(self) -> None:
-        app_js = (ROOT / "buddy/app/app.js").read_text(encoding="utf-8")
+        app_js = (ROOT.parent / "portals/workbench/app.js").read_text(encoding="utf-8")
         self.assertIn("DISABLE_ROOT_SW_V1 = true", app_js)
         self.assertIn("unregisterRootServiceWorkers", app_js)
-        self.assertFalse((ROOT / "buddy/app/deploy").exists())
+        self.assertFalse((ROOT / "buddy/app").exists())
         deploy_index = ROOT.parent / "portals/deploy/index.html"
         self.assertTrue(deploy_index.is_file(), f"Missing {deploy_index}")
         self.assertNotIn("sw.js", deploy_index.read_text(encoding="utf-8"))
@@ -180,7 +180,7 @@ class ArtifactContractUnitTests(unittest.TestCase):
 class TwoArtifactPackagingTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
-        if not (ROOT / "buddy/app/icons/icon-512.png").is_file():
+        if not (ROOT.parent / "portals/workbench/icons/icon-512.png").is_file():
             build_buddy_icons.build_icons(ROOT)
 
     def test_build_artifacts_cli_produces_verified_swa_and_offline_zip(self) -> None:

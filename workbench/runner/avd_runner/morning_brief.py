@@ -1,5 +1,5 @@
 # avd-swarm runner: quota-bounded scheduled morning brief (ADR 0082 Phase 2).
-# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """Builds and validates `avd-morning-brief/v1` payloads from scheduled runbook findings.
 
 Invariants (SPEC.md §3.4):

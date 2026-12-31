@@ -1,19 +1,19 @@
 <!DOCTYPE html>
-<!-- avd-remediate portal v0.1.0. Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
-     Uses vendored avd-ops design system v2.7.0 and portal engine v1.1.0. Strict CSP: no inline script, no inline style. -->
+<!-- avd-remediate legacy portal (ADR 0084: consolidated into avd-toolkit workbench/remediate/). Community research project, not for production, as is; not affiliated with the author's employer or Microsoft.
+     Uses vendored avd-ops design system v3.1.3 and portal engine v1.1.0. Strict CSP: no inline script, no inline style. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
 <title>AVD troubleshoot &amp; remediate | avd-ops</title>
-<meta name="description" content="Native Azure Virtual Desktop troubleshooting, diagnosis, and remediation workbench powered by avd-assess, avd-current-state, and avd-second-brain.">
+<meta name="description" content="Native Azure Virtual Desktop troubleshooting, diagnosis, and remediation workbench in avd-toolkit (standards/, avd-inspect, and avd-ops KB).">
 <link rel="icon" href="../assets/brand/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../assets/avd-ops.css">
-<link rel="stylesheet" href="../assets/avd-ops-portal.css">
-<link rel="stylesheet" href="../assets/avd-ops-shell.css">
-<link rel="stylesheet" href="remediate.css">
-<script src="../assets/theme.js"></script>
+<link rel="stylesheet" href="../assets/avd-ops.css" integrity="sha384-DwlezaiVzvVjios6nJ0bsU4bF4zX9axldOP0mTPWtY9vEmHvTyKz8Tt6XsA5oCmC" crossorigin="anonymous">
+<link rel="stylesheet" href="../assets/avd-ops-portal.css" integrity="sha384-Atn1I5IUJ03jdf0iIE5mdmLhmAIM6DM9fw+sTHV838SDvj9NVm4qV2YlbiBfeF0E" crossorigin="anonymous">
+<link rel="stylesheet" href="../assets/avd-ops-shell.css" integrity="sha384-8l7k4zl9IYzPahSoa4j+FGrltypi8vEDudvclkUt+apoRAGn9p+X7F+QHA5TiH/7" crossorigin="anonymous">
+<link rel="stylesheet" href="remediate.css" integrity="sha384-cMuztYwsTSiJRrH34n0RaSSZgFFb3Y7zI2cNmBsbjwTcnjxpanxp+5Tquav2PaXy" crossorigin="anonymous">
+<script src="../assets/theme.js" integrity="sha384-FuiBi3QIyXvHSq0hYdvw2AeToTykBQgI135XlvB9PIQAR1F54BOlZZriUhqs8JLf" crossorigin="anonymous"></script>
 </head>
 <body class="portal shell chat-open">
 <a class="skip" href="#main">Skip to content</a>
@@ -22,25 +22,26 @@
   <div class="bar-in">
     <a class="brand" href="https://avd-ops.dev/">
       <img class="mark" src="../assets/brand/mark.svg" alt="" width="44" height="44">
-      <span class="name"><span class="word">avd-ops</span><span class="tag">Deploy quietly</span></span>
+      <span class="name"><span class="word">avd-ops</span><span class="tag">See, then act</span></span>
     </a>
-    <nav class="switcher" aria-label="Portals">
-      <a href="https://avd-ops.dev/docs/">Docs</a>
-      <a href="https://deploy.avd-ops.dev/portal/">Deploy</a>
-      <a href="https://avd-ops.github.io/avd-current-state/portal/">Assess</a>
-      <a href="./" aria-current="page">Remediate</a>
+    <nav class="switcher" aria-label="avd-ops tools">
+      <a href="https://avd-ops.dev/">Docs</a>
+      <a href="https://workbench.avd-ops.app/" aria-current="true">Workbench</a>
+      <a href="https://avd-ops.app/intake/">Intake</a>
+      <a href="https://avd-ops.app/benchmark/">Benchmark</a>
+      <a href="https://avd-ops.dev/blog/index.html">Blog</a>
     </nav>
     <details class="notice">
       <summary>
-        <strong class="long">Personal project. Research and learning only. Not for production. No warranty.</strong>
-        <strong class="short">Not for production</strong>
+        <strong class="long">Community research project. Use at your own risk. No warranty.</strong>
+        <strong class="short">Use at your own risk</strong>
       </summary>
       <div class="full">
         <ul>
           <li>Built on my own time for research and learning. Not affiliated with, endorsed by or supported by my employer or Microsoft.</li>
           <li>Don't run any of it in production or against tenants that matter. Test in a dedicated lab subscription and tenant first.</li>
           <li>Provided "as is", without warranty of any kind, under each repo's license. You use it at your own risk and own the Azure charges it incurs.</li>
-          <li><strong>Remediation workbench (`avd-remediate`).</strong> Tenant artifacts stay in your private companion estate vault.</li>
+          <li><strong>Remediation workbench (<code>avd-toolkit</code> / <code>workbench/remediate/</code>).</strong> Tenant artifacts stay in your private companion estate vault.</li>
         </ul>
       </div>
     </details>
@@ -99,13 +100,16 @@
     <div class="step-col">
       <!-- STEP 1: CONTEXT & SYMPTOM -->
       <section class="wz-stage" id="stage-0" data-stage="0">
+        <div class="warn" role="note">
+          <strong>Consolidated into AVD Workbench (ADR 0084):</strong> This remediation wizard is unrouted as a standalone public portal and lives in <code>avd-toolkit/workbench/remediate/</code>. Open <a href="https://workbench.avd-ops.app/">AVD Workbench</a> or run <code>node workbench/remediate/scripts/server.mjs --vault ../avd-vault</code> locally.
+        </div>
         <h2>What broke, and what do we know?</h2>
         <p class="purpose">Connect your private companion estate vault or drop an Estate Facts, Assessment Report, or Remediation Plan<span class="dev-id"> (C11/C21/C24)</span> artifact, then pick the symptom domain.</p>
 
         <div class="sandbox-bar" id="sandbox-status-bar">
           <div class="sb-meta">
             <span class="outcome o-unknown" id="sandbox-mode-pill">STATIC MODE</span>
-            <span id="sandbox-status-text">Drop Estate Facts / Assessment Report<span class="dev-id"> (C11/C21)</span> JSON below or start <code>node scripts/server.mjs --vault ../avd-vault</code>.</span>
+            <span id="sandbox-status-text">Drop Estate Facts / Assessment Report<span class="dev-id"> (C11/C21)</span> JSON below or start <code>node workbench/remediate/scripts/server.mjs --vault ../avd-vault</code>.</span>
           </div>
           <div class="chips" id="loaded-artifact-chips">
             <span class="chip" id="chip-c11" data-pub-text="Estate Facts: none" data-dev-text="Estate Facts (C11): none">Estate Facts: none</span>
@@ -121,7 +125,7 @@
           <label class="field" for="symptom-input">
             <span>Symptom, error code, or event ID</span>
             <input type="text" id="symptom-input" placeholder="e.g. FSLogix 0x0000052e or black screen 0x3000046">
-            <small>Matched offline against <code>playbooks/catalog.json</code>, <code>avd-assess</code> claims, and <code>known-errors.yaml</code>.</small>
+            <small>Matched offline against <code>playbooks/catalog.json</code>, <code>avd-toolkit/standards/</code> claims, and <code>known-errors.yaml</code>.</small>
           </label>
           <label class="field" for="playbook-select">
             <span>Or pick a diagnostic playbook directly</span>
@@ -236,7 +240,7 @@
         </div>
 
         <details class="more" id="host-telemetry-details" open>
-          <summary>Native host-level performance &amp; measured-usage collection (<code>C25</code> for <code>avd-benchmark</code> + <code>avd-measured-usage/v1</code> for <code>avd-migration-factory</code>)</summary>
+          <summary>Native host-level performance &amp; measured-usage collection (<code>C25</code> for <code>avd-toolkit/benchmark/</code> + <code>avd-measured-usage/v1</code>)</summary>
           <p class="muted" id="telemetry-status-detail">Collects read-only Windows performance counters (<code>Get-Counter</code>), session host event logs (<code>Get-WinEvent</code>), or Log Analytics KQL telemetry without third-party agents.</p>
           <div class="row">
             <label class="field" for="telemetry-mode-select">
@@ -288,8 +292,8 @@
 
       <!-- STEP 3: ROOT CAUSE & CITATIONS -->
       <section class="wz-stage hidden" id="stage-2" data-stage="2">
-        <h2>Root cause ranked against avd-assess</h2>
-        <p class="purpose">Bottom line first: the highest-confidence root cause, why it matched, and the pinned <code>avd-assess</code> and <code>avd-second-brain</code> citations.</p>
+        <h2>Root cause ranked against standards</h2>
+        <p class="purpose">Bottom line first: the highest-confidence root cause, why it matched, and the pinned <code>avd-toolkit/standards/</code> and <code>avd-ops</code> KB citations.</p>
 
         <div class="reply" id="step3-verdict-card">
           <p class="bl poor" id="step3-bl">Root cause identified</p>
@@ -311,7 +315,7 @@
         </div>
 
         <details class="more" open>
-          <summary>Pinned citations (avd-assess claims &amp; avd-second-brain known errors)</summary>
+          <summary>Pinned citations (standards claims &amp; known errors)</summary>
           <div class="table-wrap">
             <table id="step3-citations-table">
               <thead><tr><th>Claim ID</th><th>Source</th><th>Finding</th></tr></thead>
@@ -361,7 +365,7 @@
         <div class="path-tabs" role="group" aria-label="Remediation delivery paths">
           <button type="button" class=" path-tab" data-path="day2" id="tab-path-day2">Path A: Day-2 Fix Script</button>
           <button type="button" class="secondary path-tab" data-path="c24" id="tab-path-c24">Path B: Plane-Routed Remediation Plan<span class="dev-id"> (C24)</span></button>
-          <button type="button" class="secondary path-tab" data-path="swarm" id="tab-path-swarm">Path C: avd-swarm Handoff</button>
+          <button type="button" class="secondary path-tab" data-path="swarm" id="tab-path-swarm">Path C: Workbench Handoff</button>
         </div>
 
         <!-- Path A panel -->
@@ -382,7 +386,7 @@
 
         <!-- Path B panel -->
         <div id="panel-path-c24" class="hidden">
-          <p class="muted">Schema-valid Remediation Plan (<code>avd-remediation-plan/v1</code><span class="dev-id">, Contract C24</span>) routed to the owning control-plane repo for <code>avd-landing-zone</code>.</p>
+          <p class="muted">Schema-valid Remediation Plan (<code>avd-remediation-plan/v1</code><span class="dev-id">, Contract C24</span>) routed to the owning control-plane overlay for <code>avd-toolkit/deploy/</code>.</p>
           <div class="term">
             <div class="term-head">
               <span class="term-label">remediation-plan.json<span class="dev-id"> (Contract C24)</span></span>
@@ -397,7 +401,7 @@
 
         <!-- Path C panel -->
         <div id="panel-path-swarm" class="hidden">
-          <p class="muted">Plan proposal package for <code>avd-swarm</code> specialist agents, gated by GitHub Environments and the layered kill switch.</p>
+          <p class="muted">Plan proposal package for <code>avd-toolkit/workbench/</code> specialist agents, gated by GitHub Environments and the layered kill switch.</p>
           <div class="term">
             <div class="term-head">
               <span class="term-label">avd-swarm-plan-proposal.json</span>
@@ -406,7 +410,7 @@
             <pre tabindex="0"><code id="swarm-json-code"></code></pre>
           </div>
           <div class="act">
-            <button type="button" id="download-swarm-btn">Download avd-swarm plan package (.json)</button>
+            <button type="button" id="download-swarm-btn">Download workbench plan package (.json)</button>
           </div>
         </div>
 
@@ -439,7 +443,7 @@
         </div>
 
         <details class="more" open>
-          <summary>Upstream KB promotion (redacted known-errors.yaml draft for avd-second-brain)</summary>
+          <summary>Upstream KB promotion (redacted known-errors.yaml draft for avd-ops)</summary>
           <p class="muted" id="kb-redaction-summary">All tenant IDs, domains, emails, and IPs are scrubbed via <code>AvdOpsEngine.redact</code> before generating this snippet.</p>
           <div class="term">
             <div class="term-head">
@@ -527,8 +531,8 @@
   <div class="card settings-llm-card" id="settings-llm-card">
     <p class="eyebrow">Reasoning &amp; privacy mode</p>
     <p><strong id="settings-llm-mode">Offline deterministic ($0, zero network)</strong></p>
-    <p class="muted" id="settings-redact-summary">Mandatory public-level redaction (`AvdOpsEngine.redact.redact`) scrubs all prompts, Estate Facts &amp; Assessment Report<span class="dev-id"> (C11/C21)</span> signals, and vault notes before any external LLM request leaves `scripts/server.mjs`.</p>
-    <small class="muted">Optional BYO-LLM is configured strictly via server environment variables (`AVD_LLM_PROVIDER=ollama|github-models|azure-openai|openai|anthropic`, `AVD_LLM_MODEL`, `AVD_LLM_ENDPOINT`, `AVD_LLM_API_KEY`). API keys are never requested or stored in the browser.</small>
+    <p class="muted" id="settings-redact-summary">Mandatory public-level redaction (<code>AvdOpsEngine.redact.redact</code>) scrubs all prompts, Estate Facts &amp; Assessment Report<span class="dev-id"> (C11/C21)</span> signals, and vault notes before any external LLM request leaves <code>workbench/remediate/scripts/server.mjs</code>.</p>
+    <small class="muted">Optional BYO-LLM is configured strictly via server environment variables (<code>AVD_LLM_PROVIDER=ollama|github-models|azure-openai|openai|anthropic</code>, <code>AVD_LLM_MODEL</code>, <code>AVD_LLM_ENDPOINT</code>, <code>AVD_LLM_API_KEY</code>). API keys are never requested or stored in the browser.</small>
   </div>
 </section>
 <button type="button" class="sheet-backdrop hidden" id="settings-backdrop" aria-label="Close settings"></button>
@@ -540,7 +544,7 @@
     <p id="approval-dialog-summary">Confirm that you have reviewed the preflight checks, blast radius, and rollback procedure.</p>
     <p class="muted">This switches the generated command block from <code>-Mode DryRunPreflight</code> to <code>-Mode ApplyApprovedFix</code> (or executes it via the local server when connected).</p>
     <div class="act">
-      <button type="submit" value="approve" id="confirm-approve-btn">Approve fix (`ApplyApprovedFix`)</button>
+      <button type="submit" value="approve" id="confirm-approve-btn">Approve fix (<code>ApplyApprovedFix</code>)</button>
       <button type="submit" value="cancel" class="secondary">Cancel</button>
     </div>
   </form>
@@ -548,19 +552,19 @@
 
 <footer class="foot">
   <div class="in">
-    <p>Part of the avd-ops ecosystem (`avd-remediate`). Tenant data stays in your private companion vault.</p>
-    <p>Every public repo is open source under MIT. Azure, Azure Virtual Desktop, Microsoft Entra, Intune and FSLogix are trademarks of Microsoft.</p>
+    <p>Part of the avd-ops ecosystem (<code>avd-toolkit/workbench/remediate/</code>). Community research project. Use at your own risk. No warranty. Tenant data stays in your private companion vault.</p>
+    <p>Every public repo is open source under MIT. Azure, Azure Virtual Desktop, Microsoft Entra, Intune and FSLogix are trademarks of Microsoft. <a href="https://avd-ops.dev/legal.html">Legal</a> &middot; <a href="https://avd-ops.dev/privacy.html">Privacy</a>.</p>
     <p class="credit">A <a href="https://prignano.ai/">prignano.ai</a> production</p>
   </div>
 </footer>
 
-<script src="../assets/engine/core.js"></script>
-<script src="../assets/engine/blocks.js"></script>
-<script src="../assets/engine/runin.js"></script>
-<script src="../assets/engine/statelines.js"></script>
-<script src="../assets/engine/bands.js"></script>
-<script src="../assets/engine/redact.js"></script>
-<script src="remediate-core.js"></script>
-<script src="remediate-page.js"></script>
+<script src="../assets/engine/core.js" integrity="sha384-3LlioAP90F3N4FTHZBfx6OUjUay0aNDXMw4jN37JiIedT3XIq61Pez58Fz2pxjZ6" crossorigin="anonymous"></script>
+<script src="../assets/engine/blocks.js" integrity="sha384-s6Az+oc0ye3E/0pJDFouvcQGmlRyQymmPKJkVuDXu9XaaaVrfx9ILmz65BNH7QbC" crossorigin="anonymous"></script>
+<script src="../assets/engine/runin.js" integrity="sha384-wdf4ta2FBtCidiufUZbAu3PP+SiMeTU+u5O6LgwMeZUNB6/UimnN0keAgb4oF/Bg" crossorigin="anonymous"></script>
+<script src="../assets/engine/statelines.js" integrity="sha384-aCIlpNZz/40zyb47sjfEr5CmDj3J9zbBKwYl0s6ocg81Fpaapci/n61NREV83dYs" crossorigin="anonymous"></script>
+<script src="../assets/engine/bands.js" integrity="sha384-Xxxhw7+Wbe2QV84BQfGMIgJtTcXwZAxb/iRyWnLqqFEevNFAMbJQLZsjUzd0re/r" crossorigin="anonymous"></script>
+<script src="../assets/engine/redact.js" integrity="sha384-NrF2BtNhUVW90M0OQP/Ua7xPziYI8Q5JjOpY+YiGHsYrt+ZGEE7z036yqrWXWkQc" crossorigin="anonymous"></script>
+<script src="remediate-core.js" integrity="sha384-lYXLY3fmKV6ww4IdbT/TM4+66AiCje4CxzNugOEgpm6JANGSBhDO+EfxFOC9HBt3" crossorigin="anonymous"></script>
+<script src="remediate-page.js" integrity="sha384-d8GIPeytEdUmKnIz1I0R0TpV4iaqaKHZesHhdhYtb1BQPrPyxnquvnedkHxCp9O8" crossorigin="anonymous"></script>
 </body>
 </html>

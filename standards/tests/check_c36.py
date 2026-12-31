@@ -5,7 +5,7 @@
   - Canonical byte-for-byte Estate Card fixtures and non-circular SHA-256 hashes
   - Golden eval suite integrity (evals/estate-rag-golden.json)
 
-Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
+Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """
 from __future__ import annotations
 

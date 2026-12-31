@@ -4,7 +4,7 @@ every WAF pillar has structural gap checks (no pillar is floored at 0.50),
 all-gap scores 0.0, all-pass scores 1.0, unknown lowers coverage without altering score,
 and not-applicable is excluded from both score and coverage denominators.
 
-Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
+Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """
 import json
 import sys

@@ -1,0 +1,7 @@
+{
+  "$comment": "Pinned copy of avd-ops/disclaimer.json. Update alongside reusable-hygiene.yml SHA bumps.",
+  "source": "avd-ops/avd-ops",
+  "path": "disclaimer.json",
+  "commit": "0509b16502164498f4ed127c161f6b916ae4d178",
+  "sha256": "8548e8c2de27949de504a26fe4bff335820a3f602ac03bb3fd5ad083b7bae9c4"
+}

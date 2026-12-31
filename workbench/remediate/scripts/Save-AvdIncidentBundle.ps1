@@ -1,4 +1,4 @@
-﻿# Personal project, not for production use. Provided as is, without warranty of any kind (MIT License, see LICENSE). Not affiliated with the author's employer or Microsoft.
+﻿# Community research project. Use at your own risk. No warranty. Provided as is (MIT License, see LICENSE). Not affiliated with the author's employer or Microsoft.
 <#
 .SYNOPSIS
     Saves a diagnosed and verified avd-remediate incident bundle to a private companion vault.

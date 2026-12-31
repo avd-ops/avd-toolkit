@@ -7,7 +7,7 @@ Platform-management control plane (`planes/platform/`) for cross-subscription AV
 > [!WARNING]
 > **Community research project. Use at your own risk. No warranty.**
 >
-> - This is my own personal project, built on my own time **for research and learning**. It is **not affiliated with, endorsed by or supported by my employer** or Microsoft, and it does not represent their views, products or guidance.
+> - Community research project. Use at your own risk. No warranty. Built on personal time **for research and learning**, and **not affiliated with, endorsed by or supported by my employer** or Microsoft.
 > - Test it first in a dedicated lab subscription and tenant before using it in production; you are responsible for reviewing the code and validating it for your environment.
 > - It is provided **"as is", without warranty of any kind**, under the [MIT License](LICENSE). You use it at your risk.
 > - **Contributions and forks are welcome and encouraged.** See [Contributing](#contributing).

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Offline section 5 fixture suite for tools/verify_sot_claims.py (zero network, zero YAML).
 
-Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
+Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """
 import copy
 import hashlib

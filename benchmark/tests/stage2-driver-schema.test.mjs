@@ -1,4 +1,4 @@
-/* Personal project, not for production, as is; not affiliated with the author's employer or Microsoft. MIT.
+/* Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft. MIT.
    tests/stage2-driver-schema.test.mjs: validates Stage 2 DriverCapture correlation fields in
    contracts/benchmark-run-v2.schema.json (captureBackend, clientDecodedFpsValid, and backward compatibility). */
 import { test } from 'node:test';

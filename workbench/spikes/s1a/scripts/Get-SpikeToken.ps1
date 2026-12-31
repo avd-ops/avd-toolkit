@@ -1,4 +1,4 @@
-# avd-swarm S1a spike: token counts per model deployment. Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# avd-swarm S1a spike: token counts per model deployment. Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 <#
 .SYNOPSIS
 Q6 evidence: token totals per Claude deployment from the Foundry resource's Azure Monitor metrics.

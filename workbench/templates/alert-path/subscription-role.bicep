@@ -1,5 +1,5 @@
 // avd-swarm alert path: one read role for one principal on the subscription.
-// Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+// Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 targetScope = 'subscription'
 
 param principalId string

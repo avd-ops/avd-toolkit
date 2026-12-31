@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """Offline unit tests for scripts/agentops_eval.py (eval run, promote-traces, doctor --evidence-pack)."""
 
 from __future__ import annotations

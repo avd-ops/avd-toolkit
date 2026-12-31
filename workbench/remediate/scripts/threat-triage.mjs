@@ -4,7 +4,7 @@ import crypto from 'node:crypto';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
-const Core = require('../site/portal/remediate-core.js');
+const Core = require('../../../portals/remediate/remediate-core.js');
 
 export const THREAT_TRIAGE_SCHEMA = Core.THREAT_TRIAGE_SCHEMA;
 export const SECRET_TOP_SECRET_MESSAGE = Core.SECRET_TOP_SECRET_MESSAGE;

@@ -1,5 +1,5 @@
 // Reference-only Lean AVD Data Collection Rule (DCR) for later avd-landing-zone adoption.
-// Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+// Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 //
 // Upstream SHA pins (adopted without inventing competing schemas):
 // - microsoft/Application-Insights-Workbooks@1f382f0a5138ab55be8b7cfb3d81c92ed10959df

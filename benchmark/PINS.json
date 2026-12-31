@@ -11,6 +11,6 @@
   },
   "artifacts": {
     "schema": "contracts/benchmark-result.schema.json",
-    "corpus": "site/portal/corpus.json"
+    "corpus": "../portals/benchmark/corpus.json"
   }
 }

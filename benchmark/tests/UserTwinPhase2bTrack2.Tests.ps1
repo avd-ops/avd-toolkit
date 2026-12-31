@@ -1,5 +1,5 @@
 #requires -Version 7.2
-# Personal project, not for production, as is; not affiliated with the author's employer or Microsoft. MIT.
+# Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft. MIT.
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'

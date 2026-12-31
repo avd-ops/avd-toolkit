@@ -1,4 +1,4 @@
-# avd-swarm gateway: pinned model prices. Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# avd-swarm gateway: pinned model prices. Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """Prices from governance/model-prices.yml, never from code (spend.md section 3.7 item 2).
 
 A model with no row is refused. A row is looked up by provider and model ID, so the same model served

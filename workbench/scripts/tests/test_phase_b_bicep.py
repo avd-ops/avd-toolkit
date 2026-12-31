@@ -1,4 +1,4 @@
-# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """Tests for ADR 0075 Phase B PR 2 (deploy, packaging, networking, workflows, and spike scripts)."""
 
 from __future__ import annotations

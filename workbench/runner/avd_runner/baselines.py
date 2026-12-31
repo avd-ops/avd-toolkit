@@ -1,4 +1,4 @@
-# avd-swarm runner: statistical self-baselines and C25 covariate matching. Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# avd-swarm runner: statistical self-baselines and C25 covariate matching. Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """Rolling self-baseline engine (>= 28d seasonal/residual decomposition, Type-7 quantiles,
 timeout/censoring suppression, Benjamini-Hochberg FDR control) and C25 covariate envelope matching (ADR 0082).
 

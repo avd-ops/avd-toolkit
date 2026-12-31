@@ -1,5 +1,5 @@
 # avd-swarm gate: Azure Arc Run Command verification, execution hygiene, and output redaction (ADR 0069 Wave 2C).
-# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """Standalone (stdlib + PyYAML) Arc `Microsoft.HybridCompute/machines/runCommands` enforcement for `avd_gate`.
 
 Must remain self-contained under `gate/avd_gate` with zero runtime dependency on `mcp_server`.

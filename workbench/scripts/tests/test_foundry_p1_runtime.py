@@ -1,4 +1,4 @@
-# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """Offline tests for Milestone 3: FR11 gate rule, Foundry session reaper, Git-diff watchdog, CLI, and workflow template."""
 
 from __future__ import annotations

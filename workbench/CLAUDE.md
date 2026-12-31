@@ -1,21 +1,17 @@
+@../AGENTS.md
 @AGENTS.md
 
-# CLAUDE.md
+# CLAUDE.md (`avd-toolkit/workbench`)
 
-Public (MIT) development repo for avd-swarm. Read [docs/spec.md](docs/spec.md) first; it connects to the second brain (avd-second-brain) and follows avd-landing-zone's CLAUDE.md rules where they apply.
+Desktop DevOps operations workbench, `avd-swarm-mcp` server (`mcp_server/`), governance gate (`gate/`), and folded host diagnostics (`remediate/`), consolidated from archived `avd-ops/avd-swarm` and `avd-ops/avd-remediate` under ADR 0084. Read [`docs/spec.md`](docs/spec.md) first.
 
 ## Rules
-- **avd-swarm acts, the second brain thinks, and they change together** (decision 0003). avd-swarm is the only write path and holds the one kill switch; the brain never holds a write credential. A change here to a contract (C8–C13, the C15 fact register), the action catalog, an agent's role, grading, models, identity or governance comes with the matching avd-second-brain PR, and each links the other.
-- Agents read and propose; they never write. Every change, a brain playbook included, is a plan a person approves in the `approve` environment (spec §5).
-- avd-swarm never reads avd-current-state packages, Stratusphere exports, a vault or a facts snapshot file. Estate facts reach it only from the brain, as cited C11 (current state) or C12 (forensic) evidence named by C15 fact register IDs (the register is authored in avd-assess with the other foundation contracts, brain decision 0021); the C14 target-state manifest is not a swarm input, and the gate re-reads live state before any change (spec §6d).
-- **Stay in the AVD lane** (avd-second-brain decision 0012; lanes in its `docs/knowledge/family.yaml`, `not_here`). If an ask belongs to another project (any Terraform, Packer or other HCL and everything Nerdio: nerdio-hcl; the Liquidware tier: avd-liquidware; general Claude API and model research is outside this project), say which project and repo own it, link it, and stop. Before researching, read the owner's `llms.txt` and link what it already knows. CI fails on an HCL file (Guard, `no-hcl`).
-- Graph reads only for AVD-related objects, and only for the Users agent. Tenant-wide work is out of scope here.
-- Never commit a tenant, subscription, object or client ID; run `scripts/check-no-ids.sh` before pushing. Public Microsoft IDs go in `scripts/public-ids.txt` with a comment.
-- No secrets: OIDC federated credentials and managed identities only (internal-only `buddy` -> `agent_api` hop uses a direct ACA `@secure()` HMAC assertion via `AVD_INTERNAL_SIGNING_KEY`, zero Key Vault and zero Azure RBAC on `buddy`; all cloud auth remains OIDC/managed identities only).
-- **Never delete the last copy** (avd-second-brain decision 0016). No plan, teardown or the `stop-spend` identity deletes the run store or data with no checked copy elsewhere; logs and teardown evidence are kept by default (`-TeardownLogs Keep`), and only the approving person can accept `-DiscardLastCopy`.
-- A custom MCP server is allowed if it exposes only read tools and plan proposals (spec SQ5).
-- Every plan passes the governance gate; `governance/` and the observer registry are protected paths. No agent can trip or reset the kill switch ([docs/governance.md](docs/governance.md)).
-- Conversations feed the Improve workflow (spec §6b), which only opens draft PRs and can't touch governance, the observer registry, the kill switch, CI or write roles.
-- American English in docs, output and comments.
-- **Personal project, not for production, as is, not affiliated with the author's employer or Microsoft.** The LICENSE, the README warning and the notice at the top of every entry point stay.
-- Public repo: nothing from private projects and no private evidence (spike outputs stay in Cloud Shell or the private evidence folder).
+
+- **Read & propose only; human approval out-of-band:** Agents read and propose plans; every change, including playbooks, requires human approval in the `approve` environment ([spec §5](docs/spec.md)).
+- **Contract-bound inputs:** Estate evidence reaches `workbench/` via cited `C11`/`C12` evidence named by `C15` fact register IDs authored in `../standards/contracts/` (`contracts/PINS.json`); live writes re-verify live state out-of-band.
+- **Stay in the AVD lane:** Zero Terraform, Packer, or other HCL. Liquidware optional tier lives in `nickprignano/lw-automation`.
+- **Graph & secret hygiene:** Graph reads only where scoped (`Users` agent); run `scripts/check_no_ids.sh` before pushing. Zero Key Vault or Azure RBAC on `buddy`; OIDC federated credentials and managed identities only (internal `buddy` -> `agent_api` hop uses a direct ACA `@secure()` HMAC assertion via `AVD_INTERNAL_SIGNING_KEY`).
+- **Never delete the last copy:** Logs and teardown evidence stay by default (`-TeardownLogs Keep`), and only the approving person can pass `-DiscardLastCopy`.
+- **Governance & kill switch isolation:** `governance/` and the observer registry are protected paths; zero UI write or kill-switch reset affordances (`../portals/workbench/` exposes trip-only halting).
+- **Consolidated portal:** Static assets and HTML live in `../portals/workbench/` and `../portals/remediate/`.
+- **Community research project. Use at your own risk. No warranty.** Keep the MIT `../LICENSE`, README warning, and entry-point notices intact. American English.

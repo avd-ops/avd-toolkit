@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """avd-buddy Container App server (docs/buddy-app.md, docs/decisions/0010-avd-buddy-container-app-hosting.md).
 
 Serves:
-- The static PWA shell from buddy/app/ with strict CSP, Referrer-Policy and Permissions-Policy headers on every response.
+- The static PWA shell from portals/workbench/ (and shared portals/assets/) with strict CSP, Referrer-Policy and Permissions-Policy headers on every response.
 - Deterministic zero-token status (`GET /api/status`) and server-side pseudonymized history (`GET /api/history`).
 - Short-poll conversation turns (`POST /api/turns`, `GET /api/turns/{id}?after=n`), enforcing `scripts/voice_check.py`
   against `governance/buddy-voice.yml` before any reply or aside reaches the client.
@@ -66,7 +66,7 @@ from buddy.build_artifacts import (
 )
 from gateway.avd_gateway import operator_assertion
 
-APP_DIR = ROOT / "buddy/app"
+APP_DIR = ROOT.parent / "portals" / "workbench"
 VOICE_SETTINGS_PATH = ROOT / "governance/buddy-voice.yml"
 
 PERMISSIONS_POLICY = (
@@ -356,22 +356,26 @@ def fetch_managed_identity_token(resource: str, client_id: str = "") -> str:
 
 
 def load_static_files(app_dir: Path = APP_DIR) -> dict[str, StaticAsset]:
-    """Pre-indexes static files under buddy/app/ with pre-computed ETags and gzip payloads."""
+    """Pre-indexes static files under portals/workbench/ (and shared ../assets/) with pre-computed ETags and gzip payloads."""
     table: dict[str, StaticAsset] = {}
     root = app_dir.resolve()
-    for file_path in sorted(root.rglob("*")):
-        if not file_path.is_file():
-            continue
-        rel = "/" + file_path.relative_to(root).as_posix()
-        ext = file_path.suffix.lower()
-        content_type = MIME_OVERRIDES.get(ext, "application/octet-stream")
-        data = file_path.read_bytes()
-        etag = f'"{hashlib.sha256(data).hexdigest()[:16]}"'
-        compressible = content_type.startswith(
-            ("text/", "application/javascript", "application/json", "application/manifest+json", "image/svg+xml")
-        )
-        gzip_data = gzip.compress(data, compresslevel=6, mtime=0) if (compressible and len(data) >= 256) else None
-        table[rel] = StaticAsset(content_type, data, gzip_data, etag, compressible)
+    roots: list[tuple[Path, str]] = [(root, "/")]
+    if not (root / "assets").is_dir() and (root.parent / "assets").is_dir():
+        roots.append(((root.parent / "assets").resolve(), "/assets/"))
+    for base_dir, prefix in roots:
+        for file_path in sorted(base_dir.rglob("*")):
+            if not file_path.is_file():
+                continue
+            rel = prefix + file_path.relative_to(base_dir).as_posix()
+            ext = file_path.suffix.lower()
+            content_type = MIME_OVERRIDES.get(ext, "application/octet-stream")
+            data = file_path.read_bytes()
+            etag = f'"{hashlib.sha256(data).hexdigest()[:16]}"'
+            compressible = content_type.startswith(
+                ("text/", "application/javascript", "application/json", "application/manifest+json", "image/svg+xml")
+            )
+            gzip_data = gzip.compress(data, compresslevel=6, mtime=0) if (compressible and len(data) >= 256) else None
+            table[rel] = StaticAsset(content_type, data, gzip_data, etag, compressible)
     if "/index.html" in table:
         table["/"] = table["/index.html"]
     return table

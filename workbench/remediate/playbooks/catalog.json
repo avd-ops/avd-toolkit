@@ -90,7 +90,7 @@
           "repo": "avd-ops/avd-intune",
           "deployEntrypoint": "scripts/Deploy-AvdIntune.ps1",
           "manifest": "intune-manifest.json",
-          "orchestratorCommand": "./scripts/deploy/Invoke-AvdControlPlanes.ps1 -Planes intune -DryRun"
+          "orchestratorCommand": "deploy/scripts/deploy/Invoke-AvdControlPlanes.ps1 -Planes intune -DryRun"
         },
         "swarmAction": "host.drain",
         "swarmKql": "wvd-connection-transport-rtt-24h.kql"
@@ -151,7 +151,7 @@
           "repo": "avd-ops/avd-azure",
           "deployEntrypoint": "scripts/deploy/deploy.sh",
           "manifest": "azure-outputs.json",
-          "orchestratorCommand": "./scripts/deploy/Invoke-AvdControlPlanes.ps1 -Planes azure -DryRun"
+          "orchestratorCommand": "deploy/scripts/deploy/Invoke-AvdControlPlanes.ps1 -Planes azure -DryRun"
         },
         "swarmAction": "host.drain",
         "swarmKql": "wvd-connection-errors-last-24h.kql"
@@ -212,7 +212,7 @@
           "repo": "avd-ops/avd-azure",
           "deployEntrypoint": "scripts/deploy/deploy.sh",
           "manifest": "azure-outputs.json",
-          "orchestratorCommand": "./scripts/deploy/Invoke-AvdControlPlanes.ps1 -Planes azure -DryRun"
+          "orchestratorCommand": "deploy/scripts/deploy/Invoke-AvdControlPlanes.ps1 -Planes azure -DryRun"
         },
         "swarmAction": "host.drain",
         "swarmKql": "wvd-connection-errors-last-24h.kql"
@@ -288,7 +288,7 @@
           "repo": "avd-ops/avd-entra",
           "deployEntrypoint": "scripts/Deploy-AvdEntra.ps1",
           "manifest": "entra-manifest.json",
-          "orchestratorCommand": "./scripts/deploy/Invoke-AvdControlPlanes.ps1 -Planes entra,azure -DryRun"
+          "orchestratorCommand": "deploy/scripts/deploy/Invoke-AvdControlPlanes.ps1 -Planes entra,azure -DryRun"
         },
         "swarmAction": "host.drain",
         "swarmKql": "wvd-logon-checkpoints-p95-24h.kql"
@@ -348,7 +348,7 @@
           "repo": "avd-ops/avd-intune",
           "deployEntrypoint": "scripts/Deploy-AvdIntune.ps1",
           "manifest": "intune-manifest.json",
-          "orchestratorCommand": "./scripts/deploy/Invoke-AvdControlPlanes.ps1 -Planes intune -DryRun"
+          "orchestratorCommand": "deploy/scripts/deploy/Invoke-AvdControlPlanes.ps1 -Planes intune -DryRun"
         },
         "swarmAction": "host.recycle-empty",
         "swarmKql": "wvd-logon-checkpoints-p95-24h.kql"
@@ -411,7 +411,7 @@
           "repo": "avd-ops/avd-m365",
           "deployEntrypoint": "scripts/Deploy-AvdM365.ps1",
           "manifest": "m365-manifest.json",
-          "orchestratorCommand": "./scripts/deploy/Invoke-AvdControlPlanes.ps1 -Planes m365 -DryRun"
+          "orchestratorCommand": "deploy/scripts/deploy/Invoke-AvdControlPlanes.ps1 -Planes m365 -DryRun"
         },
         "swarmAction": "host.drain",
         "swarmKql": "wvd-logon-checkpoints-p95-24h.kql"
@@ -466,7 +466,7 @@
           "repo": "avd-ops/avd-azure",
           "deployEntrypoint": "scripts/deploy/deploy.sh",
           "manifest": "azure-outputs.json",
-          "orchestratorCommand": "./scripts/deploy/Invoke-AvdControlPlanes.ps1 -Planes azure -DryRun"
+          "orchestratorCommand": "deploy/scripts/deploy/Invoke-AvdControlPlanes.ps1 -Planes azure -DryRun"
         },
         "swarmAction": "host.restart-agent",
         "swarmKql": "wvd-agent-health-latest-7d.kql"
@@ -520,7 +520,7 @@
           "repo": "avd-ops/avd-azure",
           "deployEntrypoint": "scripts/deploy/deploy.sh",
           "manifest": "azure-outputs.json",
-          "orchestratorCommand": "./scripts/deploy/Invoke-AvdControlPlanes.ps1 -Planes azure -DryRun"
+          "orchestratorCommand": "deploy/scripts/deploy/Invoke-AvdControlPlanes.ps1 -Planes azure -DryRun"
         },
         "swarmAction": "host.resume",
         "swarmKql": "wvd-agent-health-latest-7d.kql"
@@ -587,7 +587,7 @@
           "repo": "avd-ops/avd-m365",
           "deployEntrypoint": "scripts/Deploy-AvdM365.ps1",
           "manifest": "m365-manifest.json",
-          "orchestratorCommand": "./scripts/deploy/Invoke-AvdControlPlanes.ps1 -Planes m365,azure -DryRun"
+          "orchestratorCommand": "deploy/scripts/deploy/Invoke-AvdControlPlanes.ps1 -Planes m365,azure -DryRun"
         },
         "swarmAction": "host.drain",
         "swarmKql": "wvd-logon-checkpoints-p95-24h.kql"
@@ -660,7 +660,7 @@
           "repo": "avd-ops/avd-entra",
           "deployEntrypoint": "scripts/Deploy-AvdEntra.ps1",
           "manifest": "entra-manifest.json",
-          "orchestratorCommand": "./scripts/deploy/Invoke-AvdControlPlanes.ps1 -Planes entra,azure -DryRun"
+          "orchestratorCommand": "deploy/scripts/deploy/Invoke-AvdControlPlanes.ps1 -Planes entra,azure -DryRun"
         },
         "swarmAction": "host.drain",
         "swarmKql": "wvd-signins-without-ca-24h.kql"
@@ -726,7 +726,7 @@
           "repo": "avd-ops/avd-intune",
           "deployEntrypoint": "scripts/Deploy-AvdIntune.ps1",
           "manifest": "intune-manifest.json",
-          "orchestratorCommand": "./scripts/deploy/Invoke-AvdControlPlanes.ps1 -Planes intune -DryRun"
+          "orchestratorCommand": "deploy/scripts/deploy/Invoke-AvdControlPlanes.ps1 -Planes intune -DryRun"
         },
         "swarmAction": "host.reregister",
         "swarmKql": "wvd-agent-health-latest-7d.kql"
@@ -799,7 +799,7 @@
           "repo": "avd-ops/avd-m365",
           "deployEntrypoint": "scripts/Deploy-AvdM365.ps1",
           "manifest": "m365-manifest.json",
-          "orchestratorCommand": "./scripts/deploy/Invoke-AvdControlPlanes.ps1 -Planes m365 -DryRun"
+          "orchestratorCommand": "deploy/scripts/deploy/Invoke-AvdControlPlanes.ps1 -Planes m365 -DryRun"
         },
         "swarmAction": "host.drain",
         "swarmKql": "wvd-control-plane-changes-7d.kql"
@@ -861,7 +861,7 @@
           "repo": "avd-ops/avd-entra",
           "deployEntrypoint": "scripts/Deploy-AvdEntra.ps1",
           "manifest": "entra-manifest.json",
-          "orchestratorCommand": "./scripts/deploy/Invoke-AvdControlPlanes.ps1 -Planes entra,intune,m365,azure,power-platform -DryRun"
+          "orchestratorCommand": "deploy/scripts/deploy/Invoke-AvdControlPlanes.ps1 -Planes entra,intune,m365,azure,power-platform -DryRun"
         },
         "swarmAction": "host.drain",
         "swarmKql": "wvd-control-plane-changes-7d.kql"
@@ -931,7 +931,7 @@
           "repo": "avd-ops/avd-power-platform",
           "deployEntrypoint": "scripts/Deploy-AvdPowerPlatform.ps1",
           "manifest": "power-platform-manifest.json",
-          "orchestratorCommand": "./scripts/deploy/Invoke-AvdControlPlanes.ps1 -Planes power-platform -DryRun"
+          "orchestratorCommand": "deploy/scripts/deploy/Invoke-AvdControlPlanes.ps1 -Planes power-platform -DryRun"
         },
         "swarmAction": "host.stop",
         "swarmKql": "wvd-control-plane-changes-7d.kql"
@@ -997,7 +997,7 @@
           "repo": "avd-ops/avd-m365",
           "deployEntrypoint": "scripts/Deploy-AvdM365.ps1",
           "manifest": "m365-manifest.json",
-          "orchestratorCommand": "./scripts/deploy/Invoke-AvdControlPlanes.ps1 -Planes m365 -DryRun"
+          "orchestratorCommand": "deploy/scripts/deploy/Invoke-AvdControlPlanes.ps1 -Planes m365 -DryRun"
         },
         "swarmAction": "host.drain",
         "swarmKql": "wvd-control-plane-changes-7d.kql"
@@ -1060,7 +1060,7 @@
           "repo": "avd-ops/avd-intune",
           "deployEntrypoint": "scripts/Deploy-AvdIntune.ps1",
           "manifest": "intune-manifest.json",
-          "orchestratorCommand": "./scripts/deploy/Invoke-AvdControlPlanes.ps1 -Planes intune -DryRun"
+          "orchestratorCommand": "deploy/scripts/deploy/Invoke-AvdControlPlanes.ps1 -Planes intune -DryRun"
         },
         "swarmAction": "host.drain",
         "swarmKql": "wvd-control-plane-changes-7d.kql"
@@ -1125,7 +1125,7 @@
           "repo": "avd-ops/avd-azure",
           "deployEntrypoint": "scripts/deploy/deploy.sh",
           "manifest": "azure-outputs.json",
-          "orchestratorCommand": "./scripts/deploy/Invoke-AvdControlPlanes.ps1 -Planes azure -DryRun"
+          "orchestratorCommand": "deploy/scripts/deploy/Invoke-AvdControlPlanes.ps1 -Planes azure -DryRun"
         },
         "swarmAction": "host.restart-agent",
         "swarmKql": "wvd-agent-health-latest-7d.kql"
@@ -1185,7 +1185,7 @@
           "repo": "avd-ops/avd-entra",
           "deployEntrypoint": "scripts/Deploy-AvdEntra.ps1",
           "manifest": "entra-manifest.json",
-          "orchestratorCommand": "./scripts/deploy/Invoke-AvdControlPlanes.ps1 -Planes entra -DryRun"
+          "orchestratorCommand": "deploy/scripts/deploy/Invoke-AvdControlPlanes.ps1 -Planes entra -DryRun"
         },
         "swarmAction": "host.drain",
         "swarmKql": "wvd-signins-without-ca-24h.kql"
@@ -1249,7 +1249,7 @@
           "repo": "avd-ops/avd-entra",
           "deployEntrypoint": "scripts/Deploy-AvdEntra.ps1",
           "manifest": "entra-manifest.json",
-          "orchestratorCommand": "./scripts/deploy/Invoke-AvdControlPlanes.ps1 -Planes entra -DryRun"
+          "orchestratorCommand": "deploy/scripts/deploy/Invoke-AvdControlPlanes.ps1 -Planes entra -DryRun"
         },
         "swarmAction": "host.drain",
         "swarmKql": "wvd-control-plane-changes-7d.kql"
@@ -1307,7 +1307,7 @@
           "repo": "avd-ops/avd-intune",
           "deployEntrypoint": "scripts/Deploy-AvdIntune.ps1",
           "manifest": "intune-manifest.json",
-          "orchestratorCommand": "./scripts/deploy/Invoke-AvdControlPlanes.ps1 -Planes intune -DryRun"
+          "orchestratorCommand": "deploy/scripts/deploy/Invoke-AvdControlPlanes.ps1 -Planes intune -DryRun"
         },
         "swarmAction": "host.drain",
         "swarmKql": "wvd-connection-errors-last-24h.kql"
@@ -1368,7 +1368,7 @@
           "repo": "avd-ops/avd-intune",
           "deployEntrypoint": "scripts/Deploy-AvdIntune.ps1",
           "manifest": "intune-manifest.json",
-          "orchestratorCommand": "./scripts/deploy/Invoke-AvdControlPlanes.ps1 -Planes intune -DryRun"
+          "orchestratorCommand": "deploy/scripts/deploy/Invoke-AvdControlPlanes.ps1 -Planes intune -DryRun"
         },
         "swarmAction": "host.restart-agent",
         "swarmKql": "wvd-agent-health-latest-7d.kql"
@@ -1427,7 +1427,7 @@
           "repo": "avd-ops/avd-m365",
           "deployEntrypoint": "scripts/Deploy-AvdM365.ps1",
           "manifest": "m365-manifest.json",
-          "orchestratorCommand": "./scripts/deploy/Invoke-AvdControlPlanes.ps1 -Planes m365 -DryRun"
+          "orchestratorCommand": "deploy/scripts/deploy/Invoke-AvdControlPlanes.ps1 -Planes m365 -DryRun"
         },
         "swarmAction": "host.drain",
         "swarmKql": "wvd-control-plane-changes-7d.kql"

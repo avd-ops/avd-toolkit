@@ -1,4 +1,4 @@
-# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """Section G black-box acceptance & security suite for ADR 0074 Wave 3 (workload-placement/v1)."""
 
 from __future__ import annotations
@@ -777,7 +777,7 @@ class G5OAuthScopesAndKillSwitchTests(unittest.TestCase):
 class G6Tier2FailClosedProxyAndAgentApiTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
-        if not (ROOT / "buddy/app/icons/icon-512.png").is_file():
+        if not (ROOT.parent / "portals/workbench/icons/icon-512.png").is_file():
             build_buddy_icons.build_icons(ROOT)
 
     def test_buddy_tier2_proxy_fail_closed_and_no_store_headers(self) -> None:
@@ -1272,7 +1272,7 @@ const tabs = ["posture", "mission", "plan", "evidence", "deploy", "benchmark", "
 });
 const fxCtx = { window: {} };
 fxCtx.globalThis = fxCtx;
-vm.runInNewContext(fs.readFileSync("buddy/app/fixtures.js", "utf8"), fxCtx);
+vm.runInNewContext(fs.readFileSync("../portals/workbench/fixtures.js", "utf8"), fxCtx);
 const wbCtx = {
   URL, URLSearchParams, Set, Map, Object, Array, Number, String, Boolean, Math, JSON,
   console, setTimeout, clearTimeout,
@@ -1306,7 +1306,7 @@ const wbCtx = {
   },
 };
 wbCtx.globalThis = wbCtx;
-vm.runInNewContext(fs.readFileSync("buddy/app/workbench.js", "utf8"), wbCtx);
+vm.runInNewContext(fs.readFileSync("../portals/workbench/workbench.js", "utf8"), wbCtx);
 const bridge = wbCtx.window.AVDWorkbenchBridge;
 const api = wbCtx.window.AvdWorkbench;
 bridge.onStatusUpdate({ runtimeTier: "hosted", workloadPlacementEnabled: true, missionOverviewEnabled: true });
@@ -1357,7 +1357,7 @@ class G9BundleBudgetAndFixtureValidationTests(unittest.TestCase):
                 (
                     'const fs=require("fs"),vm=require("vm");'
                     'const ctx={window:{}};ctx.globalThis=ctx;'
-                    'vm.runInNewContext(fs.readFileSync("buddy/app/fixtures.js","utf8"),ctx);'
+                    'vm.runInNewContext(fs.readFileSync("../portals/workbench/fixtures.js","utf8"),ctx);'
                     'console.log(JSON.stringify(ctx.window.AVD_BUDDY_FIXTURES));'
                 ),
             ],
@@ -1371,8 +1371,8 @@ class G9BundleBudgetAndFixtureValidationTests(unittest.TestCase):
         registry = contracts.ArtifactSchemaRegistry(ROOT)
         registry.validate_envelope(fx["DEMO_WORKLOAD_PLACEMENT"])
 
-        # Also check that total gzipped JS in buddy/app meets 60 KiB cap
-        app_dir = ROOT / "buddy/app"
+        # Also check that total gzipped JS in portals/workbench meets 60 KiB cap
+        app_dir = ROOT.parent / "portals/workbench"
         zb_gz = sum(
             len(gzip.compress((app_dir / f).read_bytes(), mtime=0))
             for f in ("app.js", "workbench.js", "fixtures.js", "sw.js")
@@ -1654,7 +1654,7 @@ const cmdItems = ["artifact:posture", "artifact:placement", "slash:/rightsize", 
 
 const fxCtx = { window: {} };
 fxCtx.globalThis = fxCtx;
-vm.runInNewContext(fs.readFileSync("buddy/app/fixtures.js", "utf8"), fxCtx);
+vm.runInNewContext(fs.readFileSync("../portals/workbench/fixtures.js", "utf8"), fxCtx);
 
 const fetchUrls = [];
 const wbCtx = {
@@ -1686,11 +1686,11 @@ const wbCtx = {
   },
 };
 wbCtx.globalThis = wbCtx;
-vm.runInNewContext(fs.readFileSync("buddy/app/workbench.js", "utf8"), wbCtx);
+vm.runInNewContext(fs.readFileSync("../portals/workbench/workbench.js", "utf8"), wbCtx);
 
-const appSrc = fs.readFileSync("buddy/app/app.js", "utf8");
+const appSrc = fs.readFileSync("../portals/workbench/app.js", "utf8");
 const m = appSrc.match(/function forwardTurnArtifact\(turnResult\)\s*\{[\s\S]*?\n  \}/);
-assert(m, "forwardTurnArtifact not found in buddy/app/app.js");
+assert(m, "forwardTurnArtifact not found in portals/workbench/app.js");
 const forwardTurnArtifact = vm.runInNewContext(m[0] + "\nforwardTurnArtifact;", {
   window: wbCtx.window,
   Boolean,

@@ -1,4 +1,4 @@
-# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """Tests for scripts/check_adapters.py (core-and-adapters.md section 3.6; decision 0009; red team P-5)."""
 
 import copy

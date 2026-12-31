@@ -1,4 +1,4 @@
-# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """avd-swarm-mcp (Phase A, local stdio): zero Azure writes, frozen 12-tool allowlist, redacted-by-default egress."""
 
 from __future__ import annotations

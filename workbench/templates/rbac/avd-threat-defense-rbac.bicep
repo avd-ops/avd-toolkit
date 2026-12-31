@@ -1,5 +1,5 @@
 // Least-privilege Resource Group RBAC template for AVD Threat Defense L2 C9 Playbooks (Wave 3: P1 and P2).
-// Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+// Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 //
 // SECURITY NOTICE & HONEST LIMITS:
 // - P1 (`host.rdp-lockdown`, AVD-T06 / AVD-T08): Grants `Microsoft.DesktopVirtualization/hostPools/read` and

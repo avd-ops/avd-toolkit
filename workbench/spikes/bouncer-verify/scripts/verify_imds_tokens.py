@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """Runs inside a short-lived ACI with UAMIs assigned to verify §6 app-only IMDS token assumptions.
 
 Tests:

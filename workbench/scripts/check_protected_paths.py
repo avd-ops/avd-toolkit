@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """Generates and verifies the JSON sidecar for governance/protected-paths.yml.
 
 Uses yaml.safe_load to parse governance/protected-paths.yml, computes the SHA-256 digest of its raw

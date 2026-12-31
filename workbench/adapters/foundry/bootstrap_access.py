@@ -1,4 +1,4 @@
-# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 """Two-phase --plan / --apply / --revoke RBAC bootstrap for Foundry hosted agents (stdlib only).
 
 Adopts the post-creation bootstrap pattern from Azure/agent-landing-zone ADR-0013:

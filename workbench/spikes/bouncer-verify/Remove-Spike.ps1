@@ -1,5 +1,5 @@
 # avd-swarm bouncer verification spike: idempotent teardown of Entra + Azure resources.
-# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 <#
 .SYNOPSIS
 Deletes the disposable Entra ID objects (from entra-state.json) and the disposable Azure resource group,

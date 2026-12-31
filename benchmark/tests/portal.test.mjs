@@ -1,6 +1,6 @@
-/* Personal project, not for production, as is; not affiliated with the author's employer or Microsoft. MIT.
-   tests/portal.test.mjs: verifies the avd-benchmark Explorer & Runner Portal, vendored design system,
-   standalone Cloud Shell command blocks (lesson 0015), C25 corpus, and benchmark-core.js pure functions. */
+/* Community research project, not for production, as is; not affiliated with the author's employer or Microsoft. MIT.
+   tests/portal.test.mjs: verifies the consolidated AVD Benchmark Explorer & Runner Portal (../portals/benchmark/),
+   vendored design system (../portals/assets/), standalone Cloud Shell command blocks (lesson 0015), C25 corpus, and benchmark-core.js pure functions. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -11,8 +11,10 @@ import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
+const repoRoot = resolve(root, '..');
 const read = (f) => readFileSync(join(root, f), 'utf8');
-const core = require('../site/portal/benchmark-core.js');
+const readPortal = (f) => readFileSync(join(repoRoot, 'portals', f), 'utf8');
+const core = require('../../portals/benchmark/benchmark-core.js');
 
 const walk = (dir) => readdirSync(dir).flatMap((name) => {
   const p = join(dir, name);
@@ -34,11 +36,12 @@ test('README and LICENSE keep the avd-ops brand line and research-only warning b
 });
 
 test('portal HTML follows all avd-ops portal rules: shell portal class, notice before first h2, no inline styles, no partner/HCL names, credit line', () => {
-  const html = read('site/portal/index.html');
+  assert.equal(existsSync(join(root, 'site')), false, 'legacy benchmark/site/ mirror must be removed');
+  const html = readPortal('benchmark/index.html');
   assert.match(html, /<body class="shell portal">/);
   const beforeH2 = html.split('<h2')[0];
   for (const re of [
-    /Personal project\. Research and learning only\. Not for production\. No warranty\./,
+    /Community research project\. Use at your own risk\. No warranty\./,
     /Not affiliated with, endorsed by or supported by my employer/,
     /Don't run any of it in production\./,
     /"as is", without warranty of any kind/,
@@ -52,49 +55,49 @@ test('portal HTML follows all avd-ops portal rules: shell portal class, notice b
   assert.match(html, /Validate &amp; Submit Benchmark Evidence<span class="dev-id"> \(C25\)<\/span>/);
   assert.match(html, /<p class="credit">A <a href="https:\/\/prignano\.ai\/">prignano\.ai<\/a> production<\/p>/);
 
-  for (const f of ['site/portal/index.html', 'site/portal/portal.css', 'site/portal/benchmark-core.js', 'site/portal/portal.js']) {
-    const content = read(f);
+  for (const f of ['benchmark/index.html', 'benchmark/portal.css', 'benchmark/benchmark-core.js', 'benchmark/portal.js']) {
+    const content = readPortal(f);
     assert.doesNotMatch(content, /liquidware|nerdio|login ?vsi|goliath|terraform|packer|\.tf\b/i, `${f} names partner or HCL tooling`);
     assert.doesNotMatch(content, /[^\x00-\x7e]/, `${f} must stay strictly ASCII`);
   }
 
-  for (const f of ['site/portal/benchmark-core.js', 'site/portal/portal.js']) {
-    assert.doesNotMatch(read(f), /\beval\s*\(|new Function|innerHTML|outerHTML|insertAdjacentHTML|document\.write/, `${f} uses unsafe DOM APIs`);
+  for (const f of ['benchmark/benchmark-core.js', 'benchmark/portal.js']) {
+    assert.doesNotMatch(readPortal(f), /\beval\s*\(|new Function|innerHTML|outerHTML|insertAdjacentHTML|document\.write/, `${f} uses unsafe DOM APIs`);
   }
 });
 
-test('vendored design system in site/assets/ matches MANIFEST.json hashes and portal.css uses only design-system tokens', () => {
-  const manifest = JSON.parse(read('site/assets/MANIFEST.json'));
-  const baseCss = read('site/assets/avd-ops.css');
+test('vendored design system in portals/assets/ matches MANIFEST.json hashes and portal.css uses only design-system tokens', () => {
+  const manifest = JSON.parse(readPortal('assets/MANIFEST.json'));
+  const baseCss = readPortal('assets/avd-ops.css');
   assert.ok(baseCss.startsWith(`/* avd-ops design system v${manifest.version} `), 'avd-ops.css header version mismatch');
 
   for (const [relPath, expectedSha] of Object.entries(manifest.files)) {
-    const full = join(root, 'site/assets', relPath);
+    const full = join(repoRoot, 'portals/assets', relPath);
     assert.ok(existsSync(full), `missing vendored asset ${relPath}`);
     const actualSha = createHash('sha256').update(readFileSync(full)).digest('hex');
     assert.equal(actualSha, expectedSha, `${relPath} hash mismatch`);
   }
 
-  const portalCss = read('site/portal/portal.css');
+  const portalCss = readPortal('benchmark/portal.css');
   assert.doesNotMatch(portalCss, /#[0-9a-fA-F]{3,6}\b|rgba?\(|:root|@font-face/, 'portal.css must use design system tokens only');
   const definedTokens = new Set([...baseCss.matchAll(/(--[\w-]+):/g)].map((m) => m[1]));
   for (const [, token] of portalCss.matchAll(/var\((--[\w-]+)/g)) {
     assert.ok(definedTokens.has(token), `${token} is not defined in avd-ops.css`);
   }
 
-  const html = read('site/portal/index.html');
+  const html = readPortal('benchmark/index.html');
   for (const [, href] of html.matchAll(/(?:href|src)="([^"]+)"/g)) {
     if (/^(https?:|mailto:|#|\.\/$)/.test(href)) continue;
-    const target = join(root, dirname('site/portal/index.html'), href.split('#')[0]);
+    const target = join(repoRoot, 'portals', dirname('benchmark/index.html'), href.split('#')[0]);
     assert.ok(existsSync(target), `unresolved relative link ${href}`);
   }
 });
 
 test('every command block in HTML and benchmark-core.js stands alone in Cloud Shell (lesson 0015)', () => {
-  const html = read('site/portal/index.html');
+  const html = readPortal('benchmark/index.html');
   for (const [, block] of html.matchAll(/<pre[^>]*>([\s\S]*?)<\/pre>/g)) {
-    assert.match(block, /git clone https:\/\/github\.com\/avd-ops\/avd-benchmark\.git/);
-    assert.match(block, /Set-Location ~\/avd-benchmark; git checkout -q \w+; git pull -q --ff-only/);
+    assert.match(block, /git clone https:\/\/github\.com\/avd-ops\/avd-toolkit\.git/);
+    assert.match(block, /Set-Location ~\/avd-toolkit\/benchmark; git checkout -q \w+; git pull -q --ff-only/);
     assert.doesNotMatch(block, /\.\.\.|\\\n/);
   }
 
@@ -105,8 +108,8 @@ test('every command block in HTML and benchmark-core.js stands alone in Cloud Sh
     osDiskType: 'Ephemeral',
     mode: 'OfflineFixture'
   });
-  assert.match(pwshBlock.command, /git clone https:\/\/github\.com\/avd-ops\/avd-benchmark\.git ~\/avd-benchmark/);
-  assert.match(pwshBlock.command, /Set-Location ~\/avd-benchmark; git checkout -q main; git pull -q --ff-only/);
+  assert.match(pwshBlock.command, /git clone https:\/\/github\.com\/avd-ops\/avd-toolkit\.git ~\/avd-toolkit/);
+  assert.match(pwshBlock.command, /Set-Location ~\/avd-toolkit\/benchmark; git checkout -q main; git pull -q --ff-only/);
   assert.match(pwshBlock.command, /-ProfileId storage-fslogix-io/);
   assert.doesNotMatch(pwshBlock.command, /\.\.\.|\\\n/);
 
@@ -116,8 +119,8 @@ test('every command block in HTML and benchmark-core.js stands alone in Cloud Sh
     vmSku: 'Standard_E4s_v5',
     mode: 'OfflineFixture'
   });
-  assert.match(bashBlock.command, /git clone https:\/\/github\.com\/avd-ops\/avd-benchmark\.git "\$HOME\/avd-benchmark"/);
-  assert.match(bashBlock.command, /cd "\$HOME\/avd-benchmark" && git checkout -q main && git pull -q --ff-only/);
+  assert.match(bashBlock.command, /git clone https:\/\/github\.com\/avd-ops\/avd-toolkit\.git "\$HOME\/avd-toolkit"/);
+  assert.match(bashBlock.command, /cd "\$HOME\/avd-toolkit\/benchmark" && git checkout -q main && git pull -q --ff-only/);
   assert.match(bashBlock.command, /--profile host-logon-storm/);
   assert.doesNotMatch(bashBlock.command, /\.\.\.|\\\n/);
 });
@@ -142,7 +145,7 @@ test('benchmark-core.js enforces SandboxBatch approval gate and validates all se
   assert.equal(approved.approvalCheck.approved, true);
   assert.match(approved.command, /-SandboxBatchApproval 'go batch bm-01 \$12\.5'/);
 
-  const corpus = JSON.parse(read('site/portal/corpus.json'));
+  const corpus = JSON.parse(readPortal('benchmark/corpus.json'));
   assert.equal(corpus.schema, 'avd-benchmark-corpus/v1');
   assert.equal(corpus.profiles.length, 6);
   assert.ok(corpus.records.length >= 6);
@@ -162,7 +165,7 @@ test('benchmark-core.js enforces SandboxBatch approval gate and validates all se
   assert.equal(compared[0].bars.length, 3);
 
   const issueUrl = core.buildSubmissionIssueUrl(corpus.records[0]);
-  assert.match(issueUrl, /^https:\/\/github\.com\/avd-ops\/avd-assess\/issues\/new\?.*template=baseline-evidence\.yml/);
+  assert.match(issueUrl, /^https:\/\/github\.com\/avd-ops\/avd-toolkit\/issues\/new\?.*template=baseline-evidence\.yml/);
 
   const dirty = JSON.parse(JSON.stringify(corpus.records[0]));
   dirty.id = 'bm-20261028-123e4567-e89b-12d3-a456-426614174000';
@@ -185,8 +188,8 @@ test('benchmark-core.js enforces SandboxBatch approval gate and validates all se
   assert.equal(core.filterCorpus([corpus.records[0], eucRec], { includeExternal: true }).length, 2);
   assert.equal(core.compareRecords(eucRec, null)[0].generatorKind, 'euc-score-byo');
   assert.equal(core.compareRecords(eucRec, null)[0].generatorPersona, 'knowledge-worker');
-  assert.match(read('site/portal/index.html'), /id="filter-generator"/);
-  assert.match(read('site/portal/portal.js'), /eucscore\.com\/freeware\//);
+  assert.match(readPortal('benchmark/index.html'), /id="filter-generator"/);
+  assert.match(readPortal('benchmark/portal.js'), /eucscore\.com\/freeware\//);
 });
 
 test('portal supports four clouds, FederalAVD identity/storage options, and active C32 GPU SKUs', () => {
@@ -255,7 +258,7 @@ test('portal supports v6 D/E-series VM SKUs matching AvdBenchmark.psm1', () => {
 });
 
 test('corpus.json and filterCorpusForCatalog quarantine observational-only, OfflineFixture, estate, fixture, and non-azure placements', () => {
-  const corpus = JSON.parse(read('site/portal/corpus.json'));
+  const corpus = JSON.parse(readPortal('benchmark/corpus.json'));
   for (const rec of corpus.records) {
     assert.notEqual(rec.inferenceClass, 'observational-only');
     assert.notEqual(rec.mode, 'OfflineFixture');
@@ -281,6 +284,6 @@ test('corpus.json and filterCorpusForCatalog quarantine observational-only, Offl
   assert.equal(filtered.length, 1);
   assert.equal(filtered[0].id, baseRec.id);
 
-  const html = read('site/portal/index.html');
+  const html = readPortal('benchmark/index.html');
   assert.match(html, /id="c25-submit-link"[^>]*rel="noopener noreferrer"/);
 });
