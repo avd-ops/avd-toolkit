@@ -144,7 +144,23 @@ jobs:
             echo "::error::HCL files forbidden in avd-toolkit: $hcl_files"
             exit 1
           fi
-          python3 workbench/scripts/check_workflows.py .github/workflows/ci-gate.yml .github/workflows/codeql.yml .github/workflows/release-standards.yml .github/workflows/release-deploy.yml .github/workflows/release-benchmark.yml .github/workflows/release-workbench.yml workbench/templates/workflows/*.yml
+          wf_args=(
+            .github/workflows/ci-gate.yml
+            .github/workflows/codeql.yml
+            .github/workflows/release-standards.yml
+            .github/workflows/release-deploy.yml
+            .github/workflows/release-benchmark.yml
+            .github/workflows/release-workbench.yml
+            .github/workflows/buddy-image.yml
+            .github/workflows/mcp-image.yml
+            .github/workflows/agent-api-image.yml
+            .github/workflows/alert-job-image.yml
+            workbench/templates/workflows/*.yml
+          )
+          if [ -f .github/workflows/hygiene.yml ]; then
+            wf_args+=(.github/workflows/hygiene.yml)
+          fi
+          python3 workbench/scripts/check_workflows.py --public "${wf_args[@]}"
 
   standards:
     name: Standards checks
