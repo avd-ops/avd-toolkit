@@ -5,7 +5,7 @@
 # - Stage 1 installs pinned spikes/s1a/agent_api/requirements.txt into /opt/pydeps and stages runtime modules.
 # - Stage 2 runs on shell-less distroless python3-debian13:nonroot (UID 65532) with root-owned read-only /app.
 
-FROM python:3.13-slim-trixie AS builder
+FROM python:3.15-slim-trixie AS builder
 
 WORKDIR /app
 
