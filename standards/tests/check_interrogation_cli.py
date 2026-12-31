@@ -218,7 +218,7 @@ with tempfile.TemporaryDirectory() as tmp:
     check(intake_v2["useCases"] == ["knowledge-worker"], "intake v2 missing useCases")
     check(intake_v2["interrogation"]["designFingerprint"] == bundle["designFingerprint"], "designFingerprint mismatch")
     check(intake_v2["hasSuppressedSmallCohorts"] is False, "expected hasSuppressedSmallCohorts=False")
-    check("Community research project, not for production" in md_text, "decision register missing disclaimer")
+    check("Community research project. Use at your own risk. No warranty." in md_text, "decision register missing disclaimer")
     check(bundle["designFingerprint"] in md_text, "decision register missing designFingerprint")
 
     # Verify scope prefixes on decisions[] (est.*, sub.*, hp.*)
