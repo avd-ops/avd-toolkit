@@ -79,7 +79,7 @@ This checklist is the release parity contract for **AVD Workbench** (`workbench/
 - [x] **Classic `<script src="...">` only:** Zero `type="module"` attributes in HTML or JS (prevents `file://` CORS failure when opened locally in Chromium/Edge/Firefox); `<script defer>` preserved on body scripts.
 - [x] **SRI stripped for `file://` (`H2`):** `integrity="..."` and `crossorigin` attributes are stripped from offline `.zip` HTML so Chromium/Edge do not fail SRI checks on `file://` null origins, while hosted SWA HTML keeps verified SHA-384 SRI.
 - [x] **Zero remote CDN dependencies & 4-font subsetting:** Zero external `<script src="http...">`, `<link href="http...">`, `unpkg`, `jsdelivr`, `cdnjs`, or `fonts.googleapis.com` URLs; all CSS, SVG brand marks, and strictly the 4 core `.woff2` fonts (`88,108 B` raw) + `fonts/LICENSE` are bundled inside each archive.
-- [x] **Zero broken relative paths:** `../assets/` is rewritten to `assets/` in the archived `index.html`, self-referential `.zip` download links are stripped, relative inter-surface links (`../`, `../portal/`, `../assess/`, `../status/`, `../deploy/`, `../interrogate/`) are rewritten to canonical `https://avd-ops.app/...` URLs, and every remaining relative `href`/`src` resolves to a member inside the `.zip`.
+- [x] **Zero broken relative paths:** `../assets/` is rewritten to `assets/` in the archived `index.html`, self-referential `.zip` download links are stripped, relative inter-surface links (`../`, `../portal/`, `../assess/`, `../status/`, `../deploy/`, `../interrogate/`, `../intake/`) are rewritten to canonical `https://avd-ops.app/...` URLs, and every remaining relative `href`/`src` resolves to a member inside the `.zip`.
 - [x] **Encoding & hygiene:** All text/code assets use LF (`\n`, zero `\r\n`) and zero UTF-8 BOM.
 
 ---
@@ -120,7 +120,7 @@ No external portal or tool folds into Workbench unless **all seven** criteria pa
 | **Benchmark** (`avd-benchmark`) | `/benchmark/` (external) | **Separate (Permanent)** | Heavy empirical C#/.NET `FlaUI.UIA3` / `C25` corpus explorer; exceeds shell budget and lives outside core UI loop (preview card only in Workbench). |
 | **Linecheck** (`site/linecheck/`) | `/linecheck/` (external) | **Separate (Permanent)** | Standalone browser RTT probe requiring distinct `connect-src` reachability incompatible with Zone A `connect-src 'none'` and Zone B `connect-src 'self'`. |
 | **Customizer** (`/customizer/`) | `/customizer/` (external) | **Separate (Permanent)** | Generate-and-download-only theme/palette starter with zero in-app apply path; Workbench reads shared `adopter-palettes.css` presets directly. |
-| **Interrogate** (`site/interrogate/`) | `/interrogate/` (external) | **Separate (Gate Blocked)** | Blocked on Point 1 (`avd-ops` ADR 0065 remains `proposed`) and Point 2 (inline `<style>` / `'unsafe-inline'` incompatible with Zone B CSP). |
+| **Intake** (`Design Intake`, `site/interrogate/`) | `/intake/` (`301` from `/interrogate/*`, external) | **Separate (Gate Blocked)** | Blocked on Point 1 (`avd-ops` ADR 0065 remains `proposed`) and Point 2 (inline `<style>` / `'unsafe-inline'` incompatible with Zone B CSP). |
 | **Second Brain Lineage** (`second-brain-lineage/v1`) | Phase 3 tab | **Separate (Pending Gate)** | Held out of v1 active tabs until Phase 3 parity and Points 1–7 pass. |
 
 ---

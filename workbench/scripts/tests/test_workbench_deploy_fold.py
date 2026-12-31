@@ -226,7 +226,7 @@ class WorkbenchDeployFoldTests(unittest.TestCase):
         parser = _DeployHtmlAuditParser()
         parser.feed(deploy_html)
         self.assertIn(("https://workbench.avd-ops.app/", "true"), parser.switcher_links)
-        self.assertIn(("https://avd-ops.app/interrogate/", None), parser.switcher_links)
+        self.assertIn(("https://avd-ops.app/intake/", None), parser.switcher_links)
         self.assertIn("federalavd-deploy-offline.zip", parser.anchor_hrefs)
 
         # Standalone tools remain external/separate (never folded into portals/deploy/)

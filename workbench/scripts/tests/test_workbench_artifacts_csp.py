@@ -146,7 +146,7 @@ class ArtifactContractUnitTests(unittest.TestCase):
         sample = (
             '<link rel="stylesheet" href="../assets/avd-ops.css" integrity="sha384-abc" crossorigin="anonymous">'
             '<nav><a href="../">Workbench</a><a href="../portal/">Assess</a><a href="./" aria-current="true">Deploy</a></nav>'
-            '<a href="../interrogate/">Interrogate</a>'
+            '<a href="../interrogate/">Intake</a>'
             '<p><a href="federalavd-deploy-offline.zip" download="federalavd-deploy-offline.zip">download the offline archive (.zip)</a></p>'
             '<a class="btnlink secondary" href="federalavd-deploy-offline.zip" download="federalavd-deploy-offline.zip">Download offline archive (.zip)</a>'
             '<a class="btnlink secondary" href="avd-assess-offline.zip" download="avd-assess-offline.zip">Download offline archive (.zip)</a>'
@@ -161,7 +161,7 @@ class ArtifactContractUnitTests(unittest.TestCase):
         self.assertIn('defer src="assets/engine/core.js"', rewritten)
         self.assertIn('href="https://avd-ops.app/workbench/"', rewritten)
         self.assertIn('href="https://avd-ops.app/assess/"', rewritten)
-        self.assertIn('href="https://avd-ops.app/interrogate/"', rewritten)
+        self.assertIn('href="https://avd-ops.app/intake/"', rewritten)
         self.assertIn('href="index.html"', rewritten)
         self.assertNotIn("federalavd-deploy-offline.zip", rewritten)
         self.assertNotIn("avd-assess-offline.zip", rewritten)

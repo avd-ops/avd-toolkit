@@ -260,7 +260,7 @@
       return hostedStaticBaseUrl + clean;
     }
     if (runtimeTier === "demo") {
-      const mapped = clean === "assess/" ? "interrogate/" : clean;
+      const mapped = clean === "assess/" ? "intake/" : clean;
       return hostedStaticBaseUrl + mapped;
     }
     return clean;

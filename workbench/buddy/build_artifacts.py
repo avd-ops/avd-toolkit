@@ -268,8 +268,8 @@ def rewrite_offline_html(html: str) -> str:
         out,
     )
     out = re.sub(
-        r'href=(["\'])\.\./interrogate/(?:index\.html)?\1',
-        r'href=\1https://avd-ops.app/interrogate/\1',
+        r'href=(["\'])\.\./(?:interrogate|intake)/(?:index\.html)?\1',
+        r'href=\1https://avd-ops.app/intake/\1',
         out,
     )
     out = re.sub(

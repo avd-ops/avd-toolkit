@@ -138,7 +138,7 @@ class AssessStatusFoldStaticTests(unittest.TestCase):
             r'<script\s+src="\.\./assets/portal-theme\.js"\s+integrity="sha384-[A-Za-z0-9+/=]+"(?:\s+crossorigin="anonymous")?\s*></script>',
         )
         self.assertNotIn('src="../assets/theme.js"', wb_html)
-        self.assertIn('href="https://avd-ops.app/interrogate/"', wb_html)
+        self.assertIn('href="https://avd-ops.app/intake/"', wb_html)
         self.assertIn('href="https://avd-ops.app/status/"', wb_html)
 
         sw_js = (APP_DIR / "sw.js").read_text(encoding="utf-8")
