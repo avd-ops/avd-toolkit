@@ -24,6 +24,18 @@ Part of [avd-ops](https://avd-ops.dev/), the open toolkit for Azure Virtual Desk
 
 Read-only estate collection lives separately in [`avd-ops/avd-inspect`](https://github.com/avd-ops/avd-inspect) to preserve a physical repository-level trust boundary.
 
+## How it connects
+
+| Direction | Repo / Layer | Relationship |
+|---|---|---|
+| Front door | [avd-ops](https://github.com/avd-ops/avd-ops#readme) | Website, centralized knowledge base (`docs/knowledge/`), reusable CI workflows, and [avd-toolkit docs](https://avd-ops.dev/docs/repos/avd-toolkit.html) |
+| Upstream sensor | [avd-inspect](https://github.com/avd-ops/avd-inspect#readme) | Standalone read-only PowerShell collector, validator, drift engine, and `/interrogate/` portal supplying redacted `C11`/`C21`/`C25`/`C27` facts |
+| Standards (`standards/`) | [`standards/`](standards/README.md) | Zero-Azure assessment method (`method.json`), JSON schemas, citation graph, sizing/cost catalogs, and threat register |
+| Deploy (`deploy/`) | [`deploy/`](deploy/README.md) | AI-assisted AVD and Windows 365 landing-zone front door and `planes/` overlays (ADR 0078) consuming `standards/` contracts and checked for drift by `avd-inspect` |
+| Benchmark (`benchmark/`) | [`benchmark/`](benchmark/README.md) | Dual-ended `net48` RPA harness, two-tier sandbox runner (`scripts/runner/`), and fleet kit (`infra/guard/`) pairing `avd-inspect` observations with synthetic runs |
+| Workbench (`workbench/`) | [`workbench/`](workbench/README.md) | Governed Zone B triage, MCP server, policy gate, remediation engine, and ACA runner consuming redacted `avd-inspect` `C11` facts and `standards/` schemas |
+| Portals (`portals/`) | [`portals/`](portals/) | Static browser portals (`benchmark/`, `workbench/`, `deploy/`, `remediate/`) served via `avd-ops.app` / `workbench.avd-ops.app` |
+
 ## Component Releases (V2)
 
 Each component cuts independent SemVer tags:

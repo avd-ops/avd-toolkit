@@ -1,0 +1,27 @@
+name: hygiene
+
+# Cross-repo encoding, agent-safety, PR text, workflow hygiene, lifecycle, and lab-only notice checks via avd-ops (ADR 0046).
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  hygiene:
+    uses: avd-ops/avd-ops/.github/workflows/reusable-hygiene.yml@0509b16502164498f4ed127c161f6b916ae4d178 # main
+    permissions:
+      contents: read
+    with:
+      check-encoding: true
+      check-agent-safety: true
+      check-pr-text: true
+      check-workflows: true
+      check-lifecycle: true
+      check-ps-help: false
+      notice-profile: 'lab-only'
+      notice-files: 'README.md'
+      tools-ref: '0509b16502164498f4ed127c161f6b916ae4d178'
