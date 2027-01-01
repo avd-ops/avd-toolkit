@@ -1102,7 +1102,14 @@ Describe '9. Dual-Mode Batch Engine & Reverse Step D Teardown (Invoke-AvdBenchma
 `$work = { Set-Content -LiteralPath (Join-Path '$chArtDir' 'r.json') -Value '{"ok":true}' -Encoding utf8; `$ops.Add('workload'); return @{ exitCode = 0 } }
 `$uninst = { `$ops.Add('d2-uninstall'); return `$true }
 `$dealloc = { `$ops.Add('d3-deallocate'); return `$true }
-`$kql = { `$ops.Add('d3-kql'); return @{ WVDConnections = 'row1' } }
+`$kql = {
+    param(`$ctx)
+    `$ops.Add('d3-kql')
+    if (`$ctx['tables'] -notcontains 'WVDConnectionGraphicsDataPreview' -or `$ctx['tables'] -contains 'WVDConnectionGraphicsData') {
+        throw "Unexpected KQL tables: `$(`$ctx['tables'] -join ',')"
+    }
+    return @{ WVDConnections = 'row1' }
+}
 `$tear = { param(`$ctx) `$ops.Add("d`$(if (`$ctx['scope'] -eq 'batch-rg') { '4' } else { '5' })-`$(`$ctx['scope'])"); return `$true }
 `$rgdiff = { `$ops.Add('d6-rgdiff'); return @{ leftovers = @('/subscriptions/22222222-2222-2222-2222-222222222222/resourceGroups/avd-bm-batch-leftover') } }
 & '$($script:EngineScript)' -BatchFile '$($inp.BatchPath)' -ApprovalFile '$($inp.ApprovalPath)' -GroupId 'g1-density' -RequireUnattended -TenantId '66666666-6666-6666-6666-666666666666' -ApprovedSubscriptions @('22222222-2222-2222-2222-222222222222') -ManifestOutputPath '$chMan' -RedactedArtifactDir '$chArtDir' -ClaimHandler { `$ops.Add('claim'); `$true } -StageRegistrar { `$ops.Add('register'); `$true } -WorkloadExecutor `$work -SutUninstaller `$uninst -SutDeallocator `$dealloc -KqlCollector `$kql -TeardownExecutor `$tear -ResourceGraphDiffer `$rgdiff -NowUtc ([datetimeoffset]::Parse('2026-12-26T18:10:00Z'))
@@ -2202,6 +2209,8 @@ function Get-AzContext { return `$null }
             return @()
         }
         $seenTables.Count | Should -Be 7
+        $seenTables.Contains('WVDConnectionGraphicsDataPreview') | Should -BeTrue
+        $seenTables.Contains('WVDConnectionGraphicsData') | Should -BeFalse
         $kqlOk.Converged | Should -BeTrue
         $kqlOk.KqlRedactedSha256 | Should -Match '^[0-9a-f]{64}$'
         Test-Path -LiteralPath $kqlOk.OutputPath -PathType Leaf | Should -BeTrue
@@ -2355,7 +2364,7 @@ function global:Invoke-WebRequest {
         }
     } | ConvertTo-Json -Depth 6 -Compress)
     if (`$script:kqlMode -eq 'partial-400') {
-        if (`$tbl -eq 'WVDConnectionGraphicsData') {
+        if (`$tbl -eq 'WVDConnectionGraphicsDataPreview') {
             return [pscustomobject]@{ StatusCode = 400; Content = `$unprovBody }
         }
         if (`$tbl -eq 'WVDConnections') {
@@ -2385,7 +2394,7 @@ function global:Invoke-WebRequest {
 `$out['partialConverged'] = [bool]`$resPartial.Converged
 `$out['partialTotalRows'] = [int]`$resPartial.TotalRows
 `$out['partialSha'] = [string]`$resPartial.KqlRedactedSha256
-`$out['partialGraphicsCount'] = @(`$partialDoc['tables']['WVDConnectionGraphicsData']).Count
+`$out['partialGraphicsCount'] = @(`$partialDoc['tables']['WVDConnectionGraphicsDataPreview']).Count
 
 `$script:kqlMode = 'all-400'
 try {

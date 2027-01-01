@@ -9,6 +9,7 @@ import hashlib
 import json
 import os
 import re
+import secrets
 import subprocess
 import sys
 from datetime import UTC, date, datetime
@@ -898,12 +899,18 @@ def sanitize_ci_stderr(stderr: str, max_chars: int = 1000) -> str:
     return s
 
 
-def format_stop_commands_block(text: str, token: str) -> str:
+def format_stop_commands_block(text: str, token: str | None = None) -> str:
     """Wrap sanitized stderr inside GitHub Actions ::stop-commands:: markers using a safe token."""
-    if not isinstance(token, str) or not STOP_TOKEN_RE.fullmatch(token):
-        raise ValueError(f"unsafe stop-commands token: {token!r}")
-    clean = sanitize_ci_stderr(text).replace(f"::{token}::", "")
-    return f"::stop-commands::{token}\n{clean}\n::{token}::"
+    tok = secrets.token_hex(16) if token is None else token
+    if not isinstance(tok, str) or not STOP_TOKEN_RE.fullmatch(tok):
+        raise ValueError(f"unsafe stop-commands token: {tok!r}")
+    clean = sanitize_ci_stderr(text)
+    marker = f"::{tok}::"
+    while marker in clean:
+        clean = clean.replace(marker, "")
+    while "::stop-commands::" in clean:
+        clean = clean.replace("::stop-commands::", "")
+    return f"::stop-commands::{tok}\n{clean}\n::{tok}::"
 
 
 def render_policy_blocked_comment(branch: str, commit_sha: str, run_url: str) -> str:
@@ -949,9 +956,10 @@ def _write_github_output(path_str: str | None, pairs: list[tuple[str, str]]) -> 
 def _has_human_activity(commits: list[dict], reviews: list[dict]) -> bool:
     for c in commits or []:
         author = c.get("author") or {}
+        commit_author = (c.get("commit") or {}).get("author") or {}
         login = (author.get("login") or c.get("authorName") or "").strip()
-        email = (c.get("authorEmail") or "").strip()
-        if login not in BOT_LOGINS and email not in BOT_LOGINS:
+        email = (c.get("authorEmail") or commit_author.get("email") or "").strip()
+        if login not in BOT_LOGINS or email not in BOT_LOGINS:
             return True
     return bool(reviews)
 
@@ -1113,7 +1121,7 @@ def _cmd_pr_create_or_fallback(args) -> int:
         return 0
 
     stderr_text = proc.stderr or ""
-    print(format_stop_commands_block(stderr_text, "avd_assess_stop_stderr"), file=sys.stderr)
+    print(format_stop_commands_block(stderr_text), file=sys.stderr)
     if is_pr_create_policy_blocked(stderr_text):
         print(f"::warning::{POLICY_403_SUBSTRING}; posting manual-PR notice instead.")
         if not args.issue_number:
@@ -1249,7 +1257,7 @@ def main(argv=None):
     p_fin.add_argument("--out", required=True)
 
     p_pr = sub.add_parser("pr-create-or-fallback", help="Create PR or post policy-403 fallback notice.")
-    p_pr.add_argument("--repo", default="avd-ops/avd-assess")
+    p_pr.add_argument("--repo", default="avd-ops/avd-toolkit")
     p_pr.add_argument("--branch", required=True)
     p_pr.add_argument("--base", default="main")
     p_pr.add_argument("--title", required=True)
@@ -1260,7 +1268,7 @@ def main(argv=None):
     p_pr.add_argument("--github-output", default="")
 
     p_cln = sub.add_parser("cleanup-orphan-branch", help="Delete bot-only expand branch when unpinnedIds == 0.")
-    p_cln.add_argument("--repo", default="avd-ops/avd-assess")
+    p_cln.add_argument("--repo", default="avd-ops/avd-toolkit")
     p_cln.add_argument("--branch", default="maintain/expand-rollup")
     p_cln.add_argument("--base", default="main")
     p_cln.add_argument("--drift-json", required=True)

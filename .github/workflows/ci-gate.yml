@@ -148,6 +148,7 @@ jobs:
             .github/workflows/ci-gate.yml
             .github/workflows/hygiene.yml
             .github/workflows/codeql.yml
+            .github/workflows/pins.yml
             .github/workflows/release-standards.yml
             .github/workflows/release-deploy.yml
             .github/workflows/release-benchmark.yml
@@ -179,7 +180,7 @@ jobs:
           python-version: '3.12'
       - name: Run standards checks and bundle dry-run
         run: |
-          python3 -m pip install --quiet pyyaml jsonschema
+          python3 -m pip install --no-cache-dir --quiet -r requirements.txt
           python3 scripts/check_all.py
           python3 scripts/bundle/build_bundle.py --check
           python3 scripts/bundle/build_bundle.py --out out
