@@ -9,6 +9,7 @@ import importlib.util
 import io
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -614,18 +615,30 @@ class AvdSwarmMcpPhaseATests(unittest.TestCase):
         self.assertEqual(proj["name"], "avd-swarm-mcp")
         self.assertEqual(proj["version"], avd_swarm_mcp.__version__)
         self.assertEqual(proj["version"], "0.4.0")
-        self.assertEqual(proj["dependencies"], ["mcp==2.3.0", "pyyaml==6.0.4"])
+        deps = proj["dependencies"]
+        self.assertEqual(len(deps), 2)
+        dep_map = {}
+        for spec in deps:
+            m = re.fullmatch(r"([a-z0-9_-]+)==([0-9]+)\.([0-9]+)\.([0-9]+)", spec)
+            self.assertIsNotNone(m, f"dependency must be exact-pinned: {spec!r}")
+            assert m is not None
+            dep_map[m.group(1)] = tuple(int(g) for g in m.groups()[1:])
+        self.assertEqual(set(dep_map), {"mcp", "pyyaml"})
+        self.assertGreaterEqual(dep_map["pyyaml"], (6, 0, 4))
         force_inc = pyproject["tool"]["hatch"]["build"]["targets"]["wheel"]["force-include"]
         self.assertIn("contracts/cloud-environments.json", force_inc)
 
         dockerfile = (ROOT / "mcp_server" / "Dockerfile").read_text(encoding="utf-8")
-        self.assertIn("mcp==2.3.0", dockerfile)
-        self.assertIn("pyyaml==6.0.4", dockerfile)
-        self.assertIn("avd_swarm_mcp-*.whl", dockerfile)
+        self.assertIn(
+            "pip install --no-cache-dir --target /opt/pydeps /tmp/wheels/avd_swarm_mcp-*.whl",
+            dockerfile,
+        )
+        self.assertNotIn("--no-deps", dockerfile)
+        self.assertNotIn("mcp==", dockerfile)
+        self.assertNotIn("pyyaml==", dockerfile)
         self.assertIn("FROM gcr.io/distroless/python3-debian13:nonroot", dockerfile)
         self.assertIn("USER nonroot", dockerfile)
         self.assertIn("chmod -R a-w /opt/pydeps", dockerfile)
-        self.assertNotIn("pyyaml==6.0.2", dockerfile)
 
 
 if __name__ == "__main__":

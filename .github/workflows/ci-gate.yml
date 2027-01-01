@@ -326,7 +326,7 @@ jobs:
           (cd workbench/remediate && node --test "tests/*.test.mjs")
       - name: MCP Phase A stdio server against pinned requirements
         run: |
-          python3 -m pip install --quiet mcp==2.3.0 pyyaml==6.0.4
+          python3 -c 'import subprocess, sys, tomllib; deps = tomllib.loads(open("workbench/pyproject.toml", encoding="utf-8").read())["project"]["dependencies"]; subprocess.check_call([sys.executable, "-m", "pip", "install", "--quiet", *deps])'
           (cd workbench && python3 -m unittest scripts/tests/test_avd_swarm_mcp.py -v)
       - name: Remediate PowerShell checks
         shell: pwsh
