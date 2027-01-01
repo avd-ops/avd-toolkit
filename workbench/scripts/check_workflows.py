@@ -3,7 +3,8 @@
 """Checks GitHub Actions workflow files against avd-swarm's workflow rules (spec section 5b, section 6b; governance section 2.4).
 
 W1  A public repository holds no write-path workflow: no job environment, no `id-token: write`
-    (or `write-all`), no Azure login step.
+    (or `write-all`), no Azure login step. Three narrow job shapes are exempt: GitHub Pages deploys,
+    release attestation, and the gated live benchmark (benchmark-live.yml, see is_gated_benchmark_job).
 W2  A step that opens a pull request uses a GitHub App installation token from
     actions/create-github-app-token in the same job, never GITHUB_TOKEN or github.token:
     events caused by the default token start no workflows, so the guard would never run.
@@ -11,6 +12,8 @@ W3  No `pull_request_target` trigger.
 W4  No `${{ github.event.* }}` or `${{ github.head_ref }}` inside a `run:` script; pass event text through `env:`.
 W5  A workflow started by an untrusted event (issues, comments, reviews, discussions, workflow_run,
     repository_dispatch, pull_request) asks for no `id-token: write` and reads no secret other than GITHUB_TOKEN.
+W6  A job that can mint an OIDC token or write repository contents installs Python packages only from a
+    hash-locked file (`pip install --require-hashes`) and no PowerShell module from the gallery.
 
 Usage: check_workflows.py [--public | --private] [FILE ...]
 Without files it checks .github/workflows/*.yml and templates/workflows/*.yml (W1 doesn't apply to
@@ -33,6 +36,9 @@ UNTRUSTED_EVENTS = {
 }
 EVENT_IN_RUN = re.compile(r"\$\{\{\s*github\.(event\.|head_ref)")
 DEFAULT_TOKEN = re.compile(r"secrets\.GITHUB_TOKEN|github\.token")
+SECRET_ONLY = re.compile(r"^\$\{\{\s*secrets\.[A-Za-z0-9_]+\s*\}\}$")
+PIP_COMMAND = re.compile(r"\bpip[\d.]*[ \t][^\n;&|]*")
+GALLERY_INSTALL = re.compile(r"\bInstall-(?:Module|PSResource)\b", re.I)
 SECRET_REF = re.compile(r"secrets\.([A-Za-z0-9_]+)")
 APP_TOKEN = re.compile(r"\$\{\{\s*steps\.([A-Za-z0-9_-]+)\.outputs\.token\s*\}\}")
 OPENS_PR_RUN = re.compile(r"\bgh\s+pr\s+create\b|\bgh\s+api\b[^\n]*/pulls\b|pulls\.create|createPullRequest")
@@ -83,13 +89,36 @@ def is_release_attest_job(job: dict) -> bool:
     perms = job.get("permissions")
     if not isinstance(perms, dict):
         return False
-    if set(perms.keys()) - {"contents", "id-token", "attestations", "packages"}:
+    if set(perms.keys()) - {"checks", "contents", "id-token", "attestations", "packages"}:
         return False
     if perms.get("id-token") != "write" or perms.get("attestations") != "write":
         return False
     steps = [s for s in (job.get("steps") or []) if isinstance(s, dict)]
     uses = {str(s.get("uses", "")).split("@")[0] for s in steps}
     return "actions/attest-build-provenance" in uses and "azure/login" not in uses
+
+
+def is_gated_benchmark_job(path: str, workflow: dict, job: dict) -> bool:
+    """True for the one job here that may sign in to Azure: the owner-approved live benchmark.
+
+    It starts only by hand, waits for the benchmark-live environment's required reviewer, and reads
+    its Azure IDs from secrets because variables print unmasked in this public repository's logs.
+    """
+    if Path(path).name != "benchmark-live.yml" or triggers(workflow) != {"workflow_dispatch"}:
+        return False
+    if job.get("environment") != "benchmark-live":
+        return False
+    if job.get("permissions") != {"contents": "read", "id-token": "write"}:
+        return False
+    logins = [s.get("with") or {} for s in (job.get("steps") or [])
+              if isinstance(s, dict) and str(s.get("uses", "")).split("@")[0] == "azure/login"]
+    ids = ("client-id", "tenant-id", "subscription-id")
+    return bool(logins) and all(SECRET_ONLY.match(str(w.get(key, ""))) for w in logins for key in ids)
+
+
+def is_privileged_job(workflow: dict, job: dict) -> bool:
+    perms = job.get("permissions", workflow.get("permissions"))
+    return grants_id_token(perms) or (isinstance(perms, dict) and perms.get("contents") == "write")
 
 
 def step_token(step: dict, job: dict, workflow: dict) -> str | None:
@@ -140,7 +169,8 @@ def check(path: str, text: str, public: bool, template: bool = False) -> list[st
         if not isinstance(job, dict):
             continue
         where = f"{path}: job {job_id}"
-        if public and not template and not is_pages_deploy_job(job) and not is_release_attest_job(job):
+        gated_benchmark = is_gated_benchmark_job(path, workflow, job)
+        if public and not template and not (is_pages_deploy_job(job) or is_release_attest_job(job) or gated_benchmark):
             if "environment" in job:
                 findings.append(f"{where}: W1 uses environment {job['environment']!r} in a public repository")
             if grants_id_token(job.get("permissions")):
@@ -152,10 +182,16 @@ def check(path: str, text: str, public: bool, template: bool = False) -> list[st
         for index, step in enumerate(steps):
             label = f"{where} step {step.get('name') or step.get('id') or index + 1}"
             uses = str(step.get("uses", "")).split("@")[0]
-            if public and not template and uses == "azure/login":
+            if public and not template and uses == "azure/login" and not gated_benchmark:
                 findings.append(f"{label}: W1 Azure login in a public repository")
             if EVENT_IN_RUN.search(str(step.get("run", ""))):
                 findings.append(f"{label}: W4 event text interpolated into run:")
+            if is_privileged_job(workflow, job):
+                script = str(step.get("run", "")).replace("\\\n", " ")
+                if any("install" in c.split() and "--require-hashes" not in c for c in PIP_COMMAND.findall(script)):
+                    findings.append(f"{label}: W6 pip install without --require-hashes in a privileged job")
+                if GALLERY_INSTALL.search(script):
+                    findings.append(f"{label}: W6 installs a PowerShell module in a privileged job")
             if opens_pr(step):
                 token = step_token(step, job, workflow)
                 match = APP_TOKEN.search(token or "")

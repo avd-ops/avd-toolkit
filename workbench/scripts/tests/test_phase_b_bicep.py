@@ -122,8 +122,8 @@ class PhaseBDeployNetworkingTests(unittest.TestCase):
         self.assertRegex(reqs, r"(?m)^uvicorn==[0-9]+\.[0-9]+\.[0-9]+$")
 
         for expected in (
-            "FROM python:3.13-slim-trixie AS builder",
-            "FROM gcr.io/distroless/python3-debian13:nonroot",
+            "FROM python:3.13-slim-trixie@sha256:",
+            "FROM gcr.io/distroless/python3-debian13:nonroot@sha256:",
             "chmod -R a-w /app /opt/pydeps",
             "USER nonroot",
             "MODEL_PRICES_FILE=/app/governance/model-prices.yml",

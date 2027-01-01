@@ -9,4 +9,4 @@ See the repository-wide policy in [`../SECURITY.md`](../SECURITY.md). `workbench
 
 ## Scope
 
-`workbench/` holds the agentic operations core, MCP server, check runner, and governance gate for `avd-toolkit`. No workflow in this public repository connects to an Azure tenant or holds a write credential (enforced by `scripts/check_workflows.py`). See [docs/redteam.md](docs/redteam.md), [docs/governance.md](docs/governance.md), and the [security review page](https://avd-ops.dev/security.html).
+`workbench/` holds the agentic operations core, MCP server, check runner, and governance gate for `avd-toolkit`. No `workbench/` workflow connects to an Azure tenant; the repository's one gated exception is `benchmark-live.yml` (enforced by `scripts/check_workflows.py`, described in the root [SECURITY.md](../SECURITY.md)). See [docs/redteam.md](docs/redteam.md), [docs/governance.md](docs/governance.md), and the [security review page](https://avd-ops.dev/security.html).

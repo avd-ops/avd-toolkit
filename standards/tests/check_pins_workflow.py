@@ -152,7 +152,7 @@ expect(
     "report-and-propose must pass git push auth via ephemeral extraheader",
 )
 for cmd_tok in (
-    "pip install --no-cache-dir --quiet -r requirements.txt",
+    "pip install --no-cache-dir --quiet --require-hashes -r ../.github/requirements/requirements-release.txt",
     "scripts/diff_pin_transitions.py compute",
     "--index index.json",
     "scripts/diff_pin_transitions.py cleanup-orphan-branch",

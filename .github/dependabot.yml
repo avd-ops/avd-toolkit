@@ -10,6 +10,15 @@ updates:
           - "*"
 
   - package-ecosystem: "pip"
+    directory: "/.github/requirements"
+    schedule:
+      interval: "monthly"
+    groups:
+      release-pip:
+        patterns:
+          - "*"
+
+  - package-ecosystem: "pip"
     directory: "/standards"
     schedule:
       interval: "monthly"

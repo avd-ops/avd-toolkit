@@ -16,6 +16,7 @@ jobs:
     name: Build, SBOM, attest & publish deploy
     runs-on: ubuntu-latest
     permissions:
+      checks: read
       contents: write
       id-token: write
       attestations: write
@@ -42,6 +43,17 @@ jobs:
             exit 1
           }
 
+      - name: Require a green ci-gate on the tagged commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          green=$(gh api "repos/$GH_REPO/commits/$GITHUB_SHA/check-runs?check_name=ci-gate" \
+            --jq '[.check_runs[] | select(.app.slug == "github-actions" and .conclusion == "success")] | length')
+          [ "$green" -gt 0 ] || {
+            echo "::error::ci-gate is not green on $GITHUB_SHA; wait for it or fix it, then re-run this job"
+            exit 1
+          }
+
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
@@ -49,7 +61,7 @@ jobs:
       - name: Validate labOnly notice, run deploy checks, package zip + SBOM (--no-cache)
         run: |
           set -euo pipefail
-          python3 -m pip install --no-cache-dir --quiet jsonschema pytest
+          python3 -m pip install --no-cache-dir --quiet --require-hashes -r .github/requirements/requirements-release.txt
           (cd deploy && python3 scripts/ci/check_deploy_contracts.py && python3 scripts/ci/check_secure_defaults_gate.py)
           VER="${TAG#deploy/v}"
           mkdir -p out-deploy/assets

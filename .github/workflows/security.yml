@@ -1,0 +1,25 @@
+name: security
+
+# CVE, IaC, pip and dependency review scans via avd-ops (ADR 0038). CodeQL runs in codeql.yml.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '24 6 * * 1'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  gates:
+    uses: avd-ops/avd-ops/.github/workflows/reusable-security.yml@0d35793ce98474b78ec8d53bc75b1a4789f43865 # main
+    permissions:
+      contents: read
+      pull-requests: read
+      security-events: write
+      actions: read
+    with:
+      # Each component keeps its own sbom.spdx.json; there is no root one to compare.
+      check-sbom-sync: false
+      trivy-ignores: '.trivyignore.yaml'

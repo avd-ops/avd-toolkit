@@ -53,7 +53,10 @@ jobs:
           python-version: "3.12"
       - name: Install PyYAML
         if: vars.ADAPTER_FOUNDRY_ENABLED == 'true'
-        run: python3 -m pip install --quiet pyyaml==6.0.2
+        # Hash-locked because this job can mint an Azure token: the CPython 3.12 x86-64 Linux wheel.
+        run: |
+          echo "pyyaml==6.0.2 --hash=sha256:80bab7bfc629882493af4aa31a4cfa43a4c57c83813253626916b8c7ada83476" > "$RUNNER_TEMP/requirements.txt"
+          python3 -m pip install --quiet --require-hashes -r "$RUNNER_TEMP/requirements.txt"
       - name: Sign in as the read-only runner identity
         if: vars.ADAPTER_FOUNDRY_ENABLED == 'true'
         uses: azure/login@8216e11d8cd9b42fe925c852af8e76311ff067ac # v2.3.1

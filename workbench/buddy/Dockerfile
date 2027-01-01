@@ -5,7 +5,7 @@
 # - Stage 1 installs pyyaml and generates PWA icons.
 # - Stage 2 runs on shell-less distroless python3-debian13:nonroot (UID 65532) with root-owned read-only /app.
 
-FROM python:3.13-slim-trixie AS builder
+FROM python:3.13-slim-trixie@sha256:8ecf205d1da0963036b80808e1d91b2a92c6eb305ecf9e663b5b4934e33d0f1f AS builder
 
 WORKDIR /app/workbench
 
@@ -38,7 +38,7 @@ COPY portals/assets/ /app/portals/assets/
 RUN python3 /app/workbench/scripts/build_buddy_icons.py && \
     chmod -R a-w /app /opt/pydeps
 
-FROM gcr.io/distroless/python3-debian13:nonroot
+FROM gcr.io/distroless/python3-debian13:nonroot@sha256:ea9e345788506e3b546f48ac256f461ab4c98bd08360878ae27fb1ec500304f0
 
 WORKDIR /app/workbench
 

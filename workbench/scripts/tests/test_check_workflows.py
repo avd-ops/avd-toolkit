@@ -216,6 +216,61 @@ class WorkflowRules(unittest.TestCase):
         self.assertTrue(any("W5" in f and "MODEL_KEY" in f for f in findings), findings)
 
 
+    def test_w1_allows_only_the_gated_live_benchmark(self):
+        live = """
+        on: workflow_dispatch
+        permissions: {}
+        jobs:
+          dispatch:
+            runs-on: ubuntu-latest
+            environment: benchmark-live
+            permissions:
+              contents: read
+              id-token: write
+            steps:
+              - uses: azure/login@v2
+                with:
+                  client-id: ${{ secrets.AZURE_CLIENT_ID }}
+                  tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+                  subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+        """
+
+        def w1(text, name="benchmark-live.yml"):
+            findings = check_workflows.check(name, textwrap.dedent(text), True, False)
+            return [f for f in findings if "W1" in f]
+
+        self.assertEqual(w1(live), [])
+        self.assertTrue(w1(live, name="other.yml"))
+        for old, new in (
+            ("secrets.AZURE_TENANT_ID", "vars.AZURE_TENANT_ID"),
+            ("on: workflow_dispatch", "on: [workflow_dispatch, push]"),
+            ("environment: benchmark-live", "environment: other"),
+            ("contents: read", "contents: write"),
+        ):
+            self.assertTrue(w1(live.replace(old, new)), new)
+
+    def test_w6_privileged_jobs_install_only_hash_locked_packages(self):
+        def w6(run, permission="id-token: write"):
+            text = (
+                "on: {push: {tags: ['v*']}}\njobs:\n  release:\n    runs-on: ubuntu-latest\n"
+                f"    permissions: {{{permission}}}\n    steps:\n      - run: |\n          {run}\n"
+            )
+            return [f for f in check(text, public=False) if "W6" in f]
+
+        for bad in (
+            "python3 -m pip install pyyaml",
+            "pip install build==1.2.2",
+            "python3 -m pip --quiet install build",
+            "pip3.12 install build",
+            "pip install --require-hashes -r a.txt && pip install b",
+            "Install-Module Pester -Force",
+        ):
+            self.assertTrue(w6(bad), bad)
+        self.assertTrue(w6("pip install pyyaml", "contents: write"))
+        self.assertEqual(w6("pip install --require-hashes -r lock.txt"), [])
+        self.assertEqual(w6("pip install pyyaml", "contents: read"), [])
+
+
 class ThisRepo(unittest.TestCase):
     """The repo's own workflows: the guard runs on every PR (so an App-opened PR triggers it) and passes as public."""
 
@@ -243,11 +298,7 @@ class ThisRepo(unittest.TestCase):
         if wf_dir.is_dir():
             files = sorted(wf_dir.glob("*.y*ml"))
         else:
-            files = [
-                f
-                for f in sorted((ROOT.parent / ".github/workflows").glob("*.y*ml"))
-                if f.name != "benchmark-live.yml"
-            ]
+            files = sorted((ROOT.parent / ".github/workflows").glob("*.y*ml"))
         self.assertTrue(files)
         for file in files:
             self.assertEqual(check_workflows.check(str(file), file.read_text(encoding="utf-8"), public=True), [], file.name)
