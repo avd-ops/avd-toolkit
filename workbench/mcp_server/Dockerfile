@@ -1,7 +1,7 @@
 # Hosted Streamable HTTP avd-swarm-mcp Mode B container image (docs/mcp-server-spec.md sections 7 & 9).
 # Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 
-FROM python:3.13-slim-trixie AS builder
+FROM python:3.15-slim-trixie AS builder
 
 WORKDIR /src
 
