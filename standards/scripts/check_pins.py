@@ -36,6 +36,7 @@ ROOT = Path(__file__).resolve().parent.parent
 ALLOWED_CLASSES = ("learn", "github_pinned", "github_pins_aux", "archive")
 MAX_BYTES = 2 * 1024 * 1024
 LEARN_PIN = re.compile(r"^Learn git_commit_id ([0-9a-f]{40}), updated_at (\d{4}-\d{2}-\d{2})$")
+ISO_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 GITHUB_PIN = re.compile(r"^https://github\.com/([^/]+)/([^/]+)/(blob|tree)/[0-9a-f]{40}(?:/(.*))?$")
 ARCHIVE_URL = re.compile(r"^https://web\.archive\.org/web/\d{14}/https?://\S+$")
 WAYBACK_SNAP = re.compile(r"https?://web\.archive\.org/web/\d{14}/[^\s\"'<>]+")
@@ -459,11 +460,13 @@ def learn_one_detailed(ref):
         }
     live_digest = hashlib.sha256(f"learn:{live_commit}".encode("ascii")).hexdigest()
     if live_commit != m.group(1):
+        raw_upd = str(meta.get("updated_at", ""))[:10]
+        safe_upd = raw_upd if ISO_DATE_RE.fullmatch(raw_upd) else "?"
         return {
             "id": rid,
             "status": "drifted",
             "failureCategory": None,
-            "row": f"| `{rid}` | {m.group(2)} | {meta.get('updated_at', '?')[:10]} | {len(ref.get('claims') or [])} | {ref['url']} |",
+            "row": f"| `{rid}` | {m.group(2)} | {safe_upd} | {len(ref.get('claims') or [])} | {ref['url']} |",
             "error": "",
             "liveDigest": live_digest,
         }
@@ -549,13 +552,15 @@ def github_one(ref):
     return ("ok", "")
 
 
-def deduplicated_sweep(commit_refs_map, learn_fn=None, github_fn=None):
+def deduplicated_sweep(commit_refs_map, learn_fn=None, github_fn=None, learn_budget_seconds=None, monotonic=time.monotonic):
     """Check unique (pin_kind, url, pin) pairs once across active commits and fan out per commit."""
     learn_checker = learn_fn or learn_one_detailed
     github_checker = github_fn or github_one_detailed
     cache = {}
     unique_items = []
     total_slots = 0
+    start = monotonic()
+    deadline = (start + learn_budget_seconds) if (learn_budget_seconds is not None and learn_budget_seconds > 0) else None
 
     for refs in commit_refs_map.values():
         for ref in refs:
@@ -571,6 +576,15 @@ def deduplicated_sweep(commit_refs_map, learn_fn=None, github_fn=None):
     def _run_one(item):
         key, ref = item
         kind = key[0]
+        if kind == "learn" and deadline is not None and monotonic() >= deadline:
+            return key, {
+                "id": ref["id"],
+                "status": "unavailable",
+                "failureCategory": "timeout",
+                "row": "",
+                "error": f"{ref['id']}: learn sweep budget exceeded",
+                "liveDigest": None,
+            }
         res = learn_checker(ref) if kind == "learn" else github_checker(ref)
         if res is None:
             res = {"id": ref["id"], "status": "unavailable", "failureCategory": "invalid_response", "row": "", "error": f"{ref['id']}: unchecked", "liveDigest": None}
@@ -932,12 +946,32 @@ def collect_github_repo_health(refs, metadata_fetcher=None):
     checked_repos = 0
     for key in sorted(grouped.keys()):
         info = grouped[key]
-        meta = fetch_github_repo_meta(info["owner"], info["repo"], metadata_fetcher=metadata_fetcher)
         repo_refs = info["refs"]
-        if meta["status"] != "unavailable":
-            checked_repos += 1
+        all_dep = all(bool(r.get("deprecated")) for r in repo_refs)
         ref_licenses = sorted({str(r.get("license", ""))[:400] for r in repo_refs if r.get("license")})
         ref_ids = sorted({str(r["id"]) for r in repo_refs if r.get("id")})
+        if all_dep:
+            # Skip unauthenticated api.github.com calls when every ref on this repo is deprecated.
+            checked_repos += 1
+            repositories[key] = {
+                "id": None,
+                "fullName": f"{info['owner']}/{info['repo']}",
+                "defaultBranch": None,
+                "status": "skipped_deprecated",
+                "redirectDetected": False,
+                "failureCategory": None,
+                "archived": None,
+                "disabled": None,
+                "pushedAt": None,
+                "spdx": None,
+                "allRefsDeprecated": True,
+                "refLicenses": ref_licenses,
+                "refIds": ref_ids,
+            }
+            continue
+        meta = fetch_github_repo_meta(info["owner"], info["repo"], metadata_fetcher=metadata_fetcher)
+        if meta["status"] != "unavailable":
+            checked_repos += 1
         repositories[key] = {
             "id": meta["id"],
             "fullName": meta["fullName"],
@@ -949,7 +983,7 @@ def collect_github_repo_health(refs, metadata_fetcher=None):
             "disabled": meta["disabled"],
             "pushedAt": meta["pushedAt"],
             "spdx": meta["spdx"],
-            "allRefsDeprecated": all(bool(r.get("deprecated")) for r in repo_refs),
+            "allRefsDeprecated": False,
             "refLicenses": ref_licenses,
             "refIds": ref_ids,
         }
@@ -1076,7 +1110,9 @@ def main():
         except (OSError, RuntimeError, ValueError) as e:
             aux_failures.append(f"extra commit {sha}: {e}")
 
-    per_commit, sweep_stats = deduplicated_sweep(commit_refs_map)
+    raw_learn_budget = _arg_value(argv, "--learn-budget-seconds")
+    learn_budget = float(raw_learn_budget) if raw_learn_budget is not None else 900.0
+    per_commit, sweep_stats = deduplicated_sweep(commit_refs_map, learn_budget_seconds=learn_budget)
     head_results = per_commit[source_commit]
     out = ["# Pin drift report", ""]
     items = 0
@@ -1140,8 +1176,13 @@ def main():
         arch_limit = int(raw_limit) if raw_limit is not None else None
         arch_budget = float(raw_budget) if raw_budget is not None else None
         arch_max_fail = int(raw_max_fail) if raw_max_fail is not None else DEFAULT_ARCHIVE_MAX_CONSECUTIVE_FAILURES
+        rotated_unarchived = unarchived
+        if unarchived and arch_limit is not None and arch_limit > 0 and len(unarchived) > arch_limit:
+            iso_week = datetime.now(UTC).isocalendar().week
+            offset = (iso_week * arch_limit) % len(unarchived)
+            rotated_unarchived = unarchived[offset:] + unarchived[:offset]
         arch_rows, arch_failed, archive_stats = bounded_archive_sweep(
-            unarchived,
+            rotated_unarchived,
             lambda r: archive_one(r, save=save_mode),
             max_items=arch_limit,
             budget_seconds=arch_budget,

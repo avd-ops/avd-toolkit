@@ -27,6 +27,7 @@ ALLOWLISTED_GH_REPOS = frozenset({
     # Public avd-ops family repositories.
     "avd-ops/avd-current-state",
     "avd-ops/avd-assess",
+    "avd-ops/avd-toolkit",
     "avd-ops/avd-benchmark",
     "avd-ops/avd-landing-zone",
     "avd-ops/avd-hcl",

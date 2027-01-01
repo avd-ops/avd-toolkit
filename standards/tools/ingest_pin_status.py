@@ -24,10 +24,11 @@ import tempfile
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-EXPECTED_REPO = "avd-ops/avd-assess"
-EXPECTED_WORKFLOW = "avd-ops/avd-assess/.github/workflows/pins.yml"
+EXPECTED_REPO = "avd-ops/avd-toolkit"
+EXPECTED_WORKFLOW = "avd-ops/avd-toolkit/.github/workflows/pins.yml"
 EXPECTED_REF = "refs/heads/main"
 EXPECTED_PREDICATE = "https://slsa.dev/provenance/v1"
+EXPECTED_OIDC_ISSUER = "https://token.actions.githubusercontent.com"
 MIN_GH_VERSION = (2, 50, 0)
 MAX_AGE_DAYS = 14
 MAX_FUTURE_SKEW_SECONDS = 300
@@ -173,7 +174,7 @@ def verify_provenance_payload(attestations):
         source_ref = cert.get("sourceRepositoryRef") or item.get("sourceRef") or ""
         if (
             source_repo.rstrip("/") in (EXPECTED_REPO, f"https://github.com/{EXPECTED_REPO}")
-            and signer_workflow.startswith(EXPECTED_WORKFLOW)
+            and signer_workflow.startswith(f"{EXPECTED_WORKFLOW}@")
             and source_ref == EXPECTED_REF
         ):
             return {
@@ -246,10 +247,25 @@ def ingest_pin_status(pin_status_path, store_dir, expected_commit, index_doc=Non
         "--signer-workflow", EXPECTED_WORKFLOW,
         "--source-ref", EXPECTED_REF,
         "--predicate-type", EXPECTED_PREDICATE,
+        "--cert-oidc-issuer", EXPECTED_OIDC_ISSUER,
+        "--deny-self-hosted-runners",
         "--format", "json",
     ]
     attestations = json.loads(run(verify_cmd))
     provenance = verify_provenance_payload(attestations)
+    raw_sha = hashlib.sha256(raw_bytes).hexdigest()
+    # Bind attestation subjects to the verified file digest when present.
+    matched_subject = False
+    for item in (attestations if isinstance(attestations, list) else []):
+        stmt = ((item.get("verificationResult") or {}).get("statement") or {})
+        for subj in (stmt.get("subject") or []):
+            if ((subj.get("digest") or {}).get("sha256") or "").lower() == raw_sha:
+                matched_subject = True
+                break
+        if matched_subject:
+            break
+    if not matched_subject:
+        raise ValueError("attestation subject sha256 does not match pin-status bytes")
 
     record = {
         "schema": STORE_SCHEMA,
