@@ -1575,13 +1575,48 @@ Optional scriptblock overriding Start-Sleep during polling in offline tests.
                 }
                 $qBody = (@{ query = "$tbl | take 1000" } | ConvertTo-Json -Compress)
                 $qResp = Invoke-WebRequest -Method Post -Uri $qUri -Headers $qHeaders -Body $qBody -SkipHttpErrorCheck -ErrorAction Stop
-                if ([int]$qResp.StatusCode -lt 200 -or [int]$qResp.StatusCode -ge 300) {
-                    throw "Log Analytics KQL query failed for table '$tbl' with HTTP $($qResp.StatusCode)."
+                $qStatus = [int]$qResp.StatusCode
+                if ($qStatus -lt 200 -or $qStatus -ge 300) {
+                    $isUnprovisionedTable = $false
+                    if ($qStatus -eq 400 -and -not [string]::IsNullOrWhiteSpace([string]$qResp.Content)) {
+                        try {
+                            $errDoc = Read-RunnerJsonSafe -RawText ([string]$qResp.Content) -MaxBytes 1048576 -MaxDepth 16
+                            $errNode = Get-AvdHandlerFieldInternal -InputObject $errDoc -Name 'error' $null
+                            $sawSemantic = $false
+                            $sawUnresolvedTable = $false
+                            $unresolvedPattern = "(?i)Failed to resolve (?:table or column|table|scalar) expression named\s+['""]?" + [regex]::Escape($tbl) + "['""]?"
+                            $depthGuard = 0
+                            while ($null -ne $errNode -and $depthGuard -lt 10) {
+                                $errCode = [string](Get-AvdHandlerFieldInternal -InputObject $errNode -Name 'code' '')
+                                $errMsg = [string](Get-AvdHandlerFieldInternal -InputObject $errNode -Name 'message' '')
+                                if ($errCode -in @('SemanticError', 'SEM0100')) {
+                                    $sawSemantic = $true
+                                }
+                                if ($errMsg -match $unresolvedPattern) {
+                                    $sawUnresolvedTable = $true
+                                }
+                                $errNode = Get-AvdHandlerFieldInternal -InputObject $errNode -Name 'innererror' $null
+                                $depthGuard++
+                            }
+                            $isUnprovisionedTable = ($sawSemantic -and $sawUnresolvedTable)
+                        }
+                        catch {
+                            $isUnprovisionedTable = $false
+                        }
+                    }
+                    if ($isUnprovisionedTable) {
+                        $rows = @()
+                    }
+                    else {
+                        throw "Log Analytics KQL query failed for table '$tbl' with HTTP $qStatus."
+                    }
                 }
-                $parsedQ = Read-RunnerJsonSafe -RawText $qResp.Content -MaxBytes 10485760 -MaxDepth 16
-                $tablesArr = @(Get-AvdHandlerFieldInternal -InputObject $parsedQ -Name 'tables' @())
-                if ($tablesArr.Count -gt 0) {
-                    $rows = @(Get-AvdHandlerFieldInternal -InputObject $tablesArr[0] -Name 'rows' @())
+                else {
+                    $parsedQ = Read-RunnerJsonSafe -RawText $qResp.Content -MaxBytes 10485760 -MaxDepth 16
+                    $tablesArr = @(Get-AvdHandlerFieldInternal -InputObject $parsedQ -Name 'tables' @())
+                    if ($tablesArr.Count -gt 0) {
+                        $rows = @(Get-AvdHandlerFieldInternal -InputObject $tablesArr[0] -Name 'rows' @())
+                    }
                 }
             }
 

@@ -289,7 +289,7 @@ exit 0
         $prevSpecEnv = [Environment]::GetEnvironmentVariable('AVDBM_CHILD_SPEC_PATH')
         [Environment]::SetEnvironmentVariable('AVDBM_CHILD_SPEC_PATH', $tmpSpec)
         try {
-            & $pwshExe -NoLogo -NoProfile -NonInteractive -EncodedCommand $encoded
+            & $pwshExe -NoLogo -NoProfile -NonInteractive -EncodedCommand $encoded | Out-Host
             $rc = if ($null -ne $LASTEXITCODE) { [int]$LASTEXITCODE } else { 0 }
             return $rc
         }

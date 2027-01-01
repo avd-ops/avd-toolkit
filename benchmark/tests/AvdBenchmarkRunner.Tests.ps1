@@ -2209,6 +2209,227 @@ function Get-AzContext { return `$null }
         { Invoke-AvdAzureKqlCollect -WorkspaceResourceId $wsId -DeallocatedAtUtc ([datetimeoffset]::UtcNow.AddMinutes(-1)) -IngestionFlushTimeoutMinutes 1 -MinFlushWaitSeconds 0 -PollIntervalSeconds 30 -BatchId 'b20261228-0900' -GroupId 'g1' -Context $commCtx -RepoRoot $script:RepoRoot -SleepFn { param($s) } -KqlRequester { param($q) return @() } } | Should -Throw '*0 total rows*'
     }
 
+    It 'Regression: Invoke-ChildPwshSplat isolates noisy child stdout from exit code in Step A and Step D.5' {
+        $dir = Join-Path $TestDrive 'child-pwsh-stdout'
+        New-Item -ItemType Directory -Path $dir -Force | Out-Null
+        $sutCfgPath = Join-Path $dir 'sut-config.json'
+        $mockDeployPath = Join-Path $dir 'Mock-NoisyFederalAvdDeploy.ps1'
+        $capturedPath = Join-Path $dir 'noisy-deploy-calls.jsonl'
+        $failFlagPath = Join-Path $dir 'fail-step-a.flag'
+        $artDir = Join-Path $dir 'artifacts'
+        $manPath = Join-Path $dir 'manifest.json'
+        New-Item -ItemType Directory -Path $artDir -Force | Out-Null
+
+        Write-Utf8NoBomFile -Path $mockDeployPath -Content @"
+param(
+    [string]`$ConfigFile,
+    [switch]`$Unattended,
+    [decimal]`$ApproveEstimate,
+    [string]`$ApproveEstimateDigest,
+    [string]`$GoBatchRef,
+    [string]`$OutputPath,
+    [string]`$FederalAvdPath,
+    [switch]`$Teardown,
+    [string]`$Resume,
+    [string]`$TenantId,
+    [string[]]`$ApprovedSubscriptions,
+    [switch]`$Execute,
+    [switch]`$DiscardLastCopy
+)
+Write-Output 'Warning: noisy child stdout'
+Write-Output 'Step progress line'
+`$mode = if (`$Teardown) { 'teardown' } else { 'config' }
+`$entry = [ordered]@{ mode = `$mode } | ConvertTo-Json -Compress
+[System.IO.File]::AppendAllText('$($capturedPath.Replace("'", "''"))', `$entry + "`n", [System.Text.UTF8Encoding]::new(`$false))
+if (-not `$Teardown -and (Test-Path -LiteralPath '$($failFlagPath.Replace("'", "''"))')) {
+    exit 2
+}
+if (-not `$Teardown) {
+    New-Item -ItemType Directory -Path `$OutputPath -Force | Out-Null
+    `$cp = @{ createdResourceGroups = @('/subscriptions/22222222-2222-2222-2222-222222222222/resourceGroups/rg-avd-lab-01') } | ConvertTo-Json -Depth 4
+    [System.IO.File]::WriteAllText((Join-Path `$OutputPath 'deploy-checkpoint.json'), `$cp, [System.Text.UTF8Encoding]::new(`$false))
+    `$handoff = @{
+        schema = 'federalavd-handoff/v1'
+        exportMode = 'local-attach'
+        path = 'automated'
+        cloud = 'commercial'
+        identitySolution = 'ADDS'
+        isLab = `$true
+        outputs = @{
+            hostPoolResourceId = '/subscriptions/22222222-2222-2222-2222-222222222222/resourceGroups/rg-avd-lab-01/providers/Microsoft.DesktopVirtualization/hostPools/hp-lab'
+            hostResourceGroupId = '/subscriptions/22222222-2222-2222-2222-222222222222/resourceGroups/rg-avd-lab-01'
+            createdResourceGroups = @('/subscriptions/22222222-2222-2222-2222-222222222222/resourceGroups/rg-avd-lab-01')
+            logAnalyticsWorkspaceResourceId = '/subscriptions/22222222-2222-2222-2222-222222222222/resourceGroups/rg-avd-lab-01/providers/Microsoft.OperationalInsights/workspaces/la-lab'
+        }
+    } | ConvertTo-Json -Depth 6
+    [System.IO.File]::WriteAllText((Join-Path `$OutputPath 'federalavd-handoff-local-attach.json'), `$handoff, [System.Text.UTF8Encoding]::new(`$false))
+}
+exit 0
+"@
+
+        $sutCfg = [ordered]@{
+            schema = 'deploy-config/v2'
+            path = 'automated'
+            labRunId = 'lab-run-noisy-01'
+            tenantId = '66666666-6666-6666-6666-666666666666'
+            targetSubscriptionId = '22222222-2222-2222-2222-222222222222'
+            approvedSubscriptions = @('22222222-2222-2222-2222-222222222222')
+            isLab = $true
+            keyManagementDisks = 'PlatformManaged'
+            fslogixKeyManagementStorage = 'PlatformManaged'
+        }
+        Write-Utf8NoBomFile -Path $sutCfgPath -Content ($sutCfg | ConvertTo-Json -Depth 6)
+        $cfgDigest = Get-RunnerSha256Hex -Path $sutCfgPath
+
+        $chain = [ordered]@{
+            deployConfigDigest = $cfgDigest
+            sutEstimateDigest  = '2' * 64
+            avdOpsCommit       = '3' * 40
+            labRunId           = 'lab-run-noisy-01'
+            optInLabRgTeardown = $true
+        }
+        $b = New-SyntheticBatchSpec -ExecutionMode 'detached-aci' -LifecycleChain $chain
+        $b['writtenCostEstimate']['sutEstimateUsd'] = 12.34
+        $b['writtenCostEstimate']['totalCeilingUsd'] = [Math]::Round([decimal]$b['writtenCostEstimate']['totalCeilingUsd'] + 12.34, 2)
+        $digs = Get-RunnerBatchDigests -BatchObject $b
+        $b['batchEstimateDigest'] = $digs.BatchEstimateDigest
+        $b['batchHash'] = $digs.BatchHash
+        $inp = New-CleanGateInputs -RootDir $dir -Batch $b
+
+        $outDir = Join-Path $dir 'run-out'
+        $rNoisyOk = Invoke-RunnerPwsh -ScriptBody @"
+`$ErrorActionPreference = 'Stop'
+& '$($script:EngineScript)' -BatchFile '$($inp.BatchPath)' -ApprovalFile '$($inp.ApprovalPath)' -GroupId 'g1-density' -RequireUnattended -SutConfigPath '$sutCfgPath' -FederalAvdPath 'C:\nonexistent-fedavd-ref' -FederalAvdDeployScript '$mockDeployPath' -TenantId '66666666-6666-6666-6666-666666666666' -ApprovedSubscriptions @('22222222-2222-2222-2222-222222222222') -OutputPath '$outDir' -ManifestOutputPath '$manPath' -RedactedArtifactDir '$artDir' -ClaimHandler { `$true } -WorkloadExecutor { Set-Content -LiteralPath (Join-Path '$artDir' 'out.json') -Value '{"ok":true}' -Encoding utf8; @{ exitCode = 0 } } -SutUninstaller { `$true } -SutDeallocator { `$true } -KqlCollector { @{ WVDConnections = 'r1' } } -ResourceGraphDiffer { @{ leftovers = @() } } -NowUtc ([datetimeoffset]::Parse('2026-12-26T18:10:00Z')) | Out-Null
+"@
+        $rNoisyOk.ExitCode | Should -Be 0 -Because $rNoisyOk.Output
+        $calls = @(Get-Content -LiteralPath $capturedPath | ForEach-Object { $_ | ConvertFrom-Json -AsHashtable })
+        $calls.Count | Should -Be 2
+        $calls[0]['mode'] | Should -Be 'config'
+        $calls[1]['mode'] | Should -Be 'teardown'
+
+        Write-Utf8NoBomFile -Path $failFlagPath -Content '1'
+        $outDirFail = Join-Path $dir 'run-out-fail'
+        $artDirFail = Join-Path $dir 'artifacts-fail'
+        $manPathFail = Join-Path $dir 'manifest-fail.json'
+        New-Item -ItemType Directory -Path $artDirFail -Force | Out-Null
+        $rNoisyFail = Invoke-RunnerPwsh -ScriptBody @"
+`$ErrorActionPreference = 'Stop'
+& '$($script:EngineScript)' -BatchFile '$($inp.BatchPath)' -ApprovalFile '$($inp.ApprovalPath)' -GroupId 'g1-density' -RequireUnattended -SutConfigPath '$sutCfgPath' -FederalAvdPath 'C:\nonexistent-fedavd-ref' -FederalAvdDeployScript '$mockDeployPath' -TenantId '66666666-6666-6666-6666-666666666666' -ApprovedSubscriptions @('22222222-2222-2222-2222-222222222222') -OutputPath '$outDirFail' -ManifestOutputPath '$manPathFail' -RedactedArtifactDir '$artDirFail' -ClaimHandler { `$true } -WorkloadExecutor { @{ exitCode = 0 } } -SutUninstaller { `$true } -SutDeallocator { `$true } -KqlCollector { @{ WVDConnections = 'r1' } } -ResourceGraphDiffer { @{ leftovers = @() } } -NowUtc ([datetimeoffset]::Parse('2026-12-26T18:10:00Z')) | Out-Null
+"@
+        $rNoisyFail.ExitCode | Should -Not -Be 0
+        $rNoisyFail.Output | Should -Match 'exited with code 2'
+    }
+
+    It 'Regression: Invoke-AvdAzureKqlCollect treats HTTP 400 SEM0100 unprovisioned tables as 0 rows and fails on other HTTP errors' {
+        $dir = Join-Path $TestDrive 'kql-http-400'
+        New-Item -ItemType Directory -Path $dir -Force | Out-Null
+        $resPath = Join-Path $dir 'results.json'
+        $sub = '22222222-2222-2222-2222-222222222222'
+        $wsId = "/subscriptions/$sub/resourceGroups/rg-sut/providers/Microsoft.OperationalInsights/workspaces/la-lab"
+
+        $rKql = Invoke-RunnerPwsh -ScriptBody @"
+`$ErrorActionPreference = 'Stop'
+Import-Module -Name '$($script:HandlersModulePath)' -Force -ErrorAction Stop
+`$script:kqlMode = 'partial-400'
+function global:Invoke-AzRestMethod {
+    param([string]`$Method, [string]`$Path, [string]`$Payload)
+    return @{ StatusCode = 200; Content = '{"properties":{"customerId":"11111111-2222-3333-4444-555555555555"}}' }
+}
+function global:Invoke-WebRequest {
+    [CmdletBinding()]
+    param([string]`$Method, [string]`$Uri, `$Headers, [string]`$Body, [switch]`$SkipHttpErrorCheck)
+    `$qText = [string]((`$Body | ConvertFrom-Json).query)
+    `$tbl = (`$qText -split '\s*\|\s*')[0].Trim()
+    `$unprovBody = (@{
+        error = @{
+            message = 'The request had some invalid properties'
+            code = 'BadArgumentError'
+            innererror = @{
+                code = 'SemanticError'
+                message = 'A semantic error occurred.'
+                innererror = @{
+                    code = 'SEM0100'
+                    message = "'take' operator: Failed to resolve table or column expression named '`$tbl'"
+                }
+            }
+        }
+    } | ConvertTo-Json -Depth 6 -Compress)
+    if (`$script:kqlMode -eq 'partial-400') {
+        if (`$tbl -eq 'WVDConnectionGraphicsData') {
+            return [pscustomobject]@{ StatusCode = 400; Content = `$unprovBody }
+        }
+        if (`$tbl -eq 'WVDConnections') {
+            return [pscustomobject]@{ StatusCode = 200; Content = '{"tables":[{"rows":[["r1"],["r2"]]}]}' }
+        }
+        return [pscustomobject]@{ StatusCode = 200; Content = '{"tables":[{"rows":[]}]}' }
+    }
+    if (`$script:kqlMode -eq 'all-400') {
+        return [pscustomobject]@{ StatusCode = 400; Content = `$unprovBody }
+    }
+    if (`$script:kqlMode -eq 'syntax-400') {
+        `$synBody = '{"error":{"code":"BadArgumentError","innererror":{"code":"SyntaxError","message":"Query could not be parsed"}}}'
+        return [pscustomobject]@{ StatusCode = 400; Content = `$synBody }
+    }
+    return [pscustomobject]@{ StatusCode = 500; Content = '{"error":{"code":"InternalServiceError","message":"Transient failure"}}' }
+}
+
+`$commCtx = [pscustomobject]@{
+    Tenant = [pscustomobject]@{ Id = '66666666-6666-6666-6666-666666666666' }
+    Subscription = [pscustomobject]@{ Id = '$sub' }
+    Environment = [pscustomobject]@{ Name = 'AzureCloud'; ResourceManagerUrl = 'https://management.azure.com/'; StorageEndpointSuffix = 'core.windows.net'; AzureKeyVaultDnsSuffix = 'vault.azure.net'; AzureOperationalInsightsEndpoint = 'https://api.loganalytics.io/v1' }
+}
+
+`$out = [ordered]@{}
+`$resPartial = Invoke-AvdAzureKqlCollect -WorkspaceResourceId '$wsId' -DeallocatedAtUtc ([datetimeoffset]::UtcNow.AddMinutes(-5)) -MinFlushWaitSeconds 0 -PollIntervalSeconds 1 -RedactedOutputDir '$(Join-Path $dir 'partial')' -BatchId 'b20261228-0900' -GroupId 'g1' -Context `$commCtx -RepoRoot '$($script:RepoRoot)' -TokenProvider { 'mock-la-token' } -SleepFn { param(`$s) }
+`$partialDoc = Get-Content -LiteralPath `$resPartial.OutputPath -Raw | ConvertFrom-Json -AsHashtable
+`$out['partialConverged'] = [bool]`$resPartial.Converged
+`$out['partialTotalRows'] = [int]`$resPartial.TotalRows
+`$out['partialSha'] = [string]`$resPartial.KqlRedactedSha256
+`$out['partialGraphicsCount'] = @(`$partialDoc['tables']['WVDConnectionGraphicsData']).Count
+
+`$script:kqlMode = 'all-400'
+try {
+    Invoke-AvdAzureKqlCollect -WorkspaceResourceId '$wsId' -DeallocatedAtUtc ([datetimeoffset]::UtcNow.AddMinutes(-1)) -IngestionFlushTimeoutMinutes 1 -MinFlushWaitSeconds 0 -PollIntervalSeconds 30 -RedactedOutputDir '$(Join-Path $dir 'all-fail')' -BatchId 'b20261228-0900' -GroupId 'g1' -Context `$commCtx -RepoRoot '$($script:RepoRoot)' -TokenProvider { 'mock-la-token' } -SleepFn { param(`$s) } | Out-Null
+    `$out['allFailMsg'] = ''
+} catch {
+    `$out['allFailMsg'] = `$_.Exception.Message
+}
+
+`$resAllCanary = Invoke-AvdAzureKqlCollect -WorkspaceResourceId '$wsId' -DeallocatedAtUtc ([datetimeoffset]::UtcNow.AddMinutes(-1)) -IngestionFlushTimeoutMinutes 1 -MinFlushWaitSeconds 0 -PollIntervalSeconds 30 -AllowEmptyKqlInCanary -RedactedOutputDir '$(Join-Path $dir 'all-canary')' -BatchId 'b20261228-0900' -GroupId 'g1' -Context `$commCtx -RepoRoot '$($script:RepoRoot)' -TokenProvider { 'mock-la-token' } -SleepFn { param(`$s) }
+`$out['allCanaryTotalRows'] = [int]`$resAllCanary.TotalRows
+`$out['allCanarySha'] = [string]`$resAllCanary.KqlRedactedSha256
+
+`$script:kqlMode = 'syntax-400'
+try {
+    Invoke-AvdAzureKqlCollect -WorkspaceResourceId '$wsId' -DeallocatedAtUtc ([datetimeoffset]::UtcNow.AddMinutes(-5)) -MinFlushWaitSeconds 0 -PollIntervalSeconds 1 -BatchId 'b20261228-0900' -GroupId 'g1' -Context `$commCtx -RepoRoot '$($script:RepoRoot)' -TokenProvider { 'mock-la-token' } -SleepFn { param(`$s) } | Out-Null
+    `$out['syntaxMsg'] = ''
+} catch {
+    `$out['syntaxMsg'] = `$_.Exception.Message
+}
+
+`$script:kqlMode = 'http-500'
+try {
+    Invoke-AvdAzureKqlCollect -WorkspaceResourceId '$wsId' -DeallocatedAtUtc ([datetimeoffset]::UtcNow.AddMinutes(-5)) -MinFlushWaitSeconds 0 -PollIntervalSeconds 1 -BatchId 'b20261228-0900' -GroupId 'g1' -Context `$commCtx -RepoRoot '$($script:RepoRoot)' -TokenProvider { 'mock-la-token' } -SleepFn { param(`$s) } | Out-Null
+    `$out['http500Msg'] = ''
+} catch {
+    `$out['http500Msg'] = `$_.Exception.Message
+}
+
+`$out | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath '$resPath' -Encoding utf8
+"@
+        $rKql.ExitCode | Should -Be 0 -Because $rKql.Output
+        $res = Read-RunnerJsonSafe -Path $resPath
+        $res['partialConverged'] | Should -BeTrue
+        $res['partialTotalRows'] | Should -Be 2
+        $res['partialSha'] | Should -Match '^[0-9a-f]{64}$'
+        $res['partialGraphicsCount'] | Should -Be 0
+        $res['allFailMsg'] | Should -Match '0 total rows'
+        $res['allCanaryTotalRows'] | Should -Be 0
+        $res['allCanarySha'] | Should -Match '^[0-9a-f]{64}$'
+        $res['syntaxMsg'] | Should -Match 'HTTP 400'
+        $res['http500Msg'] | Should -Match 'HTTP 500'
+    }
+
     It 'Isolates Step D.1-D.6 inside finally and verifies Complete-AvdDetachedRun kqlRedactedSha256 + independent Disarm/RbacRevoker' {
         # Isolated Step D try/catch: D.1-D.3 failing never skips D.4/D.5/D.6
         $dir = Join-Path $TestDrive 'isolated-stepd'
