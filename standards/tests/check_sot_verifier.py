@@ -260,9 +260,13 @@ with tempfile.TemporaryDirectory() as tmp:
     store = Path(tmp) / "store"
     ps_file = Path(tmp) / "ps.json"
     ps_file.write_text(json.dumps(fresh_ok), encoding="utf-8")
+    ps_sha = hashlib.sha256(ps_file.read_bytes()).hexdigest()
     good_att = [{
         "verificationResult": {
-            "statement": {"predicateType": ingest_pin_status.EXPECTED_PREDICATE},
+            "statement": {
+                "predicateType": ingest_pin_status.EXPECTED_PREDICATE,
+                "subject": [{"digest": {"sha256": ps_sha}}],
+            },
             "signature": {"certificate": {
                 "sourceRepositoryURI": f"https://github.com/{ingest_pin_status.EXPECTED_REPO}",
                 "buildSignerURI": f"{ingest_pin_status.EXPECTED_WORKFLOW}@refs/heads/main",

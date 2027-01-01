@@ -383,7 +383,7 @@ try:
         diff_pin_transitions.subprocess.run = _run_policy_403
         rc_403 = diff_pin_transitions.main([
             "pr-create-or-fallback",
-            "--repo", "avd-ops/avd-assess",
+            "--repo", "avd-ops/avd-toolkit",
             "--branch", "maintain/expand-rollup",
             "--title", "Expand checklist",
             "--body-file", str(pr_body_f),
@@ -409,7 +409,7 @@ try:
         diff_pin_transitions.subprocess.run = lambda cmd, **_kw: subprocess.CompletedProcess(cmd, 1, stdout="", stderr="HTTP 500 push conflict")
         rc_non_pol = diff_pin_transitions.main([
             "pr-create-or-fallback",
-            "--repo", "avd-ops/avd-assess",
+            "--repo", "avd-ops/avd-toolkit",
             "--branch", "maintain/expand-rollup",
             "--title", "Expand checklist",
             "--body-file", str(pr_body_f),
@@ -428,7 +428,7 @@ try:
         diff_pin_transitions.subprocess.run = _run_comment_fail
         rc_cfail = diff_pin_transitions.main([
             "pr-create-or-fallback",
-            "--repo", "avd-ops/avd-assess",
+            "--repo", "avd-ops/avd-toolkit",
             "--branch", "maintain/expand-rollup",
             "--title", "Expand checklist",
             "--body-file", str(pr_body_f),
@@ -450,7 +450,15 @@ try:
                     return subprocess.CompletedProcess(cmd, 0, stdout="{}", stderr="")
                 if "compare/" in " ".join(cmd):
                     login = "nickprignano" if human_commit else "github-actions[bot]"
-                    return subprocess.CompletedProcess(cmd, 0, stdout=json.dumps({"commits": [{"author": {"login": login}}]}), stderr="")
+                    email = "human-author" if human_commit else "41898282+github-actions[bot]@users.noreply.github.com"
+                    return subprocess.CompletedProcess(
+                        cmd,
+                        0,
+                        stdout=json.dumps({
+                            "commits": [{"author": {"login": login}, "commit": {"author": {"name": login, "email": email}}}]
+                        }),
+                        stderr="",
+                    )
                 if cmd[:3] == ["gh", "pr", "list"]:
                     revs = [{"id": 1}] if has_review else []
                     return subprocess.CompletedProcess(cmd, 0, stdout=json.dumps([{"number": 9, "reviews": revs}]), stderr="")

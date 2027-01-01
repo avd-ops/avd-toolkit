@@ -311,20 +311,26 @@ with tempfile.TemporaryDirectory() as tmp:
     except RuntimeError:
         pass
 
+    ps_raw_sha = hashlib.sha256(json.dumps(ps_good).encode("utf-8")).hexdigest()
+    good_att[0]["verificationResult"]["statement"]["subject"] = [{"digest": {"sha256": ps_raw_sha}}]
     # Valid attestation succeeds and offline loader reads cleanly
     ingest_pin_status.ingest_pin_status(ps_file, store_dir, c1, index_doc=sample_index, now_utc=now_dt, runner=_mock_runner("gh version 2.50.0", good_att))
     loaded, lerr = ingest_pin_status.load_trusted_pin_status(store_dir, c1, sample_index, now_utc=now_dt)
     if lerr is not None or loaded["eligibleRefCount"] != 2:
         errors.append("load_trusted_pin_status failed on valid record")
 
-    # Wrong workflow refused
-    bad_att = json.loads(json.dumps(good_att))
-    bad_att[0]["verificationResult"]["signature"]["certificate"]["buildSignerURI"] = "avd-ops/avd-assess/.github/workflows/other.yml@refs/heads/main"
-    try:
-        ingest_pin_status.verify_provenance_payload(bad_att)
-        errors.append("verify_provenance_payload accepted wrong workflow")
-    except ValueError:
-        pass
+    # Wrong workflow and suffix spoof refused
+    for bad_signer in (
+        "avd-ops/avd-toolkit/.github/workflows/other.yml@refs/heads/main",
+        f"{ingest_pin_status.EXPECTED_WORKFLOW}.evil.yml@refs/heads/main",
+    ):
+        bad_att = json.loads(json.dumps(good_att))
+        bad_att[0]["verificationResult"]["signature"]["certificate"]["buildSignerURI"] = bad_signer
+        try:
+            ingest_pin_status.verify_provenance_payload(bad_att)
+            errors.append(f"verify_provenance_payload accepted wrong workflow {bad_signer}")
+        except ValueError:
+            pass
 
     # Non-monotonic rollback refused
     ps_older = dict(ps_good, checkedAtUtc="2026-12-21T06:00:00Z")
@@ -767,8 +773,8 @@ verify_cmd = pin_baseline.build_attestation_verify_cmd(Path("out/abc.json"))
 _p1b_expect(
     verify_cmd == [
         "gh", "attestation", "verify", str(Path("out/abc.json")),
-        "-R", "avd-ops/avd-assess",
-        "--signer-workflow", "avd-ops/avd-assess/.github/workflows/pins.yml",
+        "-R", "avd-ops/avd-toolkit",
+        "--signer-workflow", "avd-ops/avd-toolkit/.github/workflows/pins.yml",
         "--source-ref", "refs/heads/main",
         "--predicate-type", "https://slsa.dev/provenance/v1",
         "--cert-oidc-issuer", "https://token.actions.githubusercontent.com",

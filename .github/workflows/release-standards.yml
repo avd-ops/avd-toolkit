@@ -49,7 +49,7 @@ jobs:
       - name: Run checks, build standards bundle, CycloneDX SBOM, and SHA-256 checksums (--no-cache)
         run: |
           set -euo pipefail
-          python3 -m pip install --no-cache-dir --quiet pyyaml jsonschema
+          python3 -m pip install --no-cache-dir --quiet -r standards/requirements.txt
           (cd standards && python3 scripts/check_all.py)
           (cd standards && python3 scripts/bundle/build_bundle.py --check --ref "$GITHUB_SHA")
           (cd standards && python3 scripts/bundle/build_bundle.py --ref "$GITHUB_SHA" --tag "$TAG" --out ../out-standards)

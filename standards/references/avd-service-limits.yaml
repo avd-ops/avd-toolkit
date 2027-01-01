@@ -1,8 +1,8 @@
 id: avd-service-limits
 title: Azure subscription and service limits, Azure Virtual Desktop service limits
 url: https://learn.microsoft.com/azure/azure-resource-manager/management/azure-subscription-service-limits#azure-virtual-desktop-service-limits
-pin: "Learn git_commit_id b925adaad71e273e5a1379e52d082568ef8fbf6f, updated_at 2026-09-29"
-read: 2026-10-21
+pin: "Learn git_commit_id c971b40fea6cf5351662e6ded10ee622f3e2bb8a, updated_at 2026-12-31"
+read: 2027-01-01
 license: Microsoft Learn content (link only)
 areas: [assessment]
 pillars: [capacity]
