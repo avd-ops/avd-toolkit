@@ -1,0 +1,60 @@
+{
+  "schema": "avd-cloud-profiles/v1",
+  "version": 1,
+  "c26Map": {
+    "commercial": "commercial",
+    "usgov-gcc": "usgov",
+    "usgov-gcchigh": "usgov",
+    "usgov-dod": "usgov"
+  },
+  "profiles": {
+    "commercial": {
+      "loginHost": "login.microsoftonline.com",
+      "authorityBase": "https://login.microsoftonline.com",
+      "armEndpoint": "https://management.azure.com/",
+      "graphEndpoint": "https://graph.microsoft.com",
+      "bapEndpoint": "https://api.bap.microsoft.com",
+      "azCloud": "AzureCloud",
+      "pacCloud": "Public",
+      "c26Cloud": "commercial",
+      "logAnalyticsHost": "api.loganalytics.io",
+      "avdBrokerHost": "rdbroker.wvd.microsoft.com"
+    },
+    "usgov-gcc": {
+      "loginHost": "login.microsoftonline.com",
+      "authorityBase": "https://login.microsoftonline.com",
+      "armEndpoint": "https://management.azure.com/",
+      "graphEndpoint": "https://graph.microsoft.com",
+      "bapEndpoint": "https://gov.api.bap.microsoft.us",
+      "azCloud": "AzureCloud",
+      "pacCloud": "UsGov",
+      "c26Cloud": "usgov",
+      "logAnalyticsHost": "api.loganalytics.io",
+      "avdBrokerHost": "rdbroker.wvd.microsoft.com"
+    },
+    "usgov-gcchigh": {
+      "loginHost": "login.microsoftonline.us",
+      "authorityBase": "https://login.microsoftonline.us",
+      "armEndpoint": "https://management.usgovcloudapi.net/",
+      "graphEndpoint": "https://graph.microsoft.us",
+      "bapEndpoint": "https://high.api.bap.microsoft.us",
+      "azCloud": "AzureUSGovernment",
+      "pacCloud": "UsGovHigh",
+      "c26Cloud": "usgov",
+      "logAnalyticsHost": "api.loganalytics.us",
+      "avdBrokerHost": "rdbroker.wvd.azure.us"
+    },
+    "usgov-dod": {
+      "loginHost": "login.microsoftonline.us",
+      "authorityBase": "https://login.microsoftonline.us",
+      "armEndpoint": "https://management.usgovcloudapi.net/",
+      "graphEndpoint": "https://dod-graph.microsoft.us",
+      "bapEndpoint": "https://api.bap.appsplatform.us",
+      "azCloud": "AzureUSGovernment",
+      "pacCloud": "UsGovDod",
+      "c26Cloud": "usgov",
+      "logAnalyticsHost": "api.loganalytics.us",
+      "avdBrokerHost": "rdbroker.wvd.azure.us"
+    }
+  }
+}

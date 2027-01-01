@@ -11,7 +11,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Workbench">
-  <meta name="description" content="AVD Workbench: zero-token-first single-pane-of-glass AVD operations workbench in avd-toolkit. Community research project, not for production.">
+  <meta name="description" content="Agentic Microsoft Admin Workbench: Azure · Entra · Intune · M365 · PAC · AVD. Community research project, not for production.">
   <title>AVD Workbench</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="../assets/brand/favicon.svg" type="image/svg+xml">
@@ -19,7 +19,7 @@
   <link rel="stylesheet" href="../assets/avd-ops.css" integrity="sha384-DwlezaiVzvVjios6nJ0bsU4bF4zX9axldOP0mTPWtY9vEmHvTyKz8Tt6XsA5oCmC" crossorigin="anonymous">
   <link rel="stylesheet" href="../assets/avd-ops-shell.css" integrity="sha384-8l7k4zl9IYzPahSoa4j+FGrltypi8vEDudvclkUt+apoRAGn9p+X7F+QHA5TiH/7" crossorigin="anonymous">
   <link rel="stylesheet" href="../assets/adopter-palettes.css" integrity="sha384-YWWjYfSS/KBM4IbY77mPzWXn6JivWuCQuoCf0JL5ZXu8XvM6OlqEfjS5aIyc9FuR" crossorigin="anonymous">
-  <link rel="stylesheet" href="app.css?v=18" integrity="sha384-50Ao3PSQFqTAT0X21S2ESt0Zypf+yw7IDGONUw/Ux2X/OrRW1qKU0wQZXWsM3UHp" crossorigin="anonymous">
+  <link rel="stylesheet" href="app.css?v=19" integrity="sha384-TG4Any4QzsmFNkvijv1GRYFuAq5pWsf/zYchhbwrdQnlYacoZRrkL7FuLwA6z+kt" crossorigin="anonymous">
   <script src="../assets/portal-theme.js" integrity="sha384-k4EAmVkKmi9NuLTfvKFH3noMF7Qd/DK9irVfHjq6Rd7oyDfrY2xB3BdOkz20GkIR" crossorigin="anonymous"></script>
 </head>
 <body class="buddy-body">
@@ -46,7 +46,9 @@
         <img src="../assets/brand/mark.svg" alt="" class="buddy-avatar" width="32" height="32">
         <span class="buddy-title">AVD Workbench</span>
       </button>
-      <span id="wb-env-badge" class="wb-scope-pill" title="Active environment scope">Env: demo-eus2</span>
+      <span id="wb-header-subtitle" class="wb-subtitle">Agentic Microsoft Admin Workbench: Azure · Entra · Intune · M365 · PAC · AVD</span>
+      <span id="wb-env-badge" class="wb-scope-pill" data-cloud="commercial" title="Active profile and sovereign cloud">demo-commercial · commercial</span>
+      <select id="wb-profile-select" class="wb-profile-select" aria-label="Switch local tenant profile" hidden></select>
     </div>
 
     <nav class="switcher wb-switcher" aria-label="avd-ops tools"><a href="https://avd-ops.dev/">Docs</a><a href="./" aria-current="true">Workbench</a><a href="https://avd-ops.app/intake/">Intake</a><a href="https://avd-ops.app/benchmark/">Benchmark</a><a href="https://avd-ops.dev/blog/index.html">Blog</a></nav>
@@ -179,6 +181,19 @@
         <button type="button" id="new-chat-btn" class="buddy-small-btn">New</button>
         <button type="button" id="close-history-btn" class="buddy-small-btn history-rail-btn" aria-expanded="true" aria-label="Collapse left rail">&#8249;</button>
       </div>
+
+      <section class="wb-rail-section" aria-label="Control plane filter">
+        <h3 class="wb-rail-label">Control planes</h3>
+        <div id="wb-plane-pills" class="wb-chip-row" role="group" aria-label="Filter by control plane">
+          <button type="button" class="wb-plane-pill" data-plane="all" aria-pressed="true">All</button>
+          <button type="button" class="wb-plane-pill" data-plane="azure" aria-pressed="false">Azure</button>
+          <button type="button" class="wb-plane-pill" data-plane="entra" aria-pressed="false">Entra</button>
+          <button type="button" class="wb-plane-pill" data-plane="intune" aria-pressed="false">Intune</button>
+          <button type="button" class="wb-plane-pill" data-plane="m365" aria-pressed="false">M365</button>
+          <button type="button" class="wb-plane-pill" data-plane="power-platform" aria-pressed="false">PAC</button>
+          <button type="button" class="wb-plane-pill" data-plane="avd" aria-pressed="false">AVD</button>
+        </div>
+      </section>
 
       <section class="wb-rail-section" aria-label="Inbox zero-token signals">
         <h3 class="wb-rail-label">Inbox <span class="wb-token-chip">0 tokens</span></h3>
@@ -491,6 +506,7 @@
       <div class="wb-art-header">
         <div class="wb-tablist" role="tablist" aria-label="Artifact views">
           <button type="button" role="tab" id="tab-posture" class="wb-tab" aria-selected="true" data-tab="posture">Posture</button>
+          <button type="button" role="tab" id="tab-entity" class="wb-tab" aria-selected="false" data-tab="entity">Entity 360</button>
           <button type="button" role="tab" id="tab-mission" class="wb-tab" aria-selected="false" data-tab="mission">Mission</button>
           <button type="button" role="tab" id="tab-plan" class="wb-tab" aria-selected="false" data-tab="plan">Plan &amp; Gate</button>
           <button type="button" role="tab" id="tab-evidence" class="wb-tab" aria-selected="false" data-tab="evidence">Evidence</button>
@@ -507,6 +523,10 @@
           <a href="https://avd-ops.app/intake/" class="buddy-small-btn wb-route-link" rel="noopener noreferrer">Open Design Intake portal</a>
           <a href="https://avd-ops.app/status/" class="buddy-small-btn wb-route-link" rel="noopener noreferrer">Open Estate status dashboard</a>
         </div>
+      </div>
+
+      <div id="panel-entity" class="wb-tabpanel" role="tabpanel" aria-labelledby="tab-entity" hidden>
+        <div id="wb-entity-body" class="wb-panel-inner"></div>
       </div>
 
       <div id="panel-mission" class="wb-tabpanel" role="tabpanel" aria-labelledby="tab-mission" hidden>
@@ -545,10 +565,13 @@
         <button type="submit" value="cancel" class="buddy-small-btn">Close</button>
       </form>
     </div>
-    <label for="cmd-palette-input" class="sr-only">Filter commands and artifacts</label>
-    <input type="search" id="cmd-palette-input" class="wb-dialog-search" placeholder="Type a slash command or artifact..." autofocus>
+    <label for="cmd-palette-input" class="sr-only">Search Entity 360, slash commands, or artifacts</label>
+    <input type="search" id="cmd-palette-input" class="wb-dialog-search" placeholder="Search Entity 360, slash commands, or artifacts..." autofocus>
+    <div id="cmd-entity-status" class="wb-art-meta" aria-live="polite"></div>
+    <ul id="cmd-entity-results" class="wb-cmd-list" aria-label="Entity 360 search results"></ul>
     <ul id="cmd-palette-list" class="wb-cmd-list">
       <li><button type="button" class="wb-cmd-item" data-cmd="artifact:posture">Open Estate Posture artifact</button></li>
+      <li><button type="button" class="wb-cmd-item" data-cmd="artifact:entity">Open Entity 360 inspector</button></li>
       <li><button type="button" class="wb-cmd-item" data-cmd="artifact:plan">Open Plan &amp; Gate inspector</button></li>
       <li><button type="button" class="wb-cmd-item" data-cmd="artifact:evidence">Open Evidence console</button></li>
       <li><button type="button" class="wb-cmd-item" data-cmd="artifact:placement">Open Workload Placement &amp; TCO</button></li>
@@ -572,8 +595,8 @@
     </details>
   </footer>
 
-  <script src="fixtures.js?v=3" defer integrity="sha384-STmmxAUG44RYfz23pKEcdo+AK0KuGk7/zDKcSPhHb7R/4EXE7Nn0pfdjMorYCELM" crossorigin="anonymous"></script>
-  <script src="app.js?v=15" defer integrity="sha384-kYMffH2Ub26nlJ8Bmzu1sCfYF1q1K1niXErE5f91QHMxX/D9mQ7PdVoLOnTpXFlU" crossorigin="anonymous"></script>
-  <script src="workbench.js?v=9" defer integrity="sha384-mzYLxEoScv8TULMclGruxC4+U7orc5DXPdW1XkfTV2zYkVKYYzs/6xqYDTarYOU1" crossorigin="anonymous"></script>
+  <script src="fixtures.js?v=4" defer integrity="sha384-JJl/XgVFGJb6IG8Y3mcyd9TVP9aUhHBdRpJyG7e2wjAy/KA+3TqwfAQZ4IZuht8r" crossorigin="anonymous"></script>
+  <script src="app.js?v=16" defer integrity="sha384-t3eGsWMJXga0Wx7ICQ9F4zPJ95wjII3BIcctcGNEHvQE7xk1FirMP+sbbBE1PXD3" crossorigin="anonymous"></script>
+  <script src="workbench.js?v=10" defer integrity="sha384-G20GeP72xaBf2PYdjBdjzyvh73RZbPE4lGSQUde3ol6uTur3yCXCks3in1lUuO4x" crossorigin="anonymous"></script>
 </body>
 </html>

@@ -1907,6 +1907,12 @@
     }
 
     try {
+      if (
+        window.AVDWorkbenchBridge &&
+        typeof window.AVDWorkbenchBridge.ensureLocalSession === "function"
+      ) {
+        await window.AVDWorkbenchBridge.ensureLocalSession();
+      }
       const statusReq =
         window.__avdWorkbenchStatusPromise ||
         (window.__avdWorkbenchStatusPromise = fetch("/api/status", {

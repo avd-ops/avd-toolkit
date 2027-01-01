@@ -107,9 +107,11 @@ class AvdSwarmMcpPhaseATests(unittest.TestCase):
             "avd_status_get",
             "avd_budget_check",
             "avd_workload_model",
+            "avd_five_plane_posture_get",
+            "avd_entity_360_get",
         }
         self.assertEqual(set(listed.keys()), expected_names)
-        self.assertEqual(len(listed), 12)
+        self.assertEqual(len(listed), 14)
 
         # Spot-check exact static annotations and sideEffects from spec section 4.
         self.assertEqual(listed["avd_posture_get"]["_meta"]["sideEffects"], "none")
@@ -167,6 +169,8 @@ class AvdSwarmMcpPhaseATests(unittest.TestCase):
                     "cohorts": [{"personaId": "knowledge-worker", "userCount": 25, "peakConcurrencyPct": 0.8}],
                 },
             ),
+            ("avd_five_plane_posture_get", {}),
+            ("avd_entity_360_get", {"entityType": "user", "opaqueRef": "user-alice"}),
         ]
         for tool_name, args in calls:
             res = self.core.call_tool(tool_name, args)
@@ -547,7 +551,7 @@ class AvdSwarmMcpPhaseATests(unittest.TestCase):
             {"assess", "deploy", "triage", "benchmark", "optimize", "redteam", "cost", "why", "learn"},
         )
         self.assertNotIn("halt", prompts)
-        self.assertEqual(len(self.core.list_tools()), 12)
+        self.assertEqual(len(self.core.list_tools()), 14)
         with self.assertRaises(tools.ToolExecutionError):
             self.core.get_prompt("halt", {})
         with self.assertRaises(contracts.InputValidationError):

@@ -1,8 +1,8 @@
 # Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
-"""Frozen 12-tool allowlist, 7 Resources, 8 MCP App UI Resources, and 9 Prompts for `avd-swarm-mcp` (mcp-server-spec.md section 4).
+"""Frozen 14-tool allowlist, 7 Resources, 8 MCP App UI Resources, and 9 Prompts for `avd-swarm-mcp` (mcp-server-spec.md section 4).
 
 Invariants:
-- Positive frozen allowlist of EXACTLY 12 approved tools enforced at startup AND at `tools/call` dispatch.
+- Positive frozen allowlist of EXACTLY 14 approved tools enforced at startup AND at `tools/call` dispatch.
 - Zero Azure control-/data-plane mutations and zero L1 containment triggers.
 - Every Tool, Resource, and Prompt passes through: kill-switch check -> recursive forbidden-key rejection ->
   egress chokepoint (Ghost Trap exclusion, HMAC/secret scrubbing, F4 UX guard, nonce framing) ->
@@ -17,14 +17,16 @@ import concurrent.futures
 import copy
 import hashlib
 import json
+import os
 import re
+import secrets
 import sqlite3
 import sys
 import threading
 import time
 import unicodedata
 from collections.abc import Callable, Mapping
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -484,13 +486,23 @@ TOOL_SPECS: dict[str, dict[str, Any]] = {
             "idempotentHint": False,
             "openWorldHint": False,
         },
-        "description": "Gate a change plan and emit a non-approvable local bundle (approvable: false until separate CLI approve-local).",
+        "description": "Gate a change plan (legacy or Phase 1 local-l2-plan/v1) and emit a non-approvable local bundle (approvable: false).",
         "inputSchema": {
             "type": "object",
             "additionalProperties": False,
-            "required": ["plan"],
             "properties": {
                 "plan": {"type": "object"},
+                "actionId": {"type": "string", "minLength": 1, "maxLength": 128},
+                "profileId": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,62}$"},
+                "cloud": {"type": "string", "enum": ["commercial", "usgov-gcc", "usgov-gcchigh", "usgov-dod"]},
+                "entityType": {"type": "string", "enum": ["user", "device", "group", "azure-resource", "pac-environment"]},
+                "targetRef": {"type": ["object", "string"]},
+                "opaqueRef": {"type": "string", "minLength": 1, "maxLength": 256},
+                "displayLabel": {"type": "string", "minLength": 1, "maxLength": 128},
+                "resourcePath": {"type": ["string", "null"], "maxLength": 512},
+                "params": {"type": "object"},
+                "beforeState": {"type": "object"},
+                "loopbackPort": {"type": "integer", "minimum": 1, "maximum": 65535},
             },
         },
     },
@@ -605,10 +617,70 @@ TOOL_SPECS: dict[str, dict[str, Any]] = {
             },
         },
     },
+    "avd_five_plane_posture_get": {
+        "schemaVersion": "five-plane-posture/v1",
+        "uiResourceUri": "ui://avd-workbench/posture",
+        "category": "read",
+        "sideEffects": "none",
+        "annotations": {
+            "readOnlyHint": True,
+            "destructiveHint": False,
+            "idempotentHint": True,
+            "openWorldHint": False,
+        },
+        "description": "Read six-plane posture across Azure, AVD, Entra, Intune, M365, and Power Platform (read-only).",
+        "inputSchema": {
+            "type": "object",
+            "additionalProperties": False,
+            "properties": {
+                "profileId": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,62}$"},
+                "cloud": {"type": "string", "enum": ["commercial", "usgov-gcc", "usgov-gcchigh", "usgov-dod"]},
+            },
+        },
+    },
+    "avd_entity_360_get": {
+        "schemaVersion": "entity-360/v1",
+        "uiResourceUri": "ui://avd-workbench/posture",
+        "category": "read",
+        "sideEffects": "none",
+        "annotations": {
+            "readOnlyHint": True,
+            "destructiveHint": False,
+            "idempotentHint": True,
+            "openWorldHint": False,
+        },
+        "description": "Read cross-plane Entity 360 summary for a user, device, group, Azure resource, or PAC environment (read-only).",
+        "inputSchema": {
+            "type": "object",
+            "additionalProperties": False,
+            "required": ["entityType", "opaqueRef"],
+            "properties": {
+                "entityType": {"type": "string", "enum": ["user", "device", "group", "azure-resource", "pac-environment"]},
+                "opaqueRef": {"type": "string", "minLength": 1, "maxLength": 256},
+                "profileId": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,62}$"},
+                "cloud": {"type": "string", "enum": ["commercial", "usgov-gcc", "usgov-gcchigh", "usgov-dod"]},
+            },
+        },
+    },
 }
 
+_PHASE1_FLAGSHIP_ACTIONS: tuple[str, ...] = (
+    "entra.user.revoke-sessions",
+    "entra.group.member-change",
+    "intune.device.sync",
+    "m365.user.license-change",
+    "avd.host.toggle-drain",
+    "azure.vm.deallocate",
+    "pac.env.toggle-admin-mode",
+)
+_PHASE1_PLANE_KEYS: tuple[str, ...] = ("azure", "avd", "entra", "intune", "m365", "power-platform")
+_FORBIDDEN_COMMIT_TOOL_TOKENS: tuple[str, ...] = ("execute", "apply", "approve", "commit")
+
 FROZEN_TOOL_ALLOWLIST: frozenset[str] = frozenset(TOOL_SPECS.keys())
-assert len(FROZEN_TOOL_ALLOWLIST) == 12, "Frozen allowlist must contain exactly 12 tools"
+assert len(FROZEN_TOOL_ALLOWLIST) == 14, "Frozen allowlist must contain exactly 14 tools"
+assert not any(
+    tok in name for name in FROZEN_TOOL_ALLOWLIST for tok in _FORBIDDEN_COMMIT_TOOL_TOKENS
+), "Zero execute/apply/approve/commit tools permitted in FROZEN_TOOL_ALLOWLIST"
 
 RESOURCE_SPECS: list[dict[str, str]] = [
     {"uri": "avd://estate/posture", "name": "Estate Posture", "mimeType": "application/json", "description": "Redacted estate posture artifact."},
@@ -834,6 +906,8 @@ def _validate_tool_arguments(tool_name: str, args: dict[str, Any]) -> None:
         raise InputValidationError("Inline KQL ('query'/'kql') is never allowed; pass catalog queryId.")
     if tool_name == "avd_evidence_query" and "runCommand" in args:
         raise InputValidationError("runCommand is L2 and excluded from avd_evidence_query.")
+    if tool_name == "avd_propose_change" and "plan" not in args and "actionId" not in args:
+        raise InputValidationError("avd_propose_change: requires 'plan' or 'actionId'")
     if tool_name == "avd_workload_model":
         reject_forbidden_workload_inputs(args)
     else:
@@ -857,6 +931,8 @@ def _validate_tool_arguments(tool_name: str, args: dict[str, Any]) -> None:
     schema_errors = validate_against_schema(args, schema, path="$")
     if schema_errors:
         raise InputValidationError(f"{tool_name}: " + "; ".join(schema_errors))
+    if tool_name == "avd_propose_change" and "plan" not in args and "actionId" not in args:
+        raise InputValidationError("avd_propose_change: requires 'plan' or 'actionId'")
     if tool_name == "avd_workload_model":
         mode = args.get("mode")
         if mode == "intake":
@@ -874,7 +950,7 @@ def _build_approval_route(plan_id: str) -> str:
 
 
 class AvdSwarmMcpCore:
-    """Shared Phase A stdio MCP server core (zero Azure writes, frozen 12-tool allowlist)."""
+    """Shared Phase A stdio MCP server core (zero Azure writes, frozen 14-tool allowlist)."""
 
     def __init__(
         self,
@@ -915,9 +991,11 @@ class AvdSwarmMcpCore:
         self._proposal_timestamps: list[float] = []
         self._session_proposals = 0
 
-        # Startup assertion: verify positive frozen 12-tool allowlist.
-        if frozenset(TOOL_SPECS.keys()) != FROZEN_TOOL_ALLOWLIST or len(TOOL_SPECS) != 12:
-            raise RuntimeError("Startup check failed: tool registry does not match frozen 12-tool allowlist.")
+        # Startup assertion: verify positive frozen 14-tool allowlist and zero commit tools.
+        if frozenset(TOOL_SPECS.keys()) != FROZEN_TOOL_ALLOWLIST or len(TOOL_SPECS) != 14:
+            raise RuntimeError("Startup check failed: tool registry does not match frozen 14-tool allowlist.")
+        if any(tok in name for name in FROZEN_TOOL_ALLOWLIST for tok in _FORBIDDEN_COMMIT_TOOL_TOKENS):
+            raise RuntimeError("Startup check failed: execute/apply/approve/commit tool found in allowlist.")
 
     def _check_switch(self, *, kind: str, name: str, is_person: bool | None = None) -> tuple[str, bool]:
         pos = read_local_switch_position(self.switch_file)
@@ -1283,7 +1361,7 @@ class AvdSwarmMcpCore:
         # 1. Positive frozen allowlist check BEFORE anything else.
         if tool_name not in FROZEN_TOOL_ALLOWLIST:
             raise ToolExecutionError(
-                f"Tool {tool_name!r} is not in the frozen 12-tool allowlist (default deny).",
+                f"Tool {tool_name!r} is not in the frozen 14-tool allowlist (default deny).",
                 code=-32002,
             )
         if tool_name == "avd_workload_model" and not workload_placement_enabled():
@@ -1332,6 +1410,8 @@ class AvdSwarmMcpCore:
             "avd_status_get": self._tool_status_get,
             "avd_budget_check": self._tool_budget_check,
             "avd_workload_model": self._tool_workload_model,
+            "avd_five_plane_posture_get": self._tool_five_plane_posture_get,
+            "avd_entity_360_get": self._tool_entity_360_get,
         }
         result = handlers[tool_name](args)
         if requested_by is not None:
@@ -1827,7 +1907,22 @@ class AvdSwarmMcpCore:
         if action_kind == "playbook-run" and self.caller_id == "sre-agent":
             raise ToolExecutionError("sre-agent is barred from avd_propose_playbook_run (spec.md:124).", code=-32002)
 
-        plan = args["plan"]
+        raw_plan = args.get("plan")
+        is_phase1 = action_kind == "change-proposal" and (
+            "actionId" in args
+            or (isinstance(raw_plan, dict) and "actionId" in raw_plan and "action" not in raw_plan)
+        )
+        if is_phase1:
+            return self._tool_propose_phase1(
+                args,
+                preview_only=preview_only,
+                position=position,
+                requested_by=requested_by,
+            )
+
+        if not isinstance(raw_plan, dict):
+            raise InputValidationError("avd_propose_change: 'plan' must be an object.")
+        plan = raw_plan
         state = (
             plan.get("preconditionState")
             if isinstance(plan, dict) and isinstance(plan.get("preconditionState"), dict)
@@ -2421,3 +2516,346 @@ class AvdSwarmMcpCore:
             provenance=[{"source": "policy-budget-gate", "ref": "governance/policy.yml", "sha256Prefix": _sha256_prefix(f"{per_run}:{monthly}")}],
             headline=f"Budget: status={payload['status']}, perRunCap=${per_run:.2f}, monthlyCap=${monthly:.2f}.",
         )
+
+    def _resolve_phase1_tenant_hash(self, profile_id: str) -> str:
+        candidate_dirs: list[Path] = []
+        env_state = os.environ.get("AVD_WORKBENCH_STATE_DIR", "").strip()
+        if env_state:
+            candidate_dirs.append(Path(env_state))
+        if self.vault_dir is not None:
+            candidate_dirs.append(self.vault_dir / ".workbench_state")
+        for sdir in candidate_dirs:
+            if (sdir / "profiles.json").is_file():
+                try:
+                    wb_root = self.repo_root
+                    if str(wb_root) not in sys.path:
+                        sys.path.insert(0, str(wb_root))
+                    from workbench_core.profiles import ProfileStore  # type: ignore[import-not-found]
+
+                    prof = ProfileStore(sdir, contracts_dir=self.repo_root / "contracts").get_profile(profile_id)
+                    if prof and str(prof.get("tenantHash") or "").strip():
+                        return str(prof["tenantHash"]).strip()
+                except (ImportError, OSError, ValueError) as exc:
+                    print(f"avd-swarm-mcp: profile tenantHash lookup fallback ({type(exc).__name__})", file=sys.stderr)
+        return hashlib.sha256(profile_id.encode()).hexdigest()
+
+    def _tool_five_plane_posture_get(self, args: dict[str, Any]) -> dict[str, Any]:
+        profile_id = str(args.get("profileId") or "local-default")
+        cloud = str(args.get("cloud") or "commercial")
+        now_iso = _utc_now()
+        tenant_hash = self._resolve_phase1_tenant_hash(profile_id)
+        raw_five = self._read_vault_json("estate/five-plane-posture.json")
+        raw_legacy = self._read_vault_json("estate/posture.json") or {}
+
+        allowed_statuses = frozenset(
+            {"ok", "degraded", "missing-scope", "missing-license", "unsupported-cloud", "timeout", "disabled"}
+        )
+        planes_out: dict[str, dict[str, Any]] = {}
+        raw_planes = raw_five.get("planes") if isinstance(raw_five, dict) and isinstance(raw_five.get("planes"), dict) else {}
+
+        legacy_pools = exclude_ghost_traps(list(raw_legacy.get("poolSummaries") or []))
+        legacy_gaps = exclude_ghost_traps(list(raw_legacy.get("openGaps") or []))
+
+        for plane in _PHASE1_PLANE_KEYS:
+            entry = raw_planes.get(plane) if isinstance(raw_planes.get(plane), dict) else {}
+            st = str(entry.get("status") or "ok")
+            if st not in allowed_statuses:
+                st = "degraded"
+            gap_count = _clamp_nonneg_int(entry.get("gapCount", len(legacy_gaps) if plane == "avd" and not raw_planes else 0))
+            reason_raw = entry.get("degradedReason")
+            degraded_reason = self.egress.scrub_string(str(reason_raw))[:512] if isinstance(reason_raw, str) and reason_raw else None
+            raw_counters = entry.get("summaryCounters") if isinstance(entry.get("summaryCounters"), dict) else {}
+            counters: dict[str, int | float | str] = {}
+            for ck, cv in list(raw_counters.items())[:16]:
+                safe_k = self.egress.scrub_string(str(ck))[:64]
+                if not safe_k:
+                    continue
+                if isinstance(cv, bool):
+                    counters[safe_k] = int(cv)
+                elif isinstance(cv, (int, float)):
+                    counters[safe_k] = cv
+                else:
+                    counters[safe_k] = self.egress.scrub_string(str(cv))[:128]
+            if not counters and plane == "avd":
+                counters = {"pools": len(legacy_pools)}
+            planes_out[plane] = {
+                "status": st,
+                "collectedAtUtc": str(entry.get("collectedAtUtc") or now_iso),
+                "gapCount": gap_count,
+                "degradedReason": degraded_reason,
+                "summaryCounters": counters,
+            }
+
+        payload = {
+            "profileId": profile_id,
+            "cloud": cloud,
+            "tenantHash": tenant_hash,
+            "collectedAtUtc": str((raw_five or {}).get("collectedAtUtc") or now_iso) if isinstance(raw_five, dict) else now_iso,
+            "planes": planes_out,
+        }
+        return self._wrap_artifact(
+            schema_version="five-plane-posture/v1",
+            artifact_id=f"art-5p-{tenant_hash[:8]}",
+            layer=0,
+            payload=payload,
+            provenance=[
+                {
+                    "source": "five-plane-vault" if raw_five is not None else "five-plane-local",
+                    "ref": f"{profile_id}:{cloud}",
+                    "sha256Prefix": _sha256_prefix(json.dumps(payload, sort_keys=True)),
+                }
+            ],
+            headline=f"Six-plane posture ({profile_id}, {cloud}): {sum(p['gapCount'] for p in planes_out.values())} total gap(s).",
+        )
+
+    def _tool_entity_360_get(self, args: dict[str, Any]) -> dict[str, Any]:
+        entity_type = str(args["entityType"])
+        raw_ref = str(args["opaqueRef"])
+        profile_id = str(args.get("profileId") or "local-default")
+        cloud = str(args.get("cloud") or "commercial")
+        now_iso = _utc_now()
+        tenant_hash = self._resolve_phase1_tenant_hash(profile_id)
+        ref_hash = hashlib.sha256(f"{entity_type}:{raw_ref}".encode()).hexdigest()
+        opaque_ref = self.egress.scrub_string(raw_ref)[:256] or f"{entity_type}:{ref_hash[:12]}"
+
+        action_map: dict[str, list[str]] = {
+            "user": ["entra.user.revoke-sessions", "m365.user.license-change"],
+            "device": ["intune.device.sync"],
+            "group": ["entra.group.member-change"],
+            "azure-resource": ["avd.host.toggle-drain", "azure.vm.deallocate"],
+            "pac-environment": ["pac.env.toggle-admin-mode"],
+        }
+        plane_map: dict[str, tuple[str, ...]] = {
+            "user": ("entra", "m365", "intune", "avd"),
+            "device": ("intune", "entra", "azure", "avd"),
+            "group": ("entra", "m365"),
+            "azure-resource": ("azure", "avd"),
+            "pac-environment": ("power-platform",),
+        }
+        allowed_sec_statuses = frozenset({"ok", "missing-scope", "missing-license", "unsupported-cloud", "timeout"})
+        raw_doc = self._read_vault_json(f"entities/{ref_hash[:16]}.json")
+        raw_sections = raw_doc.get("planeSections") if isinstance(raw_doc, dict) and isinstance(raw_doc.get("planeSections"), dict) else {}
+
+        plane_sections: dict[str, dict[str, Any]] = {}
+        for plane in plane_map[entity_type]:
+            sec = raw_sections.get(plane) if isinstance(raw_sections.get(plane), dict) else {}
+            st = str(sec.get("status") or "ok")
+            if st not in allowed_sec_statuses:
+                st = "missing-scope"
+            raw_summary = sec.get("summary") if isinstance(sec.get("summary"), dict) else {"entityType": entity_type}
+            scrubbed_summary = self.egress.filter_and_scrub(dict(list(raw_summary.items())[:24]))
+            reason_raw = sec.get("reason")
+            reason = self.egress.scrub_string(str(reason_raw))[:512] if isinstance(reason_raw, str) and reason_raw else None
+            plane_sections[plane] = {
+                "status": st,
+                "collectedAtUtc": str(sec.get("collectedAtUtc") or now_iso),
+                "summary": scrubbed_summary,
+                "reason": reason,
+            }
+
+        payload = {
+            "profileId": profile_id,
+            "cloud": cloud,
+            "tenantHash": tenant_hash,
+            "collectedAtUtc": now_iso,
+            "entityType": entity_type,
+            "opaqueRef": opaque_ref,
+            "planeSections": plane_sections,
+            "availableActions": action_map[entity_type],
+        }
+        return self._wrap_artifact(
+            schema_version="entity-360/v1",
+            artifact_id=f"art-e360-{ref_hash[:8]}",
+            layer=0,
+            payload=payload,
+            provenance=[
+                {
+                    "source": "entity-360-vault" if raw_doc is not None else "entity-360-local",
+                    "ref": f"{entity_type}:{ref_hash[:12]}",
+                    "sha256Prefix": _sha256_prefix(json.dumps(payload, sort_keys=True)),
+                }
+            ],
+            headline=f"Entity 360 ({entity_type}, {cloud}): {len(plane_sections)} plane section(s), {len(action_map[entity_type])} available action(s).",
+        )
+
+    def _tool_propose_phase1(
+        self,
+        args: dict[str, Any],
+        *,
+        preview_only: bool,
+        position: str,
+        requested_by: str | None = None,
+    ) -> dict[str, Any]:
+        plan_obj = args.get("plan") if isinstance(args.get("plan"), dict) else {}
+        action_id = str(args.get("actionId") or plan_obj.get("actionId") or "").strip()
+        if action_id not in _PHASE1_FLAGSHIP_ACTIONS:
+            raise ToolExecutionError(
+                f"Action {action_id!r} is excluded or unknown (HTTP 403 semantics; use F1 CLI backup).",
+                code=-32002,
+            )
+
+        if not preview_only and position == "run":
+            with self._proposal_lock:
+                now = time.monotonic()
+                self._proposal_timestamps = [ts for ts in self._proposal_timestamps if now - ts < 3600.0]
+                if (
+                    len(self._proposal_timestamps) >= MAX_PLANS_PER_HOUR
+                    or self._session_proposals >= MAX_SESSION_PROPOSALS
+                ):
+                    raise ToolExecutionError(
+                        f"Proposal rate cap reached (maxPlansPerHour={MAX_PLANS_PER_HOUR}, per-session={MAX_SESSION_PROPOSALS}).",
+                        code=-32005,
+                    )
+                self._proposal_timestamps.append(now)
+                self._session_proposals += 1
+
+        profile_id = str(args.get("profileId") or plan_obj.get("profileId") or "local-default")
+        if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,62}", profile_id):
+            raise InputValidationError(f"Invalid profileId {profile_id!r}")
+        cloud = str(args.get("cloud") or plan_obj.get("cloud") or "commercial")
+        if cloud not in ("commercial", "usgov-gcc", "usgov-gcchigh", "usgov-dod"):
+            raise InputValidationError(f"Unsupported cloud {cloud!r}")
+
+        default_entity_map = {
+            "entra.user.revoke-sessions": "user",
+            "entra.group.member-change": "group",
+            "intune.device.sync": "device",
+            "m365.user.license-change": "user",
+            "avd.host.toggle-drain": "azure-resource",
+            "azure.vm.deallocate": "azure-resource",
+            "pac.env.toggle-admin-mode": "pac-environment",
+        }
+        raw_tref = args.get("targetRef") if "targetRef" in args else plan_obj.get("targetRef")
+        if isinstance(raw_tref, dict):
+            entity_type = str(args.get("entityType") or raw_tref.get("entityType") or default_entity_map[action_id])
+            opaque_ref = str(args.get("opaqueRef") or raw_tref.get("opaqueRef") or "")
+            display_label = str(args.get("displayLabel") or raw_tref.get("displayLabel") or opaque_ref)
+            resource_path = args.get("resourcePath") if "resourcePath" in args else raw_tref.get("resourcePath")
+        else:
+            entity_type = str(args.get("entityType") or plan_obj.get("entityType") or default_entity_map[action_id])
+            opaque_ref = str(args.get("opaqueRef") or (raw_tref if isinstance(raw_tref, str) else "") or plan_obj.get("opaqueRef") or "")
+            display_label = str(args.get("displayLabel") or plan_obj.get("displayLabel") or opaque_ref)
+            resource_path = args.get("resourcePath") if "resourcePath" in args else plan_obj.get("resourcePath")
+
+        if entity_type not in ("user", "device", "group", "azure-resource", "pac-environment"):
+            raise InputValidationError(f"Invalid entityType {entity_type!r}")
+        if not opaque_ref:
+            raise InputValidationError("avd_propose_change Phase 1 plan requires targetRef/opaqueRef")
+
+        target_ref: dict[str, Any] = {
+            "entityType": entity_type,
+            "opaqueRef": opaque_ref[:256],
+            "displayLabel": (self.egress.scrub_string(display_label) or opaque_ref)[:128],
+        }
+        if isinstance(resource_path, str) and resource_path:
+            target_ref["resourcePath"] = resource_path[:512]
+        elif opaque_ref.startswith("/"):
+            target_ref["resourcePath"] = opaque_ref[:512]
+
+        params = args.get("params") if isinstance(args.get("params"), dict) else (
+            plan_obj.get("params") if isinstance(plan_obj.get("params"), dict) else {}
+        )
+        before_state = args.get("beforeState") if isinstance(args.get("beforeState"), dict) else (
+            plan_obj.get("beforeState") if isinstance(plan_obj.get("beforeState"), dict) else {}
+        )
+
+        # Validate/normalize params via action_catalog and build F1 CLI backup BEFORE any redaction.
+        wb_root = self.repo_root
+        if str(wb_root) not in sys.path:
+            sys.path.insert(0, str(wb_root))
+        from workbench_core import action_catalog as wb_catalog  # type: ignore[import-not-found]
+        from workbench_core import f1 as wb_f1  # type: ignore[import-not-found]
+
+        try:
+            norm_params = wb_catalog.validate_action_params(action_id, params)
+        except (wb_catalog.ActionParamError, wb_catalog.ExcludedActionError) as exc:
+            raise ToolExecutionError(f"Invalid parameters for {action_id!r}: {exc}", code=-32602) from exc
+
+        try:
+            cli_backup = wb_f1.build_f1_backup(
+                action_id,
+                cloud,
+                target_ref,
+                params=norm_params,
+                contracts_dir=self.repo_root / "contracts",
+            )
+        except ValueError as exc:
+            raise InputValidationError(f"avd_propose_change Phase 1 F1 validation failed: {exc}") from exc
+
+        tenant_hash = self._resolve_phase1_tenant_hash(profile_id)
+        operator = self.egress.scrub_string(str(requested_by or "interactive-harness"))[:128] or "interactive-harness"
+
+        catalog_hash = wb_catalog.CATALOG_HASH
+
+        hash_fields = {
+            "profileId": profile_id,
+            "cloud": cloud,
+            "tenantHash": tenant_hash,
+            "operator": operator,
+            "catalogHash": catalog_hash,
+            "actionId": action_id,
+            "targetRef": target_ref,
+            "params": norm_params,
+            "beforeState": before_state,
+        }
+        try:
+            from workbench_core.jcs import compute_local_l2_plan_hash64  # type: ignore[import-not-found]
+            plan_hash64 = compute_local_l2_plan_hash64(hash_fields)
+        except ImportError:
+            canonical_bytes = json.dumps(hash_fields, separators=(",", ":"), sort_keys=True, ensure_ascii=False).encode("utf-8")
+            plan_hash64 = hashlib.sha256(canonical_bytes).hexdigest()
+
+        port = int(args.get("loopbackPort") or plan_obj.get("loopbackPort") or 49152)
+        risk_tier = "L2-Light" if action_id in ("intune.device.sync", "avd.host.toggle-drain") else "L2-Standard"
+        expires_at = (datetime.now(UTC) + timedelta(minutes=15)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        jti = secrets.token_urlsafe(24)
+
+        payload = {
+            "planId": f"l2p-{plan_hash64[:16]}",
+            "planHash64": plan_hash64,
+            "profileId": profile_id,
+            "cloud": cloud,
+            "tenantHash": tenant_hash,
+            "operator": operator,
+            "catalogHash": catalog_hash,
+            "actionId": action_id,
+            "riskTier": risk_tier,
+            "targetRef": target_ref,
+            "params": dict(norm_params),
+            "beforeState": dict(before_state),
+            "preconditions": [
+                {
+                    "name": "outOfBandExecutionRequired",
+                    "status": "pass",
+                    "blocking": False,
+                    "detail": "MCP returns non-approvable plan preview only; execute strictly via CLI or Tier 1 loopback.",
+                }
+            ],
+            "cliBackup": cli_backup,
+            "handoff": {
+                "loopbackUrl": f"http://127.0.0.1:{port}/#plan/{plan_hash64}",
+                "cliConfirmCommand": f"avd-workbench execute --plan-hash {plan_hash64}",
+            },
+            "expiresAtUtc": expires_at,
+            "jti": jti,
+            "approvable": False,
+        }
+        wrapped = self._wrap_artifact(
+            schema_version="local-l2-plan/v1",
+            artifact_id=f"art-l2p-{plan_hash64[:8]}",
+            layer=2,
+            payload=payload,
+            provenance=[
+                {
+                    "source": "proposal-preview" if preview_only else "local-l2-plan",
+                    "ref": payload["planId"],
+                    "sha256Prefix": plan_hash64[:12],
+                }
+            ],
+            headline=f"Local L2 plan {payload['planId']} ({action_id}, {cloud}): approvable=false, hash={plan_hash64[:12]}..., zero execution.",
+        )
+        wrapped["_meta"] = {
+            "approvable": False,
+            "io.avd-ops/approvable": False,
+        }
+        return wrapped

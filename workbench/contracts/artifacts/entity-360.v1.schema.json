@@ -1,0 +1,193 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://avd-ops.dev/schemas/artifacts/entity-360.v1.schema.json",
+  "title": "entity-360/v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "profileId",
+    "cloud",
+    "tenantHash",
+    "collectedAtUtc",
+    "entityType",
+    "opaqueRef",
+    "planeSections",
+    "availableActions"
+  ],
+  "properties": {
+    "profileId": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,62}$"
+    },
+    "cloud": {
+      "type": "string",
+      "enum": ["commercial", "usgov-gcc", "usgov-gcchigh", "usgov-dod"]
+    },
+    "tenantHash": {
+      "type": "string",
+      "pattern": "^(sha256:)?[0-9a-f]{16,64}$"
+    },
+    "collectedAtUtc": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "entityType": {
+      "type": "string",
+      "enum": ["user", "device", "group", "azure-resource", "pac-environment"]
+    },
+    "opaqueRef": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "planeSections": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "azure": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["status", "collectedAtUtc", "summary"],
+          "properties": {
+            "status": {
+              "type": "string",
+              "enum": ["ok", "missing-scope", "missing-license", "unsupported-cloud", "timeout"]
+            },
+            "collectedAtUtc": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$"
+            },
+            "summary": {
+              "type": "object",
+              "maxProperties": 24,
+              "x-maxDepth": 4
+            },
+            "reason": { "type": ["string", "null"], "maxLength": 512 }
+          }
+        },
+        "avd": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["status", "collectedAtUtc", "summary"],
+          "properties": {
+            "status": {
+              "type": "string",
+              "enum": ["ok", "missing-scope", "missing-license", "unsupported-cloud", "timeout"]
+            },
+            "collectedAtUtc": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$"
+            },
+            "summary": {
+              "type": "object",
+              "maxProperties": 24,
+              "x-maxDepth": 4
+            },
+            "reason": { "type": ["string", "null"], "maxLength": 512 }
+          }
+        },
+        "entra": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["status", "collectedAtUtc", "summary"],
+          "properties": {
+            "status": {
+              "type": "string",
+              "enum": ["ok", "missing-scope", "missing-license", "unsupported-cloud", "timeout"]
+            },
+            "collectedAtUtc": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$"
+            },
+            "summary": {
+              "type": "object",
+              "maxProperties": 24,
+              "x-maxDepth": 4
+            },
+            "reason": { "type": ["string", "null"], "maxLength": 512 }
+          }
+        },
+        "intune": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["status", "collectedAtUtc", "summary"],
+          "properties": {
+            "status": {
+              "type": "string",
+              "enum": ["ok", "missing-scope", "missing-license", "unsupported-cloud", "timeout"]
+            },
+            "collectedAtUtc": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$"
+            },
+            "summary": {
+              "type": "object",
+              "maxProperties": 24,
+              "x-maxDepth": 4
+            },
+            "reason": { "type": ["string", "null"], "maxLength": 512 }
+          }
+        },
+        "m365": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["status", "collectedAtUtc", "summary"],
+          "properties": {
+            "status": {
+              "type": "string",
+              "enum": ["ok", "missing-scope", "missing-license", "unsupported-cloud", "timeout"]
+            },
+            "collectedAtUtc": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$"
+            },
+            "summary": {
+              "type": "object",
+              "maxProperties": 24,
+              "x-maxDepth": 4
+            },
+            "reason": { "type": ["string", "null"], "maxLength": 512 }
+          }
+        },
+        "power-platform": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["status", "collectedAtUtc", "summary"],
+          "properties": {
+            "status": {
+              "type": "string",
+              "enum": ["ok", "missing-scope", "missing-license", "unsupported-cloud", "timeout"]
+            },
+            "collectedAtUtc": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$"
+            },
+            "summary": {
+              "type": "object",
+              "maxProperties": 24,
+              "x-maxDepth": 4
+            },
+            "reason": { "type": ["string", "null"], "maxLength": 512 }
+          }
+        }
+      }
+    },
+    "availableActions": {
+      "type": "array",
+      "maxItems": 7,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "enum": [
+          "entra.user.revoke-sessions",
+          "entra.group.member-change",
+          "intune.device.sync",
+          "m365.user.license-change",
+          "avd.host.toggle-drain",
+          "azure.vm.deallocate",
+          "pac.env.toggle-admin-mode"
+        ]
+      }
+    }
+  }
+}

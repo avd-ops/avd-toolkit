@@ -1,0 +1,178 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://avd-ops.dev/schemas/artifacts/five-plane-posture.v1.schema.json",
+  "title": "five-plane-posture/v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "profileId",
+    "cloud",
+    "tenantHash",
+    "collectedAtUtc",
+    "planes"
+  ],
+  "properties": {
+    "profileId": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,62}$"
+    },
+    "cloud": {
+      "type": "string",
+      "enum": ["commercial", "usgov-gcc", "usgov-gcchigh", "usgov-dod"]
+    },
+    "tenantHash": {
+      "type": "string",
+      "pattern": "^(sha256:)?[0-9a-f]{16,64}$"
+    },
+    "collectedAtUtc": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "planes": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "azure",
+        "avd",
+        "entra",
+        "intune",
+        "m365",
+        "power-platform"
+      ],
+      "properties": {
+        "azure": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["status", "collectedAtUtc", "gapCount", "summaryCounters"],
+          "properties": {
+            "status": {
+              "type": "string",
+              "enum": ["ok", "degraded", "missing-scope", "missing-license", "unsupported-cloud", "timeout", "disabled"]
+            },
+            "collectedAtUtc": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$"
+            },
+            "gapCount": { "type": "integer", "minimum": 0 },
+            "degradedReason": { "type": ["string", "null"], "maxLength": 512 },
+            "summaryCounters": {
+              "type": "object",
+              "maxProperties": 16,
+              "additionalProperties": { "type": ["integer", "number", "string"] }
+            }
+          }
+        },
+        "avd": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["status", "collectedAtUtc", "gapCount", "summaryCounters"],
+          "properties": {
+            "status": {
+              "type": "string",
+              "enum": ["ok", "degraded", "missing-scope", "missing-license", "unsupported-cloud", "timeout", "disabled"]
+            },
+            "collectedAtUtc": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$"
+            },
+            "gapCount": { "type": "integer", "minimum": 0 },
+            "degradedReason": { "type": ["string", "null"], "maxLength": 512 },
+            "summaryCounters": {
+              "type": "object",
+              "maxProperties": 16,
+              "additionalProperties": { "type": ["integer", "number", "string"] }
+            }
+          }
+        },
+        "entra": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["status", "collectedAtUtc", "gapCount", "summaryCounters"],
+          "properties": {
+            "status": {
+              "type": "string",
+              "enum": ["ok", "degraded", "missing-scope", "missing-license", "unsupported-cloud", "timeout", "disabled"]
+            },
+            "collectedAtUtc": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$"
+            },
+            "gapCount": { "type": "integer", "minimum": 0 },
+            "degradedReason": { "type": ["string", "null"], "maxLength": 512 },
+            "summaryCounters": {
+              "type": "object",
+              "maxProperties": 16,
+              "additionalProperties": { "type": ["integer", "number", "string"] }
+            }
+          }
+        },
+        "intune": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["status", "collectedAtUtc", "gapCount", "summaryCounters"],
+          "properties": {
+            "status": {
+              "type": "string",
+              "enum": ["ok", "degraded", "missing-scope", "missing-license", "unsupported-cloud", "timeout", "disabled"]
+            },
+            "collectedAtUtc": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$"
+            },
+            "gapCount": { "type": "integer", "minimum": 0 },
+            "degradedReason": { "type": ["string", "null"], "maxLength": 512 },
+            "summaryCounters": {
+              "type": "object",
+              "maxProperties": 16,
+              "additionalProperties": { "type": ["integer", "number", "string"] }
+            }
+          }
+        },
+        "m365": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["status", "collectedAtUtc", "gapCount", "summaryCounters"],
+          "properties": {
+            "status": {
+              "type": "string",
+              "enum": ["ok", "degraded", "missing-scope", "missing-license", "unsupported-cloud", "timeout", "disabled"]
+            },
+            "collectedAtUtc": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$"
+            },
+            "gapCount": { "type": "integer", "minimum": 0 },
+            "degradedReason": { "type": ["string", "null"], "maxLength": 512 },
+            "summaryCounters": {
+              "type": "object",
+              "maxProperties": 16,
+              "additionalProperties": { "type": ["integer", "number", "string"] }
+            }
+          }
+        },
+        "power-platform": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["status", "collectedAtUtc", "gapCount", "summaryCounters"],
+          "properties": {
+            "status": {
+              "type": "string",
+              "enum": ["ok", "degraded", "missing-scope", "missing-license", "unsupported-cloud", "timeout", "disabled"]
+            },
+            "collectedAtUtc": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$"
+            },
+            "gapCount": { "type": "integer", "minimum": 0 },
+            "degradedReason": { "type": ["string", "null"], "maxLength": 512 },
+            "summaryCounters": {
+              "type": "object",
+              "maxProperties": 16,
+              "additionalProperties": { "type": ["integer", "number", "string"] }
+            }
+          }
+        }
+      }
+    }
+  }
+}

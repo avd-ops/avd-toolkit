@@ -235,8 +235,8 @@ class TestMissionOverviewPhaseA(unittest.TestCase):
             conn.close()
 
     def test_frozen_11_tool_allowlist_and_csp_directives(self) -> None:
-        self.assertEqual(len(tools.FROZEN_TOOL_ALLOWLIST), 12)
-        self.assertEqual(len(self.core.list_tools()), 12)
+        self.assertEqual(len(tools.FROZEN_TOOL_ALLOWLIST), 14)
+        self.assertEqual(len(self.core.list_tools()), 14)
         self.assertEqual(len(mcp_apps.SAMPLE_APP_SCHEMA_VERSIONS), 8)
         self.assertEqual(mcp_apps.SAMPLE_APP_SCHEMA_VERSIONS["mission"], "mission-overview/v1")
 
