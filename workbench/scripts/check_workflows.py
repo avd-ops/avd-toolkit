@@ -37,7 +37,7 @@ UNTRUSTED_EVENTS = {
 EVENT_IN_RUN = re.compile(r"\$\{\{\s*github\.(event\.|head_ref)")
 DEFAULT_TOKEN = re.compile(r"secrets\.GITHUB_TOKEN|github\.token")
 SECRET_ONLY = re.compile(r"^\$\{\{\s*secrets\.[A-Za-z0-9_]+\s*\}\}$")
-PIP_INSTALL = re.compile(r"\bpip3?\s+install\b[^\n;&|]*")
+PIP_INSTALL = re.compile(r"\bpip[\d.]*\s+(?:-\S+\s+)*install\b[^\n;&|]*")
 GALLERY_INSTALL = re.compile(r"\bInstall-(?:Module|PSResource)\b", re.I)
 SECRET_REF = re.compile(r"secrets\.([A-Za-z0-9_]+)")
 APP_TOKEN = re.compile(r"\$\{\{\s*steps\.([A-Za-z0-9_-]+)\.outputs\.token\s*\}\}")
@@ -186,7 +186,7 @@ def check(path: str, text: str, public: bool, template: bool = False) -> list[st
                 findings.append(f"{label}: W1 Azure login in a public repository")
             if EVENT_IN_RUN.search(str(step.get("run", ""))):
                 findings.append(f"{label}: W4 event text interpolated into run:")
-            if not template and is_privileged_job(workflow, job):
+            if is_privileged_job(workflow, job):
                 script = str(step.get("run", "")).replace("\\\n", " ")
                 if any("--require-hashes" not in line for line in PIP_INSTALL.findall(script)):
                     findings.append(f"{label}: W6 pip install without --require-hashes in a privileged job")

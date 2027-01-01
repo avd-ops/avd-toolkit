@@ -31,7 +31,7 @@ on:
 permissions: {}
 
 concurrency:
-  group: benchmark-live
+  group: benchmark-live-${{ inputs.batch_id }}
   cancel-in-progress: false
 
 jobs:

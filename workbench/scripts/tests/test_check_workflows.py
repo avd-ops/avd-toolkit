@@ -260,6 +260,8 @@ class WorkflowRules(unittest.TestCase):
         for bad in (
             "python3 -m pip install pyyaml",
             "pip install build==1.2.2",
+            "python3 -m pip --quiet install build",
+            "pip3.12 install build",
             "pip install --require-hashes -r a.txt && pip install b",
             "Install-Module Pester -Force",
         ):
