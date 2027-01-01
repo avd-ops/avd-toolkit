@@ -13,7 +13,7 @@ $script:ArmRgIdRegex = '^/subscriptions/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-
 $script:KqlRequiredTables = @(
     'WVDConnections',
     'WVDConnectionNetworkData',
-    'WVDConnectionGraphicsData',
+    'WVDConnectionGraphicsDataPreview',
     'WVDAgentHealthStatus',
     'WVDErrors',
     '_LogOperation',
@@ -1388,7 +1388,7 @@ Polls the 7 required AVD Log Analytics tables after SUT deallocation, scrubs out
 
 .DESCRIPTION
 Waits MinFlushWaitSeconds after DeallocatedAtUtc and polls WVDConnections, WVDConnectionNetworkData,
-WVDConnectionGraphicsData, WVDAgentHealthStatus, WVDErrors, _LogOperation, and Usage every
+WVDConnectionGraphicsDataPreview, WVDAgentHealthStatus, WVDErrors, _LogOperation, and Usage every
 PollIntervalSeconds up to IngestionFlushTimeoutMinutes until row counts converge. Fails closed on 0
 total rows unless AllowEmptyKqlInCanary is set, redacts via Protect-RunnerRedactedText + Test-RunnerRedactedBytes,
 and verifies on-disk read-back SHA-256.
