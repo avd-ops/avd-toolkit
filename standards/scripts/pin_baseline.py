@@ -16,8 +16,8 @@ import zipfile
 from datetime import UTC, datetime
 from pathlib import Path
 
-EXPECTED_REPO = "avd-ops/avd-assess"
-EXPECTED_WORKFLOW = "avd-ops/avd-assess/.github/workflows/pins.yml"
+EXPECTED_REPO = "avd-ops/avd-toolkit"
+EXPECTED_WORKFLOW = "avd-ops/avd-toolkit/.github/workflows/pins.yml"
 EXPECTED_REF = "refs/heads/main"
 EXPECTED_PREDICATE = "https://slsa.dev/provenance/v1"
 EXPECTED_OIDC_ISSUER = "https://token.actions.githubusercontent.com"
@@ -553,16 +553,22 @@ def _gh_api_bytes(endpoint: str) -> bytes:
 
 
 def _load_index_at_commit(commit_sha: str, repo_root: Path) -> dict:
-    proc = subprocess.run(
-        ["git", "-C", str(repo_root), "show", f"{commit_sha}:index.json"],
-        capture_output=True,
-        text=True,
-        timeout=ATTESTATION_TIMEOUT_SECONDS,
-        check=False,
-    )
-    if proc.returncode != 0:
-        raise RuntimeError(proc.stderr.strip() or f"git show {commit_sha}:index.json failed")
-    return json.loads(proc.stdout)
+    for rel_path in ("standards/index.json", "index.json"):
+        proc = subprocess.run(
+            ["git", "-C", str(repo_root), "show", f"{commit_sha}:{rel_path}"],
+            capture_output=True,
+            text=True,
+            timeout=ATTESTATION_TIMEOUT_SECONDS,
+            check=False,
+        )
+        if proc.returncode == 0:
+            return json.loads(proc.stdout)
+        stderr = (proc.stderr or "").strip()
+        is_missing = ("does not exist" in stderr) or ("exists on disk, but not in" in stderr)
+        if rel_path == "standards/index.json" and is_missing:
+            continue
+        raise RuntimeError(stderr or f"git show {commit_sha}:{rel_path} failed")
+    raise RuntimeError(f"git show {commit_sha}:index.json failed")
 
 
 def _prior_baseline_payload(
@@ -608,7 +614,7 @@ def fetch_baseline_cli(args) -> int:
         print(f"Baseline API listing failed: {e}", file=sys.stderr)
         return _write_result(_prior_baseline_payload("missing", "api_error"))
 
-    # Inspect artifacts for qualifying runs newest-first.
+    # Inspect artifacts for qualifying runs newest-first and short-circuit on the first complete match.
     artifacts_by_run: dict[int, list[dict]] = {}
     qualifying_ids = [
         r["id"]
@@ -621,6 +627,7 @@ def fetch_baseline_cli(args) -> int:
         and r.get("id") is not None
         and (not current_run_id or str(r.get("id")) != str(current_run_id))
     ]
+    run_obj, arts, sel_reason = None, None, "no_qualifying_run"
     for rid in qualifying_ids:
         try:
             arts_doc = _gh_api_json(f"repos/{repo}/actions/runs/{rid}/artifacts?per_page=20")
@@ -628,8 +635,14 @@ def fetch_baseline_cli(args) -> int:
         except (OSError, RuntimeError, ValueError, subprocess.TimeoutExpired) as e:
             print(f"Baseline artifact listing failed for run {rid}: {e}", file=sys.stderr)
             return _write_result(_prior_baseline_payload("missing", "api_error"))
-
-    run_obj, arts, sel_reason = select_qualifying_run_and_artifacts(runs, artifacts_by_run, current_run_id)
+        cand_run, cand_arts, cand_reason = select_qualifying_run_and_artifacts(runs, artifacts_by_run, current_run_id)
+        if cand_reason == "ok" and cand_run is not None and cand_arts is not None:
+            run_obj, arts, sel_reason = cand_run, cand_arts, cand_reason
+            break
+        if cand_reason == "artifact_too_large":
+            run_obj, arts, sel_reason = cand_run, cand_arts, cand_reason
+            break
+        sel_reason = cand_reason
     if sel_reason != "ok" or run_obj is None or arts is None:
         status = "invalid" if sel_reason == "artifact_too_large" else "missing"
         return _write_result(_prior_baseline_payload(status, sel_reason))
