@@ -1,7 +1,7 @@
 # Hosted Streamable HTTP avd-swarm-mcp Mode B container image (docs/mcp-server-spec.md sections 7 & 9).
 # Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
 
-FROM python:3.13-slim-trixie AS builder
+FROM python:3.13-slim-trixie@sha256:8ecf205d1da0963036b80808e1d91b2a92c6eb305ecf9e663b5b4934e33d0f1f AS builder
 
 WORKDIR /src
 
@@ -25,7 +25,7 @@ RUN pip install --no-cache-dir build==1.2.2.post1 hatchling==1.27.0 && \
     cp /src/gateway/avd_gateway/__init__.py /src/gateway/avd_gateway/prices.py /src/gateway/avd_gateway/operator_assertion.py /opt/pydeps/avd_gateway/ && \
     chmod -R a-w /opt/pydeps
 
-FROM gcr.io/distroless/python3-debian13:nonroot
+FROM gcr.io/distroless/python3-debian13:nonroot@sha256:ea9e345788506e3b546f48ac256f461ab4c98bd08360878ae27fb1ec500304f0
 
 WORKDIR /app
 

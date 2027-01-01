@@ -17,6 +17,7 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 30
     permissions:
+      checks: read
       contents: write
       id-token: write
       attestations: write
@@ -41,6 +42,17 @@ jobs:
           git fetch --no-tags origin main
           git merge-base --is-ancestor "$GITHUB_SHA" origin/main || {
             echo "::error::$TAG ($GITHUB_SHA) is not an ancestor of origin/main"
+            exit 1
+          }
+
+      - name: Require a green ci-gate on the tagged commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          green=$(gh api "repos/$GH_REPO/commits/$GITHUB_SHA/check-runs?check_name=ci-gate" \
+            --jq '[.check_runs[] | select(.app.slug == "github-actions" and .conclusion == "success")] | length')
+          [ "$green" -gt 0 ] || {
+            echo "::error::ci-gate is not green on $GITHUB_SHA; wait for it or fix it, then re-run this job"
             exit 1
           }
 

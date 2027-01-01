@@ -4,6 +4,11 @@ All notable changes, in the format of [Keep a Changelog](https://keepachangelog.
 
 ## Unreleased
 
+### Security
+
+- Container base images are pinned by digest, and the image that passed the Trivy scan and smoke test is the one pushed to GHCR.
+- `check_workflows.py` adds `W6` (jobs that can mint an OIDC token or write contents install only hash-locked Python packages) and names `benchmark-live.yml` as the one gated Azure sign-in. The Foundry watchdog template follows `W6`.
+
 ## [0.4.0] - 2026-12-30
 
 ### Added
