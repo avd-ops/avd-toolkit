@@ -249,16 +249,38 @@ function Resolve-AvdControlPlaneRepo {
       if ($LASTEXITCODE -ne 0) { throw "Failed to check out pinned commit $($Plane.commit) in $resolvedDir." }
     }
   }
-  elseif (-not $NoCheckout -and (-not $IsDryRun -or $OfflineOnly) -and (Test-Path -LiteralPath (Join-Path $resolvedDir '.git'))) {
-    $head = (& git -C $resolvedDir rev-parse HEAD 2>$null | Out-String).Trim()
-    if ($head -and -not $head.StartsWith($Plane.commit, [System.StringComparison]::OrdinalIgnoreCase)) {
+  elseif ($OfflineOnly -or (-not $NoCheckout -and -not $IsDryRun)) {
+    if (-not (Test-Path -LiteralPath (Join-Path $resolvedDir '.git'))) {
       if ($OfflineOnly) {
-        throw "Offline mode (-OfflineOnly): control-plane checkout '$resolvedDir' for '$($Plane.name)' is at '$head', expected pinned commit $($Plane.commit); git fetch is disabled."
+        throw "Offline mode (-OfflineOnly): control-plane folder '$resolvedDir' for '$($Plane.name)' is not a git checkout (missing .git); expected pinned commit $($Plane.commit); git clone is disabled."
       }
-      if ($PSCmdlet.ShouldProcess($resolvedDir, "Check out pinned commit $($Plane.shortCommit)")) {
-        & git -C $resolvedDir fetch -q origin
-        & git -C $resolvedDir checkout -q $Plane.commit
-        if ($LASTEXITCODE -ne 0) { throw "Failed to check out pinned commit $($Plane.commit) in $resolvedDir." }
+    }
+    else {
+      $head = (& git -C $resolvedDir rev-parse HEAD 2>$null | Out-String).Trim()
+      $headExit = $LASTEXITCODE
+      if ($OfflineOnly -and ($headExit -ne 0 -or [string]::IsNullOrWhiteSpace($head))) {
+        throw "Offline mode (-OfflineOnly): unable to read HEAD in control-plane checkout '$resolvedDir' for '$($Plane.name)'; expected pinned commit $($Plane.commit); git fetch is disabled."
+      }
+      $pinMismatch = if ($head -and $Plane.commit) {
+        if ($Plane.commit.Length -eq 40) {
+          -not [string]::Equals($head, $Plane.commit, [System.StringComparison]::OrdinalIgnoreCase)
+        }
+        else {
+          -not $head.StartsWith($Plane.commit, [System.StringComparison]::OrdinalIgnoreCase)
+        }
+      }
+      else {
+        $false
+      }
+      if ($pinMismatch) {
+        if ($OfflineOnly) {
+          throw "Offline mode (-OfflineOnly): control-plane checkout '$resolvedDir' for '$($Plane.name)' is at '$head', expected pinned commit $($Plane.commit); git fetch is disabled."
+        }
+        if ($PSCmdlet.ShouldProcess($resolvedDir, "Check out pinned commit $($Plane.shortCommit)")) {
+          & git -C $resolvedDir fetch -q origin
+          & git -C $resolvedDir checkout -q $Plane.commit
+          if ($LASTEXITCODE -ne 0) { throw "Failed to check out pinned commit $($Plane.commit) in $resolvedDir." }
+        }
       }
     }
   }

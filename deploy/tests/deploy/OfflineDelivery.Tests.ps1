@@ -1,4 +1,4 @@
-# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# Community research project. Use at your own risk. No warranty. Not affiliated with the author's employer or Microsoft.
 #Requires -Version 7.0
 #Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '5.5.0'; MaximumVersion = '5.99.99' }
 
@@ -245,10 +245,17 @@ $entry = [ordered]@{
     subcommand = $subcmd
     args       = @($args | ForEach-Object { [string]$_ })
     env        = [ordered]@{
-        GIT_CONFIG_NOSYSTEM = $env:GIT_CONFIG_NOSYSTEM
-        GIT_CONFIG_GLOBAL   = $env:GIT_CONFIG_GLOBAL
-        GIT_SSL_NO_VERIFY   = $env:GIT_SSL_NO_VERIFY
-        GIT_TERMINAL_PROMPT = $env:GIT_TERMINAL_PROMPT
+        GIT_CONFIG_NOSYSTEM     = $env:GIT_CONFIG_NOSYSTEM
+        GIT_CONFIG_GLOBAL       = $env:GIT_CONFIG_GLOBAL
+        GIT_SSL_NO_VERIFY       = $env:GIT_SSL_NO_VERIFY
+        GIT_TERMINAL_PROMPT     = $env:GIT_TERMINAL_PROMPT
+        GIT_NO_REPLACE_OBJECTS  = $env:GIT_NO_REPLACE_OBJECTS
+        GIT_CONFIG_COUNT        = $env:GIT_CONFIG_COUNT
+        GIT_CONFIG_PARAMETERS   = $env:GIT_CONFIG_PARAMETERS
+        GIT_DIR                 = $env:GIT_DIR
+        GIT_WORK_TREE           = $env:GIT_WORK_TREE
+        GIT_SSL_CAPATH          = $env:GIT_SSL_CAPATH
+        SSL_CERT_FILE           = $env:SSL_CERT_FILE
     }
 } | ConvertTo-Json -Compress -Depth 4
 [System.IO.File]::AppendAllText($logFile, $entry + "`n", [System.Text.UTF8Encoding]::new($false))
@@ -698,6 +705,12 @@ Describe '3. Zero Network Calls in -OfflineOnly & PKI Enforcement Checks' {
                     $c.env.GIT_CONFIG_NOSYSTEM | Should -Be '1'
                     $c.env.GIT_CONFIG_GLOBAL | Should -Be $nullDev
                     $c.env.GIT_SSL_NO_VERIFY | Should -BeNullOrEmpty
+                    $c.env.GIT_NO_REPLACE_OBJECTS | Should -Be '1'
+                    $c.env.GIT_CONFIG_COUNT | Should -BeNullOrEmpty
+                    $c.env.GIT_CONFIG_PARAMETERS | Should -BeNullOrEmpty
+                    $c.env.GIT_DIR | Should -BeNullOrEmpty
+                    $c.env.GIT_SSL_CAPATH | Should -BeNullOrEmpty
+                    $c.env.SSL_CERT_FILE | Should -BeNullOrEmpty
                     ($c.args -join ' ') | Should -Match 'http\.sslVerify=true'
                     if ($IsWindows) {
                         ($c.args -join ' ') | Should -Match 'http\.sslBackend=schannel'
@@ -707,7 +720,7 @@ Describe '3. Zero Network Calls in -OfflineOnly & PKI Enforcement Checks' {
                 $env:GIT_SSL_NO_VERIFY | Should -Be '1'
             }
 
-            # When GIT_SSL_CAINFO points to a real leaf file, pass -c http.sslCAInfo=<path> and omit schannel
+            # When GIT_SSL_CAINFO points to a real leaf file, pass -c http.sslCAInfo=<path> (and schannelUseSSLCAInfo=true on Windows SChannel)
             $caFile = Join-Path $script:PkiTemp 'enterprise-ca.pem'
             [System.IO.File]::WriteAllText($caFile, "-----BEGIN CERTIFICATE-----`nMIIB`n-----END CERTIFICATE-----`n", [System.Text.UTF8Encoding]::new($false))
             $env:GIT_SSL_CAINFO = $caFile
@@ -720,7 +733,10 @@ Describe '3. Zero Network Calls in -OfflineOnly & PKI Enforcement Checks' {
                 $spyCa.Error | Should -BeNullOrEmpty -Because $pair.Label
                 foreach ($c in $spyCa.Calls) {
                     ($c.args -join ' ') | Should -Match ([regex]::Escape("http.sslCAInfo=$caFile"))
-                    ($c.args -join ' ') | Should -Not -Match 'http\.sslBackend=schannel'
+                    if ($IsWindows) {
+                        ($c.args -join ' ') | Should -Match 'http\.sslBackend=schannel'
+                        ($c.args -join ' ') | Should -Match 'http\.schannelUseSSLCAInfo=true'
+                    }
                 }
             }
 
@@ -782,6 +798,41 @@ Describe '3. Zero Network Calls in -OfflineOnly & PKI Enforcement Checks' {
         [void](Invoke-WithIsolatedGit -RepoDir $mlz.RepoDir -GitArgs @('config', '--local', 'http.sslCAInfo', '/tmp/rogue.pem'))
         { Test-MissionLzCheckout -MissionLzPath $mlz.RepoDir -RepoRoot $mlz.RepoRoot -OfflineOnly -ApprovedMirrorUrl $mlzMirror } |
             Should -Throw '*Forbidden local git config*'
+        [void](Invoke-WithIsolatedGit -RepoDir $mlz.RepoDir -GitArgs @('config', '--local', '--unset', 'http.sslCAInfo'))
+        [void](Invoke-WithIsolatedGit -RepoDir $mlz.RepoDir -GitArgs @('config', '--local', 'http.https://gitlab.contoso.com/.extraHeader', 'Authorization: Bearer dummy'))
+        { Test-MissionLzCheckout -MissionLzPath $mlz.RepoDir -RepoRoot $mlz.RepoRoot -OfflineOnly -ApprovedMirrorUrl $mlzMirror } |
+            Should -Throw '*Forbidden local git config*'
+        [void](Invoke-WithIsolatedGit -RepoDir $mlz.RepoDir -GitArgs @('config', '--local', '--unset', 'http.https://gitlab.contoso.com/.extraHeader'))
+        [void](Invoke-WithIsolatedGit -RepoDir $mlz.RepoDir -GitArgs @('config', '--local', 'remote.origin.proxy', 'http://127.0.0.1:8080'))
+        { Test-MissionLzCheckout -MissionLzPath $mlz.RepoDir -RepoRoot $mlz.RepoRoot -OfflineOnly -ApprovedMirrorUrl $mlzMirror } |
+            Should -Throw '*Forbidden local git config*'
+    }
+
+    It 'redacts embedded userinfo from thrown mirror and origin error messages' {
+        $fedErr = ''
+        try {
+            [void](Resolve-ApprovedMirrorUrl -ApprovedMirrorUrl 'https://alice:supersecret@mirror.contoso.com/team/federalavd.git')
+        }
+        catch {
+            $fedErr = $_.Exception.Message
+        }
+        $fedErr | Should -Match 'userinfo'
+        $fedErr | Should -Not -Match 'supersecret'
+        $fedErr | Should -Not -Match 'alice:'
+        $fedErr | Should -Match '\*\*\*@'
+
+        $fed = New-MockFederalAvdCheckout -BaseDir (Join-Path $script:PkiTemp 'fed-userinfo-origin') -OriginUrl 'https://bob:tokenvalue@mirror.contoso.com/team/federalavd.git'
+        $originErr = ''
+        try {
+            [void](Test-FederalAvdCheckout -FederalAvdPath $fed.RepoDir -RepoRoot $fed.RepoRoot -OfflineOnly -ApprovedMirrorUrl 'https://mirror.contoso.com/team/federalavd.git')
+        }
+        catch {
+            $originErr = $_.Exception.Message
+        }
+        $originErr | Should -Match 'Unexpected FederalAVD origin remote'
+        $originErr | Should -Not -Match 'tokenvalue'
+        $originErr | Should -Not -Match 'bob:'
+        $originErr | Should -Match '\*\*\*@'
     }
 }
 
@@ -829,13 +880,15 @@ Describe '4. CLI Parameter Sets, PreflightOnly, WhatIfOnly, Resume, EstimateOnly
 
         $cfgPath = Join-Path $script:CliTemp 'fed-cfg.json'
         [System.IO.File]::WriteAllText($cfgPath, ((New-TestFedConfig) | ConvertTo-Json -Depth 10), [System.Text.UTF8Encoding]::new($false))
-        & pwsh -NoProfile -NonInteractive -File $script:FedEntryScript -ConfigFile $cfgPath -EstimateOnly -OfflineOnly -LivePricing -NowUtc $script:FixedNow.ToString('o') 2>$null 1>$null
+        $fedOut = & pwsh -NoProfile -NonInteractive -File $script:FedEntryScript -ConfigFile $cfgPath -EstimateOnly -OfflineOnly -LivePricing -NowUtc $script:FixedNow.ToString('o') 2>&1
         $LASTEXITCODE | Should -Not -Be 0
+        ($fedOut -join "`n") | Should -Match '-OfflineOnly cannot be combined with -LivePricing'
 
         $mlzCfgPath = Join-Path $script:CliTemp 'mlz-cfg.json'
-        [System.IO.File]::WriteAllText($mlzCfgPath, ((New-TestMlzConfig -CommitSha '31545b31b8ba08c6acc35e2114f68864917c5e38') | ConvertTo-Json -Depth 10), [System.Text.UTF8Encoding]::new($false))
-        & pwsh -NoProfile -NonInteractive -File $script:MlzEntryScript -ConfigFile $mlzCfgPath -EstimateOnly -OfflineOnly -LivePricing -NowUtc $script:FixedNow.ToString('o') 2>$null 1>$null
+        [System.IO.File]::WriteAllText($mlzCfgPath, ((New-TestMlzConfig -CommitSha ('a' * 40)) | ConvertTo-Json -Depth 10), [System.Text.UTF8Encoding]::new($false))
+        $mlzOut = & pwsh -NoProfile -NonInteractive -File $script:MlzEntryScript -ConfigFile $mlzCfgPath -EstimateOnly -OfflineOnly -LivePricing -NowUtc $script:FixedNow.ToString('o') 2>&1
         $LASTEXITCODE | Should -Not -Be 0
+        ($mlzOut -join "`n") | Should -Match '-OfflineOnly cannot be combined with -LivePricing'
     }
 
     It 'wires -OfflineOnly and -ApprovedMirrorUrl in FederalAVD Config (-PreflightOnly with and without checkout path, -EstimateOnly) and Resume' {
@@ -1032,19 +1085,12 @@ Describe '5. Invoke-AvdControlPlanes.ps1 Offline Fail-Fast Path' {
         $msg | Should -Match ([regex]::Escape($expectedMissingPath))
         $msg | Should -Match ([regex]::Escape($script:ExpectedPlaneName))
         $msg | Should -Match ([regex]::Escape($script:ExpectedPlaneCommit))
-        @($spy.Calls | Where-Object { $_.subcommand -eq 'clone' }).Count | Should -Be 0
+        @($spy.Calls | Where-Object { $_.subcommand -in @('clone', 'fetch', 'ls-remote', 'pull') }).Count | Should -Be 0
     }
 
-    It 'fails fast with folder path/name and pinned commit SHA when existing plane checkout is at wrong commit under -OfflineOnly without calling git fetch' {
+    It 'fails fast when an existing control-plane folder is not a git checkout (missing .git) under -OfflineOnly' {
         $planeDir = Join-Path $script:CpWorkspace $script:ExpectedPlaneName
         [void][System.IO.Directory]::CreateDirectory($planeDir)
-        [System.IO.File]::WriteAllText((Join-Path $planeDir 'README.md'), "wrong commit`n", [System.Text.UTF8Encoding]::new($false))
-        [void](Invoke-WithIsolatedGit -RepoDir $planeDir -GitArgs @('init', '-q'))
-        [void](Invoke-WithIsolatedGit -RepoDir $planeDir -GitArgs @('config', 'user.name', 'avdops-test'))
-        [void](Invoke-WithIsolatedGit -RepoDir $planeDir -GitArgs @('config', 'user.email', 'test@contoso.com'))
-        [void](Invoke-WithIsolatedGit -RepoDir $planeDir -GitArgs @('add', 'README.md'))
-        [void](Invoke-WithIsolatedGit -RepoDir $planeDir -GitArgs @('commit', '-q', '-m', 'wrong sha'))
-
         $expectedResolvedDir = [System.IO.Path]::GetFullPath($planeDir)
         $spy = Invoke-WithGitSpy {
             & $script:ControlPlanesScript -Planes 'entra' -NamePrefix 'avdlz' -Environment 'dev' -Location 'eastus2' `
@@ -1054,9 +1100,33 @@ Describe '5. Invoke-AvdControlPlanes.ps1 Offline Fail-Fast Path' {
         $spy.Error | Should -Not -BeNullOrEmpty
         $msg = $spy.Error.Exception.Message
         $msg | Should -Match ([regex]::Escape($expectedResolvedDir))
+        $msg | Should -Match 'missing \.git'
+        $msg | Should -Match ([regex]::Escape($script:ExpectedPlaneCommit))
+        @($spy.Calls | Where-Object { $_.subcommand -in @('clone', 'fetch', 'ls-remote', 'pull') }).Count | Should -Be 0
+    }
+
+    It 'fails fast with folder path/name and pinned commit SHA when existing plane checkout is at wrong commit under -OfflineOnly (even with -SkipCheckout) without calling git fetch' {
+        $planeDir = Join-Path $script:CpWorkspace $script:ExpectedPlaneName
+        [void][System.IO.Directory]::CreateDirectory($planeDir)
+        [System.IO.File]::WriteAllText((Join-Path $planeDir 'README.md'), "wrong commit`n", [System.Text.UTF8Encoding]::new($false))
+        [void](Invoke-WithIsolatedGit -RepoDir $planeDir -GitArgs @('init', '-q'))
+        [void](Invoke-WithIsolatedGit -RepoDir $planeDir -GitArgs @('config', '--local', 'user.name', 'avdops-test'))
+        [void](Invoke-WithIsolatedGit -RepoDir $planeDir -GitArgs @('config', '--local', 'user.email', 'test@contoso.com'))
+        [void](Invoke-WithIsolatedGit -RepoDir $planeDir -GitArgs @('add', 'README.md'))
+        [void](Invoke-WithIsolatedGit -RepoDir $planeDir -GitArgs @('commit', '-q', '-m', 'wrong sha'))
+
+        $expectedResolvedDir = [System.IO.Path]::GetFullPath($planeDir)
+        $spy = Invoke-WithGitSpy {
+            & $script:ControlPlanesScript -Planes 'entra' -NamePrefix 'avdlz' -Environment 'dev' -Location 'eastus2' `
+                -WorkspaceDirectory $script:CpWorkspace -ManifestDirectory $script:CpManifest -PinsPath $script:IsolatedPinsPath `
+                -DryRun -OfflineOnly -SkipCheckout
+        }
+        $spy.Error | Should -Not -BeNullOrEmpty
+        $msg = $spy.Error.Exception.Message
+        $msg | Should -Match ([regex]::Escape($expectedResolvedDir))
         $msg | Should -Match ([regex]::Escape($script:ExpectedPlaneName))
         $msg | Should -Match ([regex]::Escape($script:ExpectedPlaneCommit))
-        @($spy.Calls | Where-Object { $_.subcommand -eq 'fetch' }).Count | Should -Be 0
+        @($spy.Calls | Where-Object { $_.subcommand -in @('clone', 'fetch', 'ls-remote', 'pull') }).Count | Should -Be 0
     }
 }
 
@@ -1079,10 +1149,10 @@ Describe '6. Help Parity and AST Verification for -OfflineOnly and -ApprovedMirr
             foreach ($hp in @($helpObj.parameters.parameter)) { $helpMap["$($hp.name)"] = $hp }
 
             foreach ($reqParam in @('OfflineOnly', 'ApprovedMirrorUrl')) {
-                ($declared -contains $reqParam) | Should -BeTrue
-                ($rawDocParams -contains $reqParam) | Should -BeTrue
-                $helpMap.ContainsKey($reqParam) | Should -BeTrue
-                ([string]$helpMap[$reqParam].description.Text).Trim() | Should -Not -BeNullOrEmpty
+                ($declared -contains $reqParam) | Should -BeTrue -Because "$scriptPath declared $reqParam"
+                ($rawDocParams -contains $reqParam) | Should -BeTrue -Because "$scriptPath .PARAMETER $reqParam"
+                $helpMap.ContainsKey($reqParam) | Should -BeTrue -Because "$scriptPath Get-Help $reqParam"
+                ([string]$helpMap[$reqParam].description.Text).Trim() | Should -Not -BeNullOrEmpty -Because "$scriptPath $reqParam description"
             }
             foreach ($pname in $declared) {
                 ($rawDocParams -contains $pname) | Should -BeTrue -Because "$scriptPath missing .PARAMETER $pname"

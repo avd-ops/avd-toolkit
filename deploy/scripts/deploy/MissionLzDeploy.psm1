@@ -659,26 +659,37 @@ function Test-MissionLzCheckout {
     )
     if ($null -ne $caInfoArg) {
         $gitBase += @('-c', "http.sslCAInfo=$caInfoArg")
+        if ($IsWindows) {
+            $gitBase += @('-c', 'http.sslBackend=schannel', '-c', 'http.schannelUseSSLCAInfo=true')
+        }
     }
     elseif ($IsWindows) {
         $gitBase += @('-c', 'http.sslBackend=schannel')
     }
 
-    $prevNoSys = $env:GIT_CONFIG_NOSYSTEM
-    $prevGlobal = $env:GIT_CONFIG_GLOBAL
-    $prevPrompt = $env:GIT_TERMINAL_PROMPT
-    $prevSslNoVerify = $env:GIT_SSL_NO_VERIFY
+    $scrubVars = @(
+        'GIT_SSL_NO_VERIFY', 'GIT_CONFIG_PARAMETERS', 'GIT_CONFIG_COUNT',
+        'GIT_DIR', 'GIT_WORK_TREE', 'GIT_COMMON_DIR', 'GIT_OBJECT_DIRECTORY', 'GIT_ALTERNATE_OBJECT_DIRECTORIES',
+        'GIT_SSL_CAPATH', 'GIT_SSL_CERT', 'GIT_SSL_KEY', 'SSL_CERT_FILE', 'SSL_CERT_DIR'
+    )
+    $prevEnv = @{}
+    foreach ($vn in ($scrubVars + @('GIT_CONFIG_NOSYSTEM', 'GIT_CONFIG_GLOBAL', 'GIT_TERMINAL_PROMPT', 'GIT_NO_REPLACE_OBJECTS'))) {
+        $prevEnv[$vn] = [Environment]::GetEnvironmentVariable($vn)
+    }
     $head = ''
     try {
         $env:GIT_CONFIG_NOSYSTEM = '1'
         $env:GIT_CONFIG_GLOBAL = $nullDev
         $env:GIT_TERMINAL_PROMPT = '0'
-        $env:GIT_SSL_NO_VERIFY = $null
+        $env:GIT_NO_REPLACE_OBJECTS = '1'
+        foreach ($vn in $scrubVars) {
+            Remove-Item -LiteralPath "Env:$vn" -ErrorAction SilentlyContinue
+        }
 
         $localCfg = @(& git -C $repoDir @gitBase config --local --list)
         if ($LASTEXITCODE -ne 0) { throw 'git config --local --list failed.' }
         foreach ($line in $localCfg) {
-            if ($line -match '(?i)^(?:url\..*\.(?:insteadOf|pushInsteadOf)|filter\.|http\.extraHeader|http\..*proxy|http\.(?:[^=]*\.)?ssl(?:Verify|CAInfo|CAPath|Cert|Key|Backend)|include(?:if)?\.|credential\.|core\.sshCommand|core\.gitProxy|core\.askPass|alias\.)') {
+            if ($line -match '(?i)^(?:url\..*\.(?:insteadOf|pushInsteadOf)|filter\.|http\.(?:[^=]*\.)?extraHeader|http\..*proxy|remote\.[^=]*\.proxy|http\.(?:[^=]*\.)?(?:ssl(?:Verify|CAInfo|CAPath|Cert|Key|Backend|Version|CipherList)|followRedirects|schannel(?:CheckRevoke|UseSSLCAInfo))|include(?:if)?\.|credential\.|core\.(?:sshCommand|gitProxy|askPass|hooksPath|fsmonitor|useBuiltinFSMonitor)|alias\.)') {
                 throw "Forbidden local git config detected in MissionLZ checkout: $line"
             }
         }
@@ -699,7 +710,8 @@ function Test-MissionLzCheckout {
             }
         }
         if (-not $originAllowed) {
-            throw "Unexpected MissionLZ origin remote: '$originTrim'."
+            $safeOrigin = Protect-MirrorUrlForError -Url $originTrim
+            throw "Unexpected MissionLZ origin remote: '$safeOrigin'."
         }
 
         $head = ([string](& git -C $repoDir @gitBase rev-parse HEAD)).Trim().ToLowerInvariant()
@@ -794,10 +806,14 @@ function Test-MissionLzCheckout {
         }
     }
     finally {
-        $env:GIT_CONFIG_NOSYSTEM = $prevNoSys
-        $env:GIT_CONFIG_GLOBAL = $prevGlobal
-        $env:GIT_TERMINAL_PROMPT = $prevPrompt
-        $env:GIT_SSL_NO_VERIFY = $prevSslNoVerify
+        foreach ($vn in $prevEnv.Keys) {
+            if ($null -eq $prevEnv[$vn]) {
+                Remove-Item -LiteralPath "Env:$vn" -ErrorAction SilentlyContinue
+            }
+            else {
+                [Environment]::SetEnvironmentVariable($vn, $prevEnv[$vn])
+            }
+        }
     }
 
     $stagePaths = [ordered]@{

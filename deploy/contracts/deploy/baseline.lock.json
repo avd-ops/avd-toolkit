@@ -135,13 +135,13 @@
     "scripts/deploy/MissionLzDeploy.psm1": {
       "sourcePath": "scripts/deploy/MissionLzDeploy.psm1",
       "sourceSha256": "c21d70bcd5c988335f7a1f76171e25e92619ae3369f1e2f68d070580722082b6",
-      "migratedSha256": "25fe5d228f82d1874aa9996116c20944cbc3217e118ab52abf0df5b2a2e8655d",
+      "migratedSha256": "febf47f9e6927cafa149982bc0a9d3c6305071f5f4bd60953930ce5ea0cdb205",
       "parityMode": "path-resolution-fallback"
     },
     "scripts/deploy/FederalAvdDeploy.psm1": {
       "sourcePath": "scripts/deploy/FederalAvdDeploy.psm1",
       "sourceSha256": "f03740062fdf8c035acfdd928186b7d3e3e09c300c36f403bc1d8eb876a29984",
-      "migratedSha256": "97c1cdf6e79329ca39e8e608c1e2863550894ac9e69e99b27ea5bb0121c99209",
+      "migratedSha256": "62a17774e6d4a9d73c575afe06f98bf4366d3bfd04da12559b063db230914de7",
       "parityMode": "path-resolution-fallback"
     },
     "scripts/deploy/ConvertFrom-AvdIntakeToDeployConfig.ps1": {

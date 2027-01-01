@@ -2854,6 +2854,16 @@ function Assert-PublicRedactedBytes {
 
 #region Hardened Azure/FederalAVD Checkout & Template Verification
 
+function Protect-MirrorUrlForError {
+    [CmdletBinding()]
+    param(
+        [AllowEmptyString()]
+        [string]$Url
+    )
+    if ([string]::IsNullOrEmpty($Url)) { return '' }
+    return ([regex]::Replace($Url, '(?i)(https?://)[^/@\s]+@', '$1***@'))
+}
+
 function Resolve-ApprovedMirrorUrl {
     [CmdletBinding()]
     param(
@@ -2866,72 +2876,84 @@ function Resolve-ApprovedMirrorUrl {
         return $null
     }
 
+    $safeDisplay = Protect-MirrorUrlForError -Url $ApprovedMirrorUrl
+
     if ([string]::IsNullOrWhiteSpace($ApprovedMirrorUrl) -or ($ApprovedMirrorUrl -cne $ApprovedMirrorUrl.Trim()) -or ($ApprovedMirrorUrl -match '\s')) {
-        throw "Invalid $ParameterName '$ApprovedMirrorUrl': mirror URL must not contain leading, trailing, or internal whitespace."
+        throw "Invalid $ParameterName '$safeDisplay': mirror URL must not contain leading, trailing, or internal whitespace."
     }
 
     if ($ApprovedMirrorUrl -match '[\x00-\x1F\x7F-\x9F\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]' -or $ApprovedMirrorUrl -match '\uDB40[\uDC00-\uDC7F]') {
-        throw "Invalid $ParameterName '$ApprovedMirrorUrl': control, ANSI, or bidi characters are not allowed."
+        throw "Invalid $ParameterName '$safeDisplay': control, ANSI, or bidi characters are not allowed."
     }
 
     if ($ApprovedMirrorUrl.IndexOfAny([char[]]@('*', '?', '\', '#')) -ge 0) {
-        throw "Invalid $ParameterName '$ApprovedMirrorUrl': wildcards, backslashes, query strings, and fragments are not allowed."
+        throw "Invalid $ParameterName '$safeDisplay': wildcards, backslashes, query strings, and fragments are not allowed."
     }
 
     [System.Uri]$uri = $null
     if (-not [System.Uri]::TryCreate($ApprovedMirrorUrl, [System.UriKind]::Absolute, [ref]$uri)) {
-        throw "Invalid $ParameterName '$ApprovedMirrorUrl': must be a valid absolute HTTPS URL."
+        throw "Invalid $ParameterName '$safeDisplay': must be a valid absolute HTTPS URL."
     }
 
     if ($uri.Scheme -cne 'https') {
-        throw "Invalid $ParameterName '$ApprovedMirrorUrl': mirror URL must use https://."
+        throw "Invalid $ParameterName '$safeDisplay': mirror URL must use https://."
     }
 
     $schemeSep = $ApprovedMirrorUrl.IndexOf('://')
     if ($schemeSep -lt 0) {
-        throw "Invalid $ParameterName '$ApprovedMirrorUrl': missing '://' separator."
+        throw "Invalid $ParameterName '$safeDisplay': missing '://' separator."
     }
     $afterScheme = $ApprovedMirrorUrl.Substring($schemeSep + 3)
     $authEnd = $afterScheme.IndexOfAny([char[]]@('/', '?', '#'))
     $rawAuth = if ($authEnd -lt 0) { $afterScheme } else { $afterScheme.Substring(0, $authEnd) }
 
     if (-not [string]::IsNullOrEmpty($uri.UserInfo) -or $rawAuth.Contains('@')) {
-        throw "Invalid $ParameterName '$ApprovedMirrorUrl': userinfo ('user@' or 'user:pass@') is not allowed in mirror URL."
+        throw "Invalid $ParameterName '$safeDisplay': userinfo ('user@' or 'user:pass@') is not allowed in mirror URL."
     }
 
     if ([string]::IsNullOrWhiteSpace($uri.Host)) {
-        throw "Invalid $ParameterName '$ApprovedMirrorUrl': mirror URL host cannot be empty."
+        throw "Invalid $ParameterName '$safeDisplay': mirror URL host cannot be empty."
     }
 
     $rawPath = if ($authEnd -lt 0) { '' } else { $afterScheme.Substring($authEnd) }
     if ([string]::IsNullOrEmpty($rawPath) -or $rawPath -eq '/' -or -not $rawPath.StartsWith('/')) {
-        throw "Invalid $ParameterName '$ApprovedMirrorUrl': mirror URL must include a non-empty repository path."
+        throw "Invalid $ParameterName '$safeDisplay': mirror URL must include a non-empty repository path."
     }
     $rawStripped = [regex]::Replace($rawPath, '\.git\z', '')
     if ([string]::IsNullOrEmpty($rawStripped) -or $rawStripped -eq '/' -or $rawStripped.EndsWith('/')) {
-        throw "Invalid $ParameterName '$ApprovedMirrorUrl': mirror URL path must not be empty or end with '/'."
+        throw "Invalid $ParameterName '$safeDisplay': mirror URL path must not be empty or end with '/'."
     }
     foreach ($pathVariant in @($rawPath, $rawStripped)) {
         foreach ($seg in $pathVariant.Substring(1).Split('/')) {
             if ([string]::IsNullOrEmpty($seg)) {
-                throw "Invalid $ParameterName '$ApprovedMirrorUrl': empty path segments ('//') or trailing '/' are not allowed in mirror URL path."
+                throw "Invalid $ParameterName '$safeDisplay': empty path segments ('//') or trailing '/' are not allowed in mirror URL path."
             }
             $decodedSeg = [System.Uri]::UnescapeDataString($seg)
             if ($decodedSeg -in @('.', '..') -or $decodedSeg -match '(?:\A|/)\.\.?(?:/|\z)') {
-                throw "Invalid $ParameterName '$ApprovedMirrorUrl': dot-segments (including percent-encoded '.', '..') are not allowed in mirror URL path."
+                throw "Invalid $ParameterName '$safeDisplay': dot-segments (including percent-encoded '.', '..') are not allowed in mirror URL path."
             }
         }
     }
 
     $canonicalPath = [regex]::Replace($uri.AbsolutePath, '\.git\z', '')
     if ([string]::IsNullOrEmpty($canonicalPath) -or $canonicalPath -eq '/' -or $canonicalPath.EndsWith('/')) {
-        throw "Invalid $ParameterName '$ApprovedMirrorUrl': mirror URL path must not be empty or end with '/'."
+        throw "Invalid $ParameterName '$safeDisplay': mirror URL path must not be empty or end with '/'."
     }
     if ($canonicalPath -match '/\.\.?(?:/|\z)' -or $canonicalPath -match '//') {
-        throw "Invalid $ParameterName '$ApprovedMirrorUrl': dot-segments or empty segments are not allowed in mirror URL path."
+        throw "Invalid $ParameterName '$safeDisplay': dot-segments or empty segments are not allowed in mirror URL path."
     }
 
-    $authority = if ($uri.IsDefaultPort) { $uri.Host.ToLowerInvariant() } else { $uri.Authority.ToLowerInvariant() }
+    $authority = if ($uri.IsDefaultPort) {
+        if ($uri.HostNameType -eq [System.UriHostNameType]::IPv6) {
+            "[$($uri.Host.Trim('[', ']').ToLowerInvariant())]"
+        }
+        else {
+            $uri.Host.ToLowerInvariant()
+        }
+    }
+    else {
+        $uri.Authority.ToLowerInvariant()
+    }
     return "https://$authority$canonicalPath"
 }
 
@@ -3003,25 +3025,36 @@ function Test-FederalAvdCheckout {
     )
     if ($null -ne $caInfoArg) {
         $gitBase += @('-c', "http.sslCAInfo=$caInfoArg")
+        if ($IsWindows) {
+            $gitBase += @('-c', 'http.sslBackend=schannel', '-c', 'http.schannelUseSSLCAInfo=true')
+        }
     }
     elseif ($IsWindows) {
         $gitBase += @('-c', 'http.sslBackend=schannel')
     }
 
-    $prevNoSys = $env:GIT_CONFIG_NOSYSTEM
-    $prevGlobal = $env:GIT_CONFIG_GLOBAL
-    $prevPrompt = $env:GIT_TERMINAL_PROMPT
-    $prevSslNoVerify = $env:GIT_SSL_NO_VERIFY
+    $scrubVars = @(
+        'GIT_SSL_NO_VERIFY', 'GIT_CONFIG_PARAMETERS', 'GIT_CONFIG_COUNT',
+        'GIT_DIR', 'GIT_WORK_TREE', 'GIT_COMMON_DIR', 'GIT_OBJECT_DIRECTORY', 'GIT_ALTERNATE_OBJECT_DIRECTORIES',
+        'GIT_SSL_CAPATH', 'GIT_SSL_CERT', 'GIT_SSL_KEY', 'SSL_CERT_FILE', 'SSL_CERT_DIR'
+    )
+    $prevEnv = @{}
+    foreach ($vn in ($scrubVars + @('GIT_CONFIG_NOSYSTEM', 'GIT_CONFIG_GLOBAL', 'GIT_TERMINAL_PROMPT', 'GIT_NO_REPLACE_OBJECTS'))) {
+        $prevEnv[$vn] = [Environment]::GetEnvironmentVariable($vn)
+    }
     try {
         $env:GIT_CONFIG_NOSYSTEM = '1'
         $env:GIT_CONFIG_GLOBAL = $nullDev
         $env:GIT_TERMINAL_PROMPT = '0'
-        $env:GIT_SSL_NO_VERIFY = $null
+        $env:GIT_NO_REPLACE_OBJECTS = '1'
+        foreach ($vn in $scrubVars) {
+            Remove-Item -LiteralPath "Env:$vn" -ErrorAction SilentlyContinue
+        }
 
         $localCfg = @(& git -C $repoDir @gitBase config --local --list)
         if ($LASTEXITCODE -ne 0) { throw 'git config --local --list failed.' }
         foreach ($line in $localCfg) {
-            if ($line -match '(?i)^(?:url\..*\.(?:insteadOf|pushInsteadOf)|filter\.|http\.extraHeader|http\..*proxy|http\.(?:[^=]*\.)?ssl(?:Verify|CAInfo|CAPath|Cert|Key|Backend)|include(?:if)?\.|credential\.|core\.sshCommand|core\.gitProxy|core\.askPass|alias\.)') {
+            if ($line -match '(?i)^(?:url\..*\.(?:insteadOf|pushInsteadOf)|filter\.|http\.(?:[^=]*\.)?extraHeader|http\..*proxy|remote\.[^=]*\.proxy|http\.(?:[^=]*\.)?(?:ssl(?:Verify|CAInfo|CAPath|Cert|Key|Backend|Version|CipherList)|followRedirects|schannel(?:CheckRevoke|UseSSLCAInfo))|include(?:if)?\.|credential\.|core\.(?:sshCommand|gitProxy|askPass|hooksPath|fsmonitor|useBuiltinFSMonitor)|alias\.)') {
                 throw "Forbidden local git config detected in FederalAVD checkout: $line"
             }
         }
@@ -3042,7 +3075,8 @@ function Test-FederalAvdCheckout {
             }
         }
         if (-not $originAllowed) {
-            throw "Unexpected FederalAVD origin remote: '$originTrim'."
+            $safeOrigin = Protect-MirrorUrlForError -Url $originTrim
+            throw "Unexpected FederalAVD origin remote: '$safeOrigin'."
         }
 
         $head = ([string](& git -C $repoDir @gitBase rev-parse HEAD)).Trim().ToLowerInvariant()
@@ -3142,10 +3176,14 @@ function Test-FederalAvdCheckout {
         }
     }
     finally {
-        $env:GIT_CONFIG_NOSYSTEM = $prevNoSys
-        $env:GIT_CONFIG_GLOBAL = $prevGlobal
-        $env:GIT_TERMINAL_PROMPT = $prevPrompt
-        $env:GIT_SSL_NO_VERIFY = $prevSslNoVerify
+        foreach ($vn in $prevEnv.Keys) {
+            if ($null -eq $prevEnv[$vn]) {
+                Remove-Item -LiteralPath "Env:$vn" -ErrorAction SilentlyContinue
+            }
+            else {
+                [Environment]::SetEnvironmentVariable($vn, $prevEnv[$vn])
+            }
+        }
     }
 
     # Verify template parameter snapshots against federalavd-schema-snapshot.json
@@ -14363,6 +14401,7 @@ Export-ModuleMember -Function @(
     'New-ProbeOnlyDeployCheckpoint',
     'ConvertTo-PublicRedactedText',
     'Assert-PublicRedactedBytes',
+    'Protect-MirrorUrlForError',
     'Resolve-ApprovedMirrorUrl',
     'Test-FederalAvdCheckout',
     'Assert-TemplateSecureStringParam',
