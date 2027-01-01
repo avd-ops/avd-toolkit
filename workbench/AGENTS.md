@@ -12,7 +12,7 @@ Component-specific addendum to root [`../AGENTS.md`](../AGENTS.md). Read root `A
 ## Component rules
 
 - Read [`CLAUDE.md`](CLAUDE.md) and [`docs/spec.md`](docs/spec.md) first.
-- **No spend / no live tenant write paths:** Agents read and propose plans; every approved execution runs out-of-band in an isolated private environment.
+- **No spend / Tier 2 zero-write boundary:** Hosted Tier 2 and MCP `stdio` agents remain strictly read-and-propose only (`approvable: false`); under ADR 0086 Phase 1, the Tier 1 local loopback workbench executes only the 7 allowlisted zero-spend L2 actions after explicit human confirmation (`L3`, `runCommand`, and spend-bearing ops stay `403` and run out-of-band).
 - **KB & handoffs:** Record operational lessons in `avd-ops/avd-ops` `docs/knowledge/` and link `KB: <link>` or `No KB entry: <reason>` in PR bodies. Check open `handoff` issues before starting work.
 - **Sandbox workflow:** When work involves a lab sandbox run, follow the [sandbox skill](.claude/skills/sandbox/SKILL.md) ([`docs/sandbox-skill.md`](docs/sandbox-skill.md)).
 - **Consolidated UI:** The AVD Workbench browser portal lives in [`../portals/workbench/`](../portals/workbench/index.html) (`https://workbench.avd-ops.app/`).

@@ -17,7 +17,7 @@
     { "name": "avd_status_get", "description": "Read kill-switch position, triage queue, and read-only L1 holds." },
     { "name": "avd_budget_check", "description": "Read policy.yml budgetGate caps and local ledger summary." },
     { "name": "avd_workload_model", "description": "Model right-sized AVD, Windows 365, and hybrid workload placement and layered TCO." },
-    { "name": "avd_five_plane_posture_get", "description": "Read six-plane posture across Azure, AVD, Entra, Intune, M365, and Power Platform." },
+    { "name": "avd_five_plane_posture_get", "description": "Read five-plane plus AVD posture across Azure, AVD, Entra, Intune, M365, and Power Platform." },
     { "name": "avd_entity_360_get", "description": "Read cross-plane Entity 360 summary for a user, device, group, Azure resource, or PAC environment." }
   ],
   "runtimes": [

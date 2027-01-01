@@ -12,6 +12,7 @@ COPY catalog/ /src/catalog/
 COPY contracts/ /src/contracts/
 COPY gate/ /src/gate/
 COPY mcp_server/ /src/mcp_server/
+COPY workbench_core/ /src/workbench_core/
 COPY gateway/avd_gateway/__init__.py /src/gateway/avd_gateway/__init__.py
 COPY gateway/avd_gateway/prices.py /src/gateway/avd_gateway/prices.py
 COPY gateway/avd_gateway/operator_assertion.py /src/gateway/avd_gateway/operator_assertion.py

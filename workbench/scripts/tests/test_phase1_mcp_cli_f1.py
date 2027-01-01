@@ -117,9 +117,9 @@ class Phase1F1Tests(unittest.TestCase):
             ("intune.device.sync", dev_id, None, "syncDevice"),
             ("m365.user.license-change", user_id, {"skuId": sku_id, "verb": "assign"}, "assignLicense"),
             ("m365.user.license-change", user_id, {"skuId": sku_id, "verb": "unassign"}, "removeLicenses"),
-            ("avd.host.toggle-drain", _arm_avd_host_id(), {"allowNewSession": False}, "--allow-new-session false"),
+            ("avd.host.toggle-drain", _arm_avd_host_id(), {"allowNewSession": False}, "-AllowNewSession:$false"),
             ("azure.vm.deallocate", _arm_vm_id(), None, "az vm deallocate"),
-            ("pac.env.toggle-admin-mode", env_id, {"state": "Disabled"}, "set-runtime-state"),
+            ("pac.env.toggle-admin-mode", env_id, {"state": "AdminMode"}, "--runtime-state AdminMode"),
             # Excluded out-of-band actions & L3 templates
             ("azure.vm.start", _arm_vm_id(), None, "az vm start"),
             ("avd.host.restart-agent", _arm_avd_host_id(), None, "Restart-Service RDAgentBootLoader"),
@@ -200,9 +200,18 @@ class Phase1F1Tests(unittest.TestCase):
             "pac.env.toggle-admin-mode",
             "commercial",
             "env-slug-name",
-            params={"environmentId": env_id, "state": "Disabled"},
+            params={"environmentId": env_id, "state": "AdminMode"},
         )
         self.assertIn(env_id, r_fallback["command"])
+        self.assertIn("--runtime-state AdminMode", r_fallback["command"])
+
+        with self.assertRaises(ValueError):
+            f1.build_f1_backup(
+                "pac.env.toggle-admin-mode",
+                "commercial",
+                env_id,
+                params={"environmentId": env_id, "state": "Disabled"},
+            )
 
         r_del = f1.build_f1_backup("pac.env.delete", "usgov-gcchigh", f"pac-env:{env_id}")
         self.assertIn(env_id, r_del["command"])

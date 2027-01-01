@@ -464,7 +464,7 @@ class Phase1CoreEngineTests(unittest.TestCase):
 
         def _cli_runner(executable: str, argv: list[str], **kwargs):
             if executable == "pac" and "set-runtime-state" in argv:
-                idx = argv.index("--state")
+                idx = argv.index("--runtime-state")
                 self.transport.pac_runtime_state = argv[idx + 1]
                 return subprocess.CompletedProcess([executable, *argv], 0, stdout='{"ok":true}', stderr="")
             return subprocess.CompletedProcess([executable, *argv], 1, stdout="", stderr="unexpected")
@@ -665,7 +665,7 @@ class Phase1CoreEngineTests(unittest.TestCase):
                     "opaqueRef": f"pac-env:{self.transport.pac_env_id}",
                     "displayLabel": "Contoso Prod Env",
                 },
-                {"environmentId": self.transport.pac_env_id, "state": "Disabled"},
+                {"environmentId": self.transport.pac_env_id, "state": "AdminMode"},
                 "Contoso Prod Env",
                 False,
             ),
@@ -713,6 +713,15 @@ class Phase1CoreEngineTests(unittest.TestCase):
                     params={},
                 )
             self.assertEqual(ctx.exception.http_status, 403)
+
+        # Invalid PAC runtime state 'Disabled' is rejected (must be 'AdminMode' or 'Enabled')
+        with self.assertRaises(ActionParamError):
+            self.executor.propose_plan(
+                prof,
+                action_id="pac.env.toggle-admin-mode",
+                target_ref={"entityType": "pac-environment", "opaqueRef": f"pac-env:{self.transport.pac_env_id}", "displayLabel": "Contoso Prod Env"},
+                params={"environmentId": self.transport.pac_env_id, "state": "Disabled"},
+            )
 
     def test_409_guards_and_bidi_confirm_and_preconditions(self) -> None:
         prof = self._save_active_profile("comm-guard", "commercial")
@@ -878,7 +887,7 @@ class Phase1CoreEngineTests(unittest.TestCase):
                 prof,
                 "pac.env.toggle-admin-mode",
                 {"entityType": "pac-environment", "opaqueRef": f"pac-env:{self.transport.pac_env_id}"},
-                {"environmentId": self.transport.pac_env_id, "state": "Disabled"},
+                {"environmentId": self.transport.pac_env_id, "state": "AdminMode"},
             )
 
     def test_action_precondition_blocks_breakglass_group_and_security_sku(self) -> None:
@@ -1399,6 +1408,31 @@ class Phase1LoopbackBridgeRoutesTests(unittest.TestCase):
             headers=self._auth_headers(),
         )
         self.assertEqual(st_ol_bad, 400)
+
+        # AuthError on POST /api/local/plan returns HTTP 403 JSON (fail-closed, no socket drop)
+        with mock.patch.object(
+            self.bridge.executor,
+            "propose_plan",
+            side_effect=AuthError("tenant mismatch in JWT"),
+        ):
+            st_auth_err, _, raw_auth_err = _http_req(
+                self.base_url,
+                "/api/local/plan",
+                method="POST",
+                body={
+                    "actionId": "avd.host.toggle-drain",
+                    "targetRef": {
+                        "entityType": "azure-resource",
+                        "opaqueRef": "host:hp-prod/sh-01",
+                        "displayLabel": "sh-01",
+                        "resourcePath": self.transport.sh_arm,
+                    },
+                    "params": {"allowNewSession": False},
+                },
+                headers=self._auth_headers(),
+            )
+        self.assertEqual(st_auth_err, 403)
+        self.assertEqual(json.loads(raw_auth_err.decode("utf-8"))["error"], "auth-error")
 
         # DELETE profile
         st_del, _, _ = _http_req(

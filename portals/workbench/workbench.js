@@ -1161,7 +1161,7 @@
       const pacSum = (sections["power-platform"] && sections["power-platform"].summary) || {};
       const curState = String(pacSum.runtimeState || "");
       const envUuid = extractUuid(pacSum.environmentId || (entity && entity.opaqueRef));
-      return { environmentId: envUuid, state: curState === "Disabled" ? "Enabled" : "Disabled" };
+      return { environmentId: envUuid, state: curState === "AdminMode" ? "Enabled" : "AdminMode" };
     }
     if (actionId === "entra.group.member-change") {
       return {
@@ -1327,7 +1327,7 @@
         addParamSelect("allowNewSession", [["false", "false (Drain)"], ["true", "true (Allow)"]], String(defaults.allowNewSession));
       } else if (act === "pac.env.toggle-admin-mode") {
         addParamInput("environmentId", defaults.environmentId, "Environment UUID");
-        addParamSelect("state", [["Disabled", "Disabled"], ["Enabled", "Enabled"]], defaults.state);
+        addParamSelect("state", [["AdminMode", "AdminMode"], ["Enabled", "Enabled"]], defaults.state);
       } else if (act === "entra.group.member-change") {
         addParamInput("groupId", defaults.groupId, "Group UUID");
         addParamInput("userId", defaults.userId, "User UUID");

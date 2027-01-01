@@ -449,7 +449,7 @@ test('Tier 0 (?sim=1) on 127.0.0.1 never calls /api/local/exchange; live search 
             opaqueRef: 'vm-avd-host-01',
             planeSections: { avd: { status: 'ok', collectedAtUtc: '2026-12-28T12:00:00Z', summary: { allowNewSession: true } } },
             availableActions: ['avd.host.toggle-drain'],
-            cliBackups: { 'avd.host.toggle-drain': 'az desktopvirtualization sessionhost update --live-f1' }
+            cliBackups: { 'avd.host.toggle-drain': 'Update-AzWvdSessionHost -AllowNewSession:$false' }
           })
         };
       }
@@ -476,7 +476,7 @@ test('Tier 0 (?sim=1) on 127.0.0.1 never calls /api/local/exchange; live search 
   await new Promise((r) => setTimeout(r, 30));
   const copyBtn = findAll(live.byId['wb-entity-body'], (n) => n.tagName === 'BUTTON' && n.textContent === 'Copy F1 CLI backup')[0];
   copyBtn.listeners.click[0]();
-  assert.equal(live.clipboardWrites[0], 'az desktopvirtualization sessionhost update --live-f1');
+  assert.equal(live.clipboardWrites[0], 'Update-AzWvdSessionHost -AllowNewSession:$false');
 
   // Switch profile -> updates localCsrfToken to csrf-rotated-2 and clears stale entity view
   const profSel = live.byId['wb-profile-select'];

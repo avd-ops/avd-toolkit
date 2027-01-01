@@ -1703,7 +1703,7 @@ class PowerPlatformAdapter(_BasePlaneAdapter):
         cli_env = self.profile_store.get_cli_env(str(profile["profileId"])) if self.profile_store else None
         proc = self.cli_runner(
             "pac",
-            ["admin", "set-runtime-state", "--environment", env_id, "--state", state_val],
+            ["admin", "set-runtime-state", "--environment", env_id, "--runtime-state", state_val],
             dynamic_values=(env_id, state_val),
             cli_env=cli_env,
             timeout_s=PLANE_TIMEOUT_S,

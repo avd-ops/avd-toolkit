@@ -106,10 +106,17 @@ def _default_f1_fallback(
         "entra.user.revoke-sessions": f"Invoke-MgGraphRequest -Method POST -Uri /v1.0/users/{uid}/revokeSignInSessions",
         "entra.group.member-change": f"Invoke-MgGraphRequest -Method POST -Uri /v1.0/groups/{params.get('groupId', uid)}/members/$ref",
         "intune.device.sync": f"Invoke-MgGraphRequest -Method POST -Uri /v1.0/deviceManagement/managedDevices/{uid}/syncDevice",
-        "m365.user.license-change": f"Set-MgUserLicense -UserId {params.get('userId', uid)}",
-        "avd.host.toggle-drain": f"az desktopvirtualization sessionhost update --ids {res_path} --allow-new-session {str(bool(params.get('allowNewSession', False))).lower()}",
+        "m365.user.license-change": (
+            f"Invoke-MgGraphRequest -Method POST -Uri /v1.0/users/{params.get('userId', uid)}/assignLicense "
+            f'-Body (@{{addLicenses=@(@{{skuId="{params.get("skuId", "00000000-0000-0000-0000-000000000000")}"}});removeLicenses=@()}} | ConvertTo-Json -Compress -Depth 4)'
+        ),
+        "avd.host.toggle-drain": (
+            f"Update-AzWvdSessionHost -ResourceGroupName {params.get('resourceGroupName', 'rg-avd')} "
+            f"-HostPoolName {params.get('hostPoolName', 'hp-avd')} -Name {uid} "
+            f"-AllowNewSession:${str(bool(params.get('allowNewSession', False))).lower()}"
+        ),
         "azure.vm.deallocate": f"az vm deallocate --ids {res_path}",
-        "pac.env.toggle-admin-mode": f"pac admin set-runtime-state --environment {params.get('environmentId', uid)} --state {params.get('state', 'Enabled')}",
+        "pac.env.toggle-admin-mode": f"pac admin set-runtime-state --environment {params.get('environmentId', uid)} --runtime-state {params.get('state', 'AdminMode')}",
     }
     cmd = templates.get(action_id, f"# manual {action_id} {uid}")
     tpl_sha = hashlib.sha256(cmd.encode("utf-8")).hexdigest()
@@ -526,7 +533,7 @@ def make_local_handler(bridge: LocalBridgeState):
                         if act == "avd.host.toggle-drain":
                             default_params = {"allowNewSession": False}
                         elif act == "pac.env.toggle-admin-mode":
-                            default_params = {"state": "Disabled"}
+                            default_params = {"state": "AdminMode"}
                         try:
                             f1_res = _default_f1_fallback(act, str(active["cloud"]), entity_ref, default_params)
                             cli_backups[act] = str(f1_res["command"])
@@ -742,6 +749,9 @@ def make_local_handler(bridge: LocalBridgeState):
                         return
                     except AuthChallengeError as exc:
                         self._send_local_json(403, exc.to_dict())
+                        return
+                    except AuthError as exc:
+                        self._send_local_json(403, {"error": "auth-error", "detail": str(exc)})
                         return
                     except (ActionParamError, ValueError, KeyError) as exc:
                         self._send_local_json(400, {"error": "invalid-plan-request", "detail": str(exc)})

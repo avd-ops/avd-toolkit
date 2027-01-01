@@ -139,17 +139,13 @@ F1_TEMPLATES: dict[str, str] = {
         '-Body (@{{addLicenses=@();removeLicenses=@("{sku_id}")}} | ConvertTo-Json -Compress -Depth 4)'
     ),
     "avd.host.toggle-drain:rg": (
-        "az cloud set --name {az_cloud}; az desktopvirtualization session-host update "
-        "--resource-group {rg} --host-pool-name {pool} --name {host} --allow-new-session {allow_new_session}"
-    ),
-    "avd.host.toggle-drain:pool": (
-        "az cloud set --name {az_cloud}; az desktopvirtualization session-host update "
-        "--host-pool-name {pool} --name {host} --allow-new-session {allow_new_session}"
+        "az cloud set --name {az_cloud}; Update-AzWvdSessionHost "
+        "-ResourceGroupName {rg} -HostPoolName {pool} -Name {host} -AllowNewSession:${allow_new_session}"
     ),
     "azure.vm.deallocate:ids": "az cloud set --name {az_cloud}; az vm deallocate --ids {arm_id}",
     "azure.vm.deallocate:rg": "az cloud set --name {az_cloud}; az vm deallocate --resource-group {rg} --name {vm_name}",
     "pac.env.toggle-admin-mode": (
-        "pac auth create --cloud {pac_cloud}; pac admin set-runtime-state --environment {env_id} --state {state}"
+        "pac auth create --cloud {pac_cloud}; pac admin set-runtime-state --environment {env_id} --runtime-state {state}"
     ),
     "azure.vm.start:ids": "az cloud set --name {az_cloud}; az vm start --ids {arm_id}",
     "azure.vm.start:rg": "az cloud set --name {az_cloud}; az vm start --resource-group {rg} --name {vm_name}",
@@ -365,11 +361,9 @@ def build_f1_backup(
             else:
                 host = stripped
                 pool = pool or "hp-avd"
-        if rg is not None:
-            template_key = "avd.host.toggle-drain:rg"
-            fmt_kwargs["rg"] = _validate_slug(rg, field="resourceGroupName")
-        else:
-            template_key = "avd.host.toggle-drain:pool"
+        rg_val = rg if rg is not None else "rg-avd"
+        template_key = "avd.host.toggle-drain:rg"
+        fmt_kwargs["rg"] = _validate_slug(rg_val, field="resourceGroupName")
         fmt_kwargs["pool"] = _validate_slug(pool or "", field="hostPoolName")
         fmt_kwargs["host"] = _validate_slug(host or "", field="sessionHostName")
         fmt_kwargs["allow_new_session"] = allow_str
@@ -403,13 +397,13 @@ def build_f1_backup(
         if not _UUID_RE.match(env_raw) and "environmentId" in p:
             env_raw = str(p["environmentId"])
         fmt_kwargs["env_id"] = _validate_uuid(env_raw, field="target_ref")
-        raw_state = p.get("state", p.get("adminMode", "Disabled"))
+        raw_state = p.get("state", p.get("adminMode", "AdminMode"))
         if isinstance(raw_state, bool):
-            state = "Enabled" if raw_state else "Disabled"
-        elif str(raw_state) in ("Enabled", "Disabled"):
+            state = "AdminMode" if raw_state else "Enabled"
+        elif str(raw_state) in ("AdminMode", "Enabled"):
             state = str(raw_state)
         else:
-            raise ValueError(f"pac.env.toggle-admin-mode state must be Enabled or Disabled, got {raw_state!r}")
+            raise ValueError(f"pac.env.toggle-admin-mode state must be AdminMode or Enabled, got {raw_state!r}")
         fmt_kwargs["state"] = state
 
     elif action_id == "intune.device.wipe":

@@ -167,7 +167,7 @@ def _valid_local_l2_plan() -> dict:
         "cliBackup": {
             "templateSha256": _sha256_hex("tpl-drain"),
             "renderedSha256": _sha256_hex("cmd-drain"),
-            "command": "az desktopvirtualization session-host update --host-pool-name hp-prod-01 --name sh-01 --allow-new-session false",
+            "command": "Update-AzWvdSessionHost -ResourceGroupName rg-avd -HostPoolName hp-prod-01 -Name sh-01 -AllowNewSession:$false",
         },
         "handoff": {
             "loopbackUrl": f"http://127.0.0.1:49152/#plan/{plan_hash}",

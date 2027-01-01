@@ -141,7 +141,7 @@ PHASE1_ACTIONS: dict[str, ActionDefinition] = {
         required_scopes=(),
         required_permissions=("Microsoft.DesktopVirtualization/hostPools/sessionHosts/write",),
         disclosures=(
-            "Autoscale standby-VM double-billing risk: draining a session host while Autoscale is enabled may trigger replacement VM spin-up.",
+            "Autoscale standby-VM double-billing risk: draining a session host while Autoscale is enabled may trigger replacement VM spin-up, and Autoscale may override manual drain mode unless an exclusion tag is set on the host pool or VM.",
         ),
     ),
     "azure.vm.deallocate": ActionDefinition(
@@ -168,7 +168,7 @@ PHASE1_ACTIONS: dict[str, ActionDefinition] = {
         required_scopes=(),
         required_permissions=("PowerPlatform.Environment.Administration",),
         disclosures=(
-            "Sets Power Platform environment administration mode (Enabled/Disabled) via argv-only pac CLI.",
+            "Sets Power Platform environment administration mode (AdminMode/Enabled) via argv-only pac CLI.",
         ),
     ),
 }
@@ -254,8 +254,8 @@ def validate_action_params(action_id: str, params: Mapping[str, Any]) -> dict[st
     if action_id == "pac.env.toggle-admin-mode":
         env_id = _assert_uuid(params.get("environmentId"), field="environmentId")
         state = str(params.get("state") or "").strip()
-        if state not in ("Enabled", "Disabled"):
-            raise ActionParamError("pac.env.toggle-admin-mode requires state='Enabled' or 'Disabled'")
+        if state not in ("AdminMode", "Enabled"):
+            raise ActionParamError("pac.env.toggle-admin-mode requires state='AdminMode' or 'Enabled'")
         return {"environmentId": env_id, "state": state}
 
     raise ExcludedActionError(action_id, "Unhandled action")
@@ -323,10 +323,10 @@ def build_rollback_ref(
         }
     if action_id == "pac.env.toggle-admin-mode":
         cur_state = str(params.get("state") or "Enabled")
-        inverse_state = "Disabled" if cur_state == "Enabled" else "Enabled"
+        inverse_state = "AdminMode" if cur_state == "Enabled" else "Enabled"
         return {
             "actionId": "pac.env.toggle-admin-mode",
             "params": {"environmentId": params["environmentId"], "state": inverse_state},
-            "manualHint": f"Run out-of-band or via Workbench: pac admin set-runtime-state --environment {params['environmentId']} --state {inverse_state}",
+            "manualHint": f"Run out-of-band or via Workbench: pac admin set-runtime-state --environment {params['environmentId']} --runtime-state {inverse_state}",
         }
     return {"actionId": None, "params": None, "manualHint": "Manual remediation required."}

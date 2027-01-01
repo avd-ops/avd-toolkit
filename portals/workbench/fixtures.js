@@ -294,7 +294,7 @@
       { gate: "Live re-read", outcome: "pass", text: "Pass: 0 active sessions verified before proposal" },
       { gate: "Kill switch", outcome: "pass", text: "Pass: switch position is run" }
     ],
-    rollback: "az desktopvirtualization sessionhost update -g rg-contoso-prod-avd --host-pool-name hp-contoso-prod -n sh-pooled-03 --allow-new-session true",
+    rollback: "Update-AzWvdSessionHost -ResourceGroupName rg-contoso-prod-avd -HostPoolName hp-contoso-prod -Name sh-pooled-03 -AllowNewSession:$true",
     expiry: "2026-11-08T21:30:00Z (expires in 30m)",
     approveUrl: "https://github.com/avd-ops/avd-toolkit/actions"
   };
@@ -734,9 +734,9 @@
     "entra.group.member-change": { plane: "entra", riskTier: "L2-Standard", cli: "New-MgGroupMember -GroupId group-avd-users-01 -DirectoryObjectId user-alex-01" },
     "intune.device.sync": { plane: "intune", riskTier: "L2-Light", cli: "Invoke-MgSyncDeviceManagementManagedDevice -ManagedDeviceId device-win11-01" },
     "m365.user.license-change": { plane: "m365", riskTier: "L2-Standard", cli: "Set-MgUserLicense -UserId user-alex-01 -AddLicenses @{SkuId=sku-demo-01} -RemoveLicenses @()" },
-    "avd.host.toggle-drain": { plane: "avd", riskTier: "L2-Light", cli: "az desktopvirtualization sessionhost update -g rg-contoso-prod-avd --host-pool-name hp-contoso-prod -n sh-pooled-03 --allow-new-session false" },
+    "avd.host.toggle-drain": { plane: "avd", riskTier: "L2-Light", cli: "Update-AzWvdSessionHost -ResourceGroupName rg-contoso-prod-avd -HostPoolName hp-contoso-prod -Name sh-pooled-03 -AllowNewSession:$false" },
     "azure.vm.deallocate": { plane: "azure", riskTier: "L2-Standard", cli: "az vm deallocate -g rg-contoso-prod-avd -n sh-pooled-03" },
-    "pac.env.toggle-admin-mode": { plane: "power-platform", riskTier: "L2-Standard", cli: "pac admin set-runtime-state --environment env-pac-prod-01 --state Disabled" }
+    "pac.env.toggle-admin-mode": { plane: "power-platform", riskTier: "L2-Standard", cli: "pac admin set-runtime-state --environment env-pac-prod-01 --runtime-state AdminMode" }
   };
 
   function buildDemoL2Plan(actionId, entity) {
