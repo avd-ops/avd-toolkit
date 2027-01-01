@@ -807,7 +807,7 @@ finally {
             $kqlTables = @(
                 'WVDConnections',
                 'WVDConnectionNetworkData',
-                'WVDConnectionGraphicsData',
+                'WVDConnectionGraphicsDataPreview',
                 'WVDAgentHealthStatus',
                 'WVDErrors',
                 '_LogOperation',
