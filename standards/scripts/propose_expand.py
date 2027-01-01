@@ -85,34 +85,73 @@ def is_allowed_write_path(rel_path):
     return p.startswith("gaps/") and p.endswith(".md") and "/" not in p[len("gaps/"):]
 
 
+def _normalize_repo_rel(raw_path, prefix):
+    norm = raw_path.replace("\\", "/")
+    if "\\" in raw_path or ".." in norm.split("/"):
+        raise ValueError(f"unsafe path in git status: {raw_path!r}")
+    if prefix:
+        if not norm.startswith(prefix):
+            raise ValueError(f"path outside component prefix '{prefix}': {raw_path}")
+        norm = norm.removeprefix(prefix)
+    return norm
+
+
 def verify_write_set(root=ROOT):
     """Fails if git working tree modifies anything outside the allowlist or alters pin/read/archive/readAt."""
+    prefix = subprocess.run(
+        ["git", "-C", str(root), "rev-parse", "--show-prefix"],
+        capture_output=True, text=True, check=True,
+    ).stdout.strip().replace("\\", "/")
     st = subprocess.run(
-        ["git", "-C", str(root), "status", "--porcelain"],
+        ["git", "-C", str(root), "status", "--porcelain", "-z", "-uall"],
         capture_output=True, text=True, check=True,
     )
-    changed = []
-    for line in st.stdout.splitlines():
-        if not line.strip():
+    tokens = st.stdout.split("\0")
+    entries = []
+    i = 0
+    while i < len(tokens):
+        rec = tokens[i]
+        i += 1
+        if not rec:
             continue
-        rel = line[3:].strip().strip('"')
-        if " -> " in rel:
-            rel = rel.split(" -> ", 1)[1].strip('"')
-        changed.append(rel)
-        if not is_allowed_write_path(rel):
-            raise ValueError(f"path outside Phase 1 bot write-set: {rel}")
-    for rel in changed:
+        code = rec[:2]
+        dest = rec[3:]
+        src = None
+        if ("R" in code or "C" in code) and i < len(tokens):
+            src = tokens[i]
+            i += 1
+        entries.append((code, dest, src))
+
+    changed = []
+    for code, dest, src in entries:
+        if src is not None:
+            norm_src = _normalize_repo_rel(src, prefix)
+            if not is_allowed_write_path(norm_src):
+                raise ValueError(f"rename/copy source outside Phase 1 bot write-set: {norm_src}")
+        norm_dest = _normalize_repo_rel(dest, prefix)
+        changed.append((code, norm_dest))
+        if not is_allowed_write_path(norm_dest):
+            raise ValueError(f"path outside Phase 1 bot write-set: {norm_dest}")
+
+    for code, rel in changed:
         if rel.startswith("references/") or rel == "dimensions.yaml":
-            diff = subprocess.run(
-                ["git", "-C", str(root), "diff", "--", rel],
-                capture_output=True, text=True, check=True,
-            ).stdout
-            for dline in diff.splitlines():
-                if dline.startswith(("+++", "---", "@@")):
-                    continue
-                if FORBIDDEN_REF_DIFF.match(dline):
-                    raise ValueError(f"forbidden pin/read/archive edit detected in {rel}: {dline}")
-    return changed
+            if code == "??":
+                fpath = Path(root) / rel
+                if fpath.is_file():
+                    for line in fpath.read_text(encoding="utf-8", errors="replace").splitlines():
+                        if FORBIDDEN_REF_DIFF.match("+" + line):
+                            raise ValueError(f"forbidden pin/read/archive field in untracked {rel}: {line}")
+            else:
+                diff = subprocess.run(
+                    ["git", "-C", str(root), "diff", "HEAD", "--", rel],
+                    capture_output=True, text=True, check=True,
+                ).stdout
+                for dline in diff.splitlines():
+                    if dline.startswith(("+++", "---", "@@")):
+                        continue
+                    if FORBIDDEN_REF_DIFF.match(dline):
+                        raise ValueError(f"forbidden pin/read/archive edit detected in {rel}: {dline}")
+    return [rel for _, rel in changed]
 
 
 def has_human_activity(commits, reviews):
@@ -121,7 +160,7 @@ def has_human_activity(commits, reviews):
         author = (c.get("author") or {})
         login = (author.get("login") or c.get("authorName") or "").strip()
         email = (c.get("authorEmail") or "").strip()
-        if login not in BOT_LOGINS and email not in BOT_LOGINS:
+        if login not in BOT_LOGINS or email not in BOT_LOGINS:
             return True
     return bool(reviews)
 
@@ -184,7 +223,7 @@ def render_pr_body(drift_bytes, bump_doc, changed_files, checks_summary, run_url
         lines.append(f"- {c}")
     lines += [
         "",
-        "*(PRs opened with `GITHUB_TOKEN` do not auto-start `check.yml`; trigger `workflow_dispatch` on `check.yml` or close/reopen this PR so the required CI checks run before merge.)*",
+        "*(PRs opened with `GITHUB_TOKEN` do not auto-start `ci-gate.yml`; trigger `workflow_dispatch` on `ci-gate.yml` or close/reopen this PR so the required CI checks run before merge.)*",
         "",
     ]
     body = "\n".join(lines)

@@ -40,6 +40,8 @@ CHECKS = [
     ["tests/check_http_policy.py"],
     ["tests/check_phase1_maintain.py"],
     ["tests/check_pins_workflow.py"],
+    ["scripts/audit_intake_health.py"],
+    ["tests/check_intake_health.py"],
     ["tests/check_endpoints.py"],
     ["tests/check_wording.py"],
     ["tests/check_security_review.py"],

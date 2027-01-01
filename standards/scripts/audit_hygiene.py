@@ -77,7 +77,16 @@ def collect_hygiene(root=ROOT):
 
     dims_doc = _load_yaml(root / "dimensions.yaml")
     _extract_cites(dims_doc, cited_outside_gaps)
-    for name in ("baselines.yaml", "use-cases.yaml", "endpoints.yaml", "gold-standards.yaml", "security-review.yaml"):
+    for name in (
+        "baselines.yaml",
+        "use-cases.yaml",
+        "endpoints.yaml",
+        "gold-standards.yaml",
+        "security-review.yaml",
+        "constraints.yaml",
+        "interrogation-aggregates.yaml",
+        "interrogation-questions.yaml",
+    ):
         if (root / name).exists():
             _extract_cites(_load_yaml(root / name), cited_outside_gaps)
     if (root / "benchmarks" / "profiles.yaml").exists():
