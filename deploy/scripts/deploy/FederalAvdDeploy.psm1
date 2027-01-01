@@ -2854,6 +2854,87 @@ function Assert-PublicRedactedBytes {
 
 #region Hardened Azure/FederalAVD Checkout & Template Verification
 
+function Resolve-ApprovedMirrorUrl {
+    [CmdletBinding()]
+    param(
+        [AllowEmptyString()]
+        [string]$ApprovedMirrorUrl,
+        [string]$ParameterName = 'ApprovedMirrorUrl'
+    )
+
+    if ([string]::IsNullOrEmpty($ApprovedMirrorUrl)) {
+        return $null
+    }
+
+    if ([string]::IsNullOrWhiteSpace($ApprovedMirrorUrl) -or ($ApprovedMirrorUrl -cne $ApprovedMirrorUrl.Trim()) -or ($ApprovedMirrorUrl -match '\s')) {
+        throw "Invalid $ParameterName '$ApprovedMirrorUrl': mirror URL must not contain leading, trailing, or internal whitespace."
+    }
+
+    if ($ApprovedMirrorUrl -match '[\x00-\x1F\x7F-\x9F\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]' -or $ApprovedMirrorUrl -match '\uDB40[\uDC00-\uDC7F]') {
+        throw "Invalid $ParameterName '$ApprovedMirrorUrl': control, ANSI, or bidi characters are not allowed."
+    }
+
+    if ($ApprovedMirrorUrl.IndexOfAny([char[]]@('*', '?', '\', '#')) -ge 0) {
+        throw "Invalid $ParameterName '$ApprovedMirrorUrl': wildcards, backslashes, query strings, and fragments are not allowed."
+    }
+
+    [System.Uri]$uri = $null
+    if (-not [System.Uri]::TryCreate($ApprovedMirrorUrl, [System.UriKind]::Absolute, [ref]$uri)) {
+        throw "Invalid $ParameterName '$ApprovedMirrorUrl': must be a valid absolute HTTPS URL."
+    }
+
+    if ($uri.Scheme -cne 'https') {
+        throw "Invalid $ParameterName '$ApprovedMirrorUrl': mirror URL must use https://."
+    }
+
+    $schemeSep = $ApprovedMirrorUrl.IndexOf('://')
+    if ($schemeSep -lt 0) {
+        throw "Invalid $ParameterName '$ApprovedMirrorUrl': missing '://' separator."
+    }
+    $afterScheme = $ApprovedMirrorUrl.Substring($schemeSep + 3)
+    $authEnd = $afterScheme.IndexOfAny([char[]]@('/', '?', '#'))
+    $rawAuth = if ($authEnd -lt 0) { $afterScheme } else { $afterScheme.Substring(0, $authEnd) }
+
+    if (-not [string]::IsNullOrEmpty($uri.UserInfo) -or $rawAuth.Contains('@')) {
+        throw "Invalid $ParameterName '$ApprovedMirrorUrl': userinfo ('user@' or 'user:pass@') is not allowed in mirror URL."
+    }
+
+    if ([string]::IsNullOrWhiteSpace($uri.Host)) {
+        throw "Invalid $ParameterName '$ApprovedMirrorUrl': mirror URL host cannot be empty."
+    }
+
+    $rawPath = if ($authEnd -lt 0) { '' } else { $afterScheme.Substring($authEnd) }
+    if ([string]::IsNullOrEmpty($rawPath) -or $rawPath -eq '/' -or -not $rawPath.StartsWith('/')) {
+        throw "Invalid $ParameterName '$ApprovedMirrorUrl': mirror URL must include a non-empty repository path."
+    }
+    $rawStripped = [regex]::Replace($rawPath, '\.git\z', '')
+    if ([string]::IsNullOrEmpty($rawStripped) -or $rawStripped -eq '/' -or $rawStripped.EndsWith('/')) {
+        throw "Invalid $ParameterName '$ApprovedMirrorUrl': mirror URL path must not be empty or end with '/'."
+    }
+    foreach ($pathVariant in @($rawPath, $rawStripped)) {
+        foreach ($seg in $pathVariant.Substring(1).Split('/')) {
+            if ([string]::IsNullOrEmpty($seg)) {
+                throw "Invalid $ParameterName '$ApprovedMirrorUrl': empty path segments ('//') or trailing '/' are not allowed in mirror URL path."
+            }
+            $decodedSeg = [System.Uri]::UnescapeDataString($seg)
+            if ($decodedSeg -in @('.', '..') -or $decodedSeg -match '(?:\A|/)\.\.?(?:/|\z)') {
+                throw "Invalid $ParameterName '$ApprovedMirrorUrl': dot-segments (including percent-encoded '.', '..') are not allowed in mirror URL path."
+            }
+        }
+    }
+
+    $canonicalPath = [regex]::Replace($uri.AbsolutePath, '\.git\z', '')
+    if ([string]::IsNullOrEmpty($canonicalPath) -or $canonicalPath -eq '/' -or $canonicalPath.EndsWith('/')) {
+        throw "Invalid $ParameterName '$ApprovedMirrorUrl': mirror URL path must not be empty or end with '/'."
+    }
+    if ($canonicalPath -match '/\.\.?(?:/|\z)' -or $canonicalPath -match '//') {
+        throw "Invalid $ParameterName '$ApprovedMirrorUrl': dot-segments or empty segments are not allowed in mirror URL path."
+    }
+
+    $authority = if ($uri.IsDefaultPort) { $uri.Host.ToLowerInvariant() } else { $uri.Authority.ToLowerInvariant() }
+    return "https://$authority$canonicalPath"
+}
+
 function Test-FederalAvdCheckout {
     [CmdletBinding()]
     param(
@@ -2861,8 +2942,11 @@ function Test-FederalAvdCheckout {
         [string]$FederalAvdPath,
         [string]$RepoRoot,
         [switch]$OfflineOnly,
+        [string]$ApprovedMirrorUrl,
         [string]$ContractRoot
     )
+
+    $approvedCanonical = Resolve-ApprovedMirrorUrl -ApprovedMirrorUrl $ApprovedMirrorUrl -ParameterName 'ApprovedMirrorUrl'
 
     $bundle = Get-DeployContract -RepoRoot $RepoRoot -ContractRoot $ContractRoot
     $pinnedSha = [string]$bundle.Contract['pinnedSha40']
@@ -2886,6 +2970,20 @@ function Test-FederalAvdCheckout {
         throw "FederalAVD .git must be a real directory (not a gitdir file or reparse point): $gitEntry"
     }
 
+    $caInfoArg = $null
+    $envCaInfo = $env:GIT_SSL_CAINFO
+    if (-not [string]::IsNullOrWhiteSpace($envCaInfo)) {
+        $caPath = Assert-SafeLocalPath -Path $envCaInfo -Purpose 'GIT_SSL_CAINFO'
+        if (-not (Test-Path -LiteralPath $caPath -PathType Leaf)) {
+            throw "GIT_SSL_CAINFO file not found: $caPath"
+        }
+        $caItem = Get-Item -LiteralPath $caPath -Force
+        if ($caItem.Attributes -band [System.IO.FileAttributes]::ReparsePoint) {
+            throw "Refusing symlink/reparse point GIT_SSL_CAINFO file: $caPath"
+        }
+        $caInfoArg = $caPath
+    }
+
     $nullDev = if ($IsWindows) { 'NUL' } else { '/dev/null' }
     $gitBase = @(
         '-c', "core.hooksPath=$nullDev",
@@ -2903,19 +3001,27 @@ function Test-FederalAvdCheckout {
         '-c', 'protocol.https.allow=always',
         '-c', 'http.sslVerify=true'
     )
+    if ($null -ne $caInfoArg) {
+        $gitBase += @('-c', "http.sslCAInfo=$caInfoArg")
+    }
+    elseif ($IsWindows) {
+        $gitBase += @('-c', 'http.sslBackend=schannel')
+    }
 
     $prevNoSys = $env:GIT_CONFIG_NOSYSTEM
     $prevGlobal = $env:GIT_CONFIG_GLOBAL
     $prevPrompt = $env:GIT_TERMINAL_PROMPT
+    $prevSslNoVerify = $env:GIT_SSL_NO_VERIFY
     try {
         $env:GIT_CONFIG_NOSYSTEM = '1'
         $env:GIT_CONFIG_GLOBAL = $nullDev
         $env:GIT_TERMINAL_PROMPT = '0'
+        $env:GIT_SSL_NO_VERIFY = $null
 
         $localCfg = @(& git -C $repoDir @gitBase config --local --list)
         if ($LASTEXITCODE -ne 0) { throw 'git config --local --list failed.' }
         foreach ($line in $localCfg) {
-            if ($line -match '(?i)^(?:url\..*\.(?:insteadOf|pushInsteadOf)|filter\.|http\.extraHeader|http\..*proxy|include(?:if)?\.|credential\.|core\.sshCommand|core\.gitProxy|core\.askPass|alias\.)') {
+            if ($line -match '(?i)^(?:url\..*\.(?:insteadOf|pushInsteadOf)|filter\.|http\.extraHeader|http\..*proxy|http\.(?:[^=]*\.)?ssl(?:Verify|CAInfo|CAPath|Cert|Key|Backend)|include(?:if)?\.|credential\.|core\.sshCommand|core\.gitProxy|core\.askPass|alias\.)') {
                 throw "Forbidden local git config detected in FederalAVD checkout: $line"
             }
         }
@@ -2923,7 +3029,19 @@ function Test-FederalAvdCheckout {
         $origin = (& git -C $repoDir @gitBase remote get-url origin)
         if ($LASTEXITCODE -ne 0) { throw 'git remote get-url origin failed.' }
         $originTrim = ([string]$origin).Trim()
-        if ($originTrim -notmatch '\Ahttps://github\.com/Azure/FederalAVD(?:\.git)?\z') {
+        $originAllowed = ($originTrim -match '\Ahttps://github\.com/Azure/FederalAVD(?:\.git)?\z')
+        if (-not $originAllowed -and $null -ne $approvedCanonical) {
+            try {
+                $originCanonical = Resolve-ApprovedMirrorUrl -ApprovedMirrorUrl $originTrim -ParameterName 'origin'
+                if ($null -ne $originCanonical -and ($originCanonical -ceq $approvedCanonical)) {
+                    $originAllowed = $true
+                }
+            }
+            catch {
+                $originAllowed = $false
+            }
+        }
+        if (-not $originAllowed) {
             throw "Unexpected FederalAVD origin remote: '$originTrim'."
         }
 
@@ -3027,6 +3145,7 @@ function Test-FederalAvdCheckout {
         $env:GIT_CONFIG_NOSYSTEM = $prevNoSys
         $env:GIT_CONFIG_GLOBAL = $prevGlobal
         $env:GIT_TERMINAL_PROMPT = $prevPrompt
+        $env:GIT_SSL_NO_VERIFY = $prevSslNoVerify
     }
 
     # Verify template parameter snapshots against federalavd-schema-snapshot.json
@@ -8019,6 +8138,8 @@ function Resume-FederalAvdDeploy {
         [string[]]$ApprovedKeyVaults = @(),
         [switch]$Unattended,
         [switch]$LivePricing,
+        [switch]$OfflineOnly,
+        [string]$ApprovedMirrorUrl,
         [switch]$UseKeyVaultLookup,
         [string]$OutputPath,
         [switch]$AllowInRepo,
@@ -8041,6 +8162,11 @@ function Resume-FederalAvdDeploy {
         [string]$RepoRoot,
         [string]$ContractRoot
     )
+
+    if ($OfflineOnly -and $LivePricing) {
+        throw '-OfflineOnly cannot be combined with -LivePricing.'
+    }
+    [void](Resolve-ApprovedMirrorUrl -ApprovedMirrorUrl $ApprovedMirrorUrl -ParameterName 'ApprovedMirrorUrl')
 
     $bundle = Get-DeployContract -RepoRoot $RepoRoot -ContractRoot $ContractRoot
     $cpSafePath = Assert-SafeLocalPath -Path $CheckpointPath -Purpose 'ResumeCheckpoint'
@@ -8400,7 +8526,7 @@ function Resume-FederalAvdDeploy {
         }
         $remaining = @($expectedStages | Where-Object { -not $succeededStages.Contains($_) })
         if ($remaining.Count -gt 0) {
-            $checkoutInfo = Test-FederalAvdCheckout -FederalAvdPath $FederalAvdPath -RepoRoot $RepoRoot -ContractRoot $ContractRoot
+            $checkoutInfo = Test-FederalAvdCheckout -FederalAvdPath $FederalAvdPath -RepoRoot $RepoRoot -ContractRoot $ContractRoot -OfflineOnly:$OfflineOnly -ApprovedMirrorUrl $ApprovedMirrorUrl
             foreach ($remStage in $remaining) {
                 [void](Invoke-FederalAvdStage -Stage $remStage -Config $resolvedCfg -CheckoutInfo $checkoutInfo -PinnedContext $pinnedCtx `
                     -OutputPath $cpDir -CheckpointPath $cpSafePath -CheckpointData $cpData -ReadOnlySubscriptions $roSubs -PinnedContexts $pinnedContexts `
@@ -10293,6 +10419,8 @@ function Invoke-FederalAvdCli {
         [switch]$RequireHmac,
         [switch]$Unattended,
         [switch]$LivePricing,
+        [switch]$OfflineOnly,
+        [string]$ApprovedMirrorUrl,
         [string]$OutputPath,
         [switch]$AllowInRepo,
         [switch]$Log,
@@ -10331,6 +10459,13 @@ function Invoke-FederalAvdCli {
 
     try {
         # Mutual-exclusion & input guards
+        if ($OfflineOnly -and $LivePricing) {
+            throw '-OfflineOnly cannot be combined with -LivePricing.'
+        }
+        if ($OfflineOnly -and $LiveEgressProbe) {
+            throw '-OfflineOnly cannot be combined with -LiveEgressProbe.'
+        }
+        [void](Resolve-ApprovedMirrorUrl -ApprovedMirrorUrl $ApprovedMirrorUrl -ParameterName 'ApprovedMirrorUrl')
         if ($LiveEgressProbe -and -not $PreflightOnly) {
             throw '-LiveEgressProbe requires -PreflightOnly.'
         }
@@ -10442,7 +10577,7 @@ function Invoke-FederalAvdCli {
         if ($ParameterSetName -eq 'Resume') {
             $resOut = Resume-FederalAvdDeploy -CheckpointPath $Resume -FederalAvdPath $FederalAvdPath -TenantId $TenantId `
                 -ApprovedSubscriptions $ApprovedSubscriptions -ApprovedKeyVaults $ApprovedKeyVaults `
-                -Unattended:$Unattended -LivePricing:$LivePricing -UseKeyVaultLookup:$UseKeyVaultLookup `
+                -Unattended:$Unattended -LivePricing:$LivePricing -OfflineOnly:$OfflineOnly -ApprovedMirrorUrl $ApprovedMirrorUrl -UseKeyVaultLookup:$UseKeyVaultLookup `
                 -OutputPath $OutputPath -AllowInRepo:$AllowInRepo -ApproveEstimate $ApproveEstimate `
                 -ApproveEstimateDigest $ApproveEstimateDigest -ApprovalExpiresUtc $ApprovalExpiresUtc `
                 -ConfirmManagedHsmSoftDeleteBilling:$ConfirmManagedHsmSoftDeleteBilling -GoBatchRef $GoBatchRef `
@@ -10641,6 +10776,9 @@ function Invoke-FederalAvdCli {
                     throw "Tier 1 brownfield subnet preflight failed: $($bfStrict.Errors -join '; ')"
                 }
             }
+            if (-not [string]::IsNullOrWhiteSpace($FederalAvdPath)) {
+                [void](Test-FederalAvdCheckout -FederalAvdPath $FederalAvdPath -RepoRoot $RepoRoot -ContractRoot $ContractRoot -OfflineOnly:$OfflineOnly -ApprovedMirrorUrl $ApprovedMirrorUrl)
+            }
             if ($LiveEgressProbe) {
                 $probeRes = Invoke-BrownfieldLiveEgressProbe -Config $config -PinnedContexts $pinnedPf -LivePricing:$LivePricing `
                     -ProbeResourceGroupName $ProbeResourceGroupName -ProbeImageVersion $ProbeImageVersion `
@@ -10691,7 +10829,7 @@ function Invoke-FederalAvdCli {
             if ($Unattended) { throw '-FederalAvdPath is required in -Unattended mode.' }
             $FederalAvdPath = Read-Host 'Path to local Azure/FederalAVD checkout'
         }
-        $checkoutInfo = Test-FederalAvdCheckout -FederalAvdPath $FederalAvdPath -RepoRoot $RepoRoot -ContractRoot $ContractRoot
+        $checkoutInfo = Test-FederalAvdCheckout -FederalAvdPath $FederalAvdPath -RepoRoot $RepoRoot -ContractRoot $ContractRoot -OfflineOnly:$OfflineOnly -ApprovedMirrorUrl $ApprovedMirrorUrl
 
         # Pin contexts for all approvedSubscriptions and readOnlyPlatformSubscriptions (disjoint)
         $readOnlySubs = if ($config.Contains('readOnlyPlatformSubscriptions') -and $null -ne $config['readOnlyPlatformSubscriptions']) {
@@ -14225,6 +14363,7 @@ Export-ModuleMember -Function @(
     'New-ProbeOnlyDeployCheckpoint',
     'ConvertTo-PublicRedactedText',
     'Assert-PublicRedactedBytes',
+    'Resolve-ApprovedMirrorUrl',
     'Test-FederalAvdCheckout',
     'Assert-TemplateSecureStringParam',
     'Initialize-DeployAzContext',

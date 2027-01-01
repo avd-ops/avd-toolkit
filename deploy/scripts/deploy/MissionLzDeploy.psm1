@@ -592,8 +592,11 @@ function Test-MissionLzCheckout {
         [Parameter(Mandatory)][string]$MissionLzPath,
         [string]$RepoRoot,
         [string]$ContractRoot,
-        [switch]$OfflineOnly
+        [switch]$OfflineOnly,
+        [string]$ApprovedMirrorUrl
     )
+
+    $approvedCanonical = Resolve-ApprovedMirrorUrl -ApprovedMirrorUrl $ApprovedMirrorUrl -ParameterName 'ApprovedMirrorUrl'
 
     $bundle = Get-MissionLzContract -RepoRoot $RepoRoot -ContractRoot $ContractRoot
     $pinnedSha = if ($null -ne $bundle.Contract -and $bundle.Contract.Contains('pinnedSha40')) {
@@ -623,6 +626,20 @@ function Test-MissionLzCheckout {
         throw "MissionLZ .git must be a real directory (not a gitdir file or reparse point): $gitEntry"
     }
 
+    $caInfoArg = $null
+    $envCaInfo = $env:GIT_SSL_CAINFO
+    if (-not [string]::IsNullOrWhiteSpace($envCaInfo)) {
+        $caPath = Assert-SafeLocalPath -Path $envCaInfo -Purpose 'GIT_SSL_CAINFO'
+        if (-not (Test-Path -LiteralPath $caPath -PathType Leaf)) {
+            throw "GIT_SSL_CAINFO file not found: $caPath"
+        }
+        $caItem = Get-Item -LiteralPath $caPath -Force
+        if ($caItem.Attributes -band [System.IO.FileAttributes]::ReparsePoint) {
+            throw "Refusing symlink/reparse point GIT_SSL_CAINFO file: $caPath"
+        }
+        $caInfoArg = $caPath
+    }
+
     $nullDev = if ($IsWindows) { 'NUL' } else { '/dev/null' }
     $gitBase = @(
         '-c', "core.hooksPath=$nullDev",
@@ -640,20 +657,28 @@ function Test-MissionLzCheckout {
         '-c', 'protocol.https.allow=always',
         '-c', 'http.sslVerify=true'
     )
+    if ($null -ne $caInfoArg) {
+        $gitBase += @('-c', "http.sslCAInfo=$caInfoArg")
+    }
+    elseif ($IsWindows) {
+        $gitBase += @('-c', 'http.sslBackend=schannel')
+    }
 
     $prevNoSys = $env:GIT_CONFIG_NOSYSTEM
     $prevGlobal = $env:GIT_CONFIG_GLOBAL
     $prevPrompt = $env:GIT_TERMINAL_PROMPT
+    $prevSslNoVerify = $env:GIT_SSL_NO_VERIFY
     $head = ''
     try {
         $env:GIT_CONFIG_NOSYSTEM = '1'
         $env:GIT_CONFIG_GLOBAL = $nullDev
         $env:GIT_TERMINAL_PROMPT = '0'
+        $env:GIT_SSL_NO_VERIFY = $null
 
         $localCfg = @(& git -C $repoDir @gitBase config --local --list)
         if ($LASTEXITCODE -ne 0) { throw 'git config --local --list failed.' }
         foreach ($line in $localCfg) {
-            if ($line -match '(?i)^(?:url\..*\.(?:insteadOf|pushInsteadOf)|filter\.|http\.extraHeader|http\..*proxy|include(?:if)?\.|credential\.|core\.sshCommand|core\.gitProxy|core\.askPass|alias\.)') {
+            if ($line -match '(?i)^(?:url\..*\.(?:insteadOf|pushInsteadOf)|filter\.|http\.extraHeader|http\..*proxy|http\.(?:[^=]*\.)?ssl(?:Verify|CAInfo|CAPath|Cert|Key|Backend)|include(?:if)?\.|credential\.|core\.sshCommand|core\.gitProxy|core\.askPass|alias\.)') {
                 throw "Forbidden local git config detected in MissionLZ checkout: $line"
             }
         }
@@ -661,7 +686,19 @@ function Test-MissionLzCheckout {
         $origin = (& git -C $repoDir @gitBase remote get-url origin)
         if ($LASTEXITCODE -ne 0) { throw 'git remote get-url origin failed.' }
         $originTrim = ([string]$origin).Trim()
-        if ($originTrim -notmatch '\Ahttps://github\.com/Azure/missionlz(?:\.git)?\z') {
+        $originAllowed = ($originTrim -match '\Ahttps://github\.com/Azure/missionlz(?:\.git)?\z')
+        if (-not $originAllowed -and $null -ne $approvedCanonical) {
+            try {
+                $originCanonical = Resolve-ApprovedMirrorUrl -ApprovedMirrorUrl $originTrim -ParameterName 'origin'
+                if ($null -ne $originCanonical -and ($originCanonical -ceq $approvedCanonical)) {
+                    $originAllowed = $true
+                }
+            }
+            catch {
+                $originAllowed = $false
+            }
+        }
+        if (-not $originAllowed) {
             throw "Unexpected MissionLZ origin remote: '$originTrim'."
         }
 
@@ -760,6 +797,7 @@ function Test-MissionLzCheckout {
         $env:GIT_CONFIG_NOSYSTEM = $prevNoSys
         $env:GIT_CONFIG_GLOBAL = $prevGlobal
         $env:GIT_TERMINAL_PROMPT = $prevPrompt
+        $env:GIT_SSL_NO_VERIFY = $prevSslNoVerify
     }
 
     $stagePaths = [ordered]@{
@@ -5696,6 +5734,8 @@ function Invoke-MissionLzCli {
         [string]$HmacKeyDirectory,
         [string]$LabSubscriptionsPath,
         [switch]$LivePricing,
+        [switch]$OfflineOnly,
+        [string]$ApprovedMirrorUrl,
         [string]$ContractRoot,
         [switch]$DebugRequested,
         [string]$RepoRoot
@@ -5704,6 +5744,10 @@ function Invoke-MissionLzCli {
     if ($Log -and $DebugRequested) {
         throw 'Cannot combine -Log with -Debug.'
     }
+    if ($OfflineOnly -and $LivePricing) {
+        throw '-OfflineOnly cannot be combined with -LivePricing.'
+    }
+    [void](Resolve-ApprovedMirrorUrl -ApprovedMirrorUrl $ApprovedMirrorUrl -ParameterName 'ApprovedMirrorUrl')
 
     if ($ParameterSetName -eq 'Config' -and $EstimateOnly) {
         $cfg = Read-DeployJsonSafe -Path $ConfigFile
@@ -5804,9 +5848,14 @@ function Invoke-MissionLzCli {
             if (-not $pf.Passed) {
                 throw "MissionLZ preflight failed:`n - $($pf.Errors -join "`n - ")"
             }
-            if ($PreflightOnly) { return 0 }
+            if ($PreflightOnly) {
+                if (-not [string]::IsNullOrWhiteSpace($MissionLzPath)) {
+                    [void](Test-MissionLzCheckout -MissionLzPath $MissionLzPath -RepoRoot $RepoRoot -ContractRoot $ContractRoot -OfflineOnly:$OfflineOnly -ApprovedMirrorUrl $ApprovedMirrorUrl)
+                }
+                return 0
+            }
 
-            $checkout = Test-MissionLzCheckout -MissionLzPath $MissionLzPath -RepoRoot $RepoRoot -ContractRoot $ContractRoot
+            $checkout = Test-MissionLzCheckout -MissionLzPath $MissionLzPath -RepoRoot $RepoRoot -ContractRoot $ContractRoot -OfflineOnly:$OfflineOnly -ApprovedMirrorUrl $ApprovedMirrorUrl
             $est = Get-MissionLzCostEstimate -Config $cfg -LivePricing:$LivePricing -Unattended:$Unattended -NowUtc $NowUtc -RepoRoot $RepoRoot -ContractRoot $ContractRoot
             if (-not $est['canApproveGoBatch']) {
                 throw "Cost estimate cannot approve go batch (missingMeters=$($est['missingMeters'] -join ','); isStale=$($est['isStaleSnapshot']))."

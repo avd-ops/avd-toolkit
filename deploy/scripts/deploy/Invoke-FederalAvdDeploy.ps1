@@ -19,6 +19,12 @@ Optional Step 0 local intake JSON file (for example, avd-assess C19 or avd-curre
 .PARAMETER FederalAvdPath
 Path to a local Azure/FederalAVD git checkout verified fail-closed against the pinned 40-character commit SHA.
 
+.PARAMETER OfflineOnly
+Prohibits network git fetches, live pricing lookups, and live egress probes; requires local pinned checkouts and snapshots only.
+
+.PARAMETER ApprovedMirrorUrl
+Optional exact HTTPS URL of an approved enterprise Git mirror for Azure/FederalAVD (no wildcards or userinfo).
+
 .PARAMETER Resume
 Path to an existing deploy-checkpoint.json file validated against site/deploy/deploy-checkpoint.schema.json. Alias: CheckpointFile.
 
@@ -146,6 +152,16 @@ param(
     [Parameter(ParameterSetName = 'Config')]
     [Parameter(ParameterSetName = 'Resume')]
     [string]$FederalAvdPath,
+
+    [Parameter(ParameterSetName = 'Interactive')]
+    [Parameter(ParameterSetName = 'Config')]
+    [Parameter(ParameterSetName = 'Resume')]
+    [switch]$OfflineOnly,
+
+    [Parameter(ParameterSetName = 'Interactive')]
+    [Parameter(ParameterSetName = 'Config')]
+    [Parameter(ParameterSetName = 'Resume')]
+    [string]$ApprovedMirrorUrl,
 
     [Alias('CheckpointFile')]
     [Parameter(Mandatory, ParameterSetName = 'Resume')]
@@ -317,6 +333,8 @@ try {
         ConfigFile                         = $ConfigFile
         IntakeFile                         = $IntakeFile
         FederalAvdPath                     = $FederalAvdPath
+        OfflineOnly                        = $OfflineOnly
+        ApprovedMirrorUrl                  = $ApprovedMirrorUrl
         Resume                             = $Resume
         TenantId                           = $TenantId
         ApprovedSubscriptions              = $ApprovedSubscriptions
