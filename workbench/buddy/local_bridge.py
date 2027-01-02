@@ -63,15 +63,18 @@ from workbench_core.executor import (
     ConfirmationError,
     LocalL2Executor,
     PlanConflictError,
+    WitnessBlockedError,
     _parse_iso_utc,
     _tenant_hash_for_profile,
 )
+from workbench_core.mcp_federation import UpstreamMcpGateway
 from workbench_core.profiles import (
     LocalOllamaUrlError,
     ProfileError,
     ProfileStore,
     probe_local_ollama,
 )
+from workbench_core.witness import WitnessGate, WitnessStore
 
 SESSION_COOKIE_NAME = "avd_wb_session"
 BOOTSTRAP_TTL_S = 60.0
@@ -284,6 +287,9 @@ class LocalBridgeState:
             f1_builder=effective_f1,
         )
         self.audit_log = AuditLog(self.state_dir / "audit" / "local-l2.jsonl")
+        self.witness_store = WitnessStore(self.state_dir)
+        self.witness_gate = WitnessGate(contracts_dir=self.contracts_dir)
+        self.federation_gateway = UpstreamMcpGateway(enabled=False)
         self.executor = LocalL2Executor(
             self.fabric,
             self.audit_log,
@@ -291,6 +297,7 @@ class LocalBridgeState:
             state_dir=self.state_dir,
             f1_builder=effective_f1,
             loopback_origin=self.expected_origin,
+            witness_store=self.witness_store,
         )
 
     def rotate_csrf_secret(self) -> None:
@@ -579,6 +586,43 @@ def make_local_handler(bridge: LocalBridgeState):
                     self._send_local_json(200, plan)
                     return
 
+                if path == "/api/local/witness":
+                    qs = urllib.parse.parse_qs(parsed.query)
+                    plan_hash = (qs.get("planHash64") or [""])[0].strip().lower()
+                    if not re.fullmatch(r"[0-9a-f]{64}", plan_hash):
+                        self._send_local_json(400, {"error": "invalid-plan-hash64"})
+                        return
+                    active = bridge.profile_store.get_active_profile()
+                    if active is None:
+                        self._send_local_json(400, {"error": "no-active-profile"})
+                        return
+                    verdict = bridge.witness_store.load_verdict(str(active["profileId"]), plan_hash)
+                    if verdict is None:
+                        self._send_local_json(404, {"error": "witness-verdict-not-found"})
+                        return
+                    self._send_local_json(200, verdict)
+                    return
+
+                if path == "/api/local/federation":
+                    active = bridge.profile_store.get_active_profile()
+                    cloud = str(active["cloud"]) if active else "commercial"
+                    opt_in = bool(active.get("itAdminsMcpOptIn")) if active else False
+                    fed_enabled = bool(active.get("federationEnabled")) if active else False
+                    gw = UpstreamMcpGateway(enabled=bridge.federation_gateway.enabled or fed_enabled)
+                    self._send_local_json(200, gw.describe_catalog(cloud, it_admins_opt_in=opt_in))
+                    return
+
+                if path == "/api/local/utcm/drifts":
+                    active = bridge.profile_store.get_active_profile()
+                    if active is None:
+                        self._send_local_json(400, {"error": "no-active-profile"})
+                        return
+                    qs = urllib.parse.parse_qs(parsed.query)
+                    raw_top = (qs.get("top") or ["25"])[0].strip()
+                    top = max(1, min(25, int(raw_top))) if raw_top.isdigit() else 25
+                    self._send_local_json(200, bridge.fabric.collect_utcm_drifts(active, top=top))
+                    return
+
                 if path == "/api/local/audit":
                     qs = urllib.parse.parse_qs(parsed.query)
                     raw_limit = (qs.get("limit") or ["100"])[0].strip()
@@ -762,6 +806,40 @@ def make_local_handler(bridge: LocalBridgeState):
                     self._send_local_json(200, plan)
                     return
 
+                if path == "/api/local/witness":
+                    active = bridge.profile_store.get_active_profile()
+                    if active is None:
+                        self._send_local_json(400, {"error": "no-active-profile"})
+                        return
+                    plan_obj = body.get("plan")
+                    plan_hash = str(body.get("planHash64") or "").strip().lower()
+                    if plan_obj is None and plan_hash:
+                        if not re.fullmatch(r"[0-9a-f]{64}", plan_hash):
+                            self._send_local_json(400, {"error": "invalid-plan-hash64"})
+                            return
+                        plan_obj = bridge.executor.get_pending_plan(plan_hash)
+                        if plan_obj is None:
+                            self._send_local_json(409, {"error": "plan-not-found-or-invalidated"})
+                            return
+                    if not isinstance(plan_obj, Mapping):
+                        self._send_local_json(400, {"error": "missing-plan"})
+                        return
+                    if plan_hash and str(plan_obj.get("planHash64") or "").strip().lower() != plan_hash:
+                        self._send_local_json(409, {"error": "plan-hash-mismatch"})
+                        return
+                    proposer_family = body.get("proposerModelFamily")
+                    verdict = bridge.witness_gate.evaluate_plan(
+                        plan_obj,
+                        active_profile=active,
+                        proposer_model_family=(
+                            str(proposer_family) if isinstance(proposer_family, str) and proposer_family.strip() else None
+                        ),
+                    )
+                    bridge.witness_store.save_verdict(str(active["profileId"]), verdict)
+                    bridge.audit_log.append_witness_verdict(verdict)
+                    self._send_local_json(200, verdict)
+                    return
+
                 if path == "/api/local/execute":
                     active = bridge.profile_store.get_active_profile()
                     if active is None:
@@ -780,6 +858,7 @@ def make_local_handler(bridge: LocalBridgeState):
                     confirm_input = body.get("confirmInput", body.get("confirm", body.get("confirmTarget")))
                     operator_confirmed = bool(body.get("operatorConfirmed", False))
                     if_match = body.get("ifMatch")
+                    witness_override = body.get("witnessOverride")
                     try:
                         exec_rec = bridge.executor.execute_plan(
                             plan_obj,
@@ -788,7 +867,11 @@ def make_local_handler(bridge: LocalBridgeState):
                             operator_confirmed=operator_confirmed,
                             expected_plan_hash64=expected_hash,
                             if_match=if_match,
+                            witness_override=witness_override if isinstance(witness_override, Mapping) else None,
                         )
+                    except WitnessBlockedError as exc:
+                        self._send_local_json(409, {"error": "witness-blocked", "detail": str(exc)})
+                        return
                     except ExcludedActionError as exc:
                         self._send_local_json(403, {"error": "action-excluded", "actionId": exc.action_id, "detail": str(exc)})
                         return

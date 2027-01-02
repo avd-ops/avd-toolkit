@@ -598,6 +598,29 @@
     root.appendChild(grid);
   }
 
+  function renderUtcmAndFederationCards(root, cloudId) {
+    const fx = global.AVD_BUDDY_FIXTURES || {};
+    const gov = typeof cloudId === "string" && cloudId.startsWith("usgov");
+    const u = fx.DEMO_UTCM_DRIFTS && fx.DEMO_UTCM_DRIFTS[gov ? "usgov" : "commercial"];
+    if (u) {
+      root.appendChild(el("h3", "wb-art-h", "UTCM drift"));
+      const c = el("div", "wb-art-card wb-utcm-card");
+      if (u.status === "unsupported-cloud") c.appendChild(el("span", "wb-status-pill wb-status-unsupported", "Unsupported in sovereign cloud"));
+      else {
+        const b = u.byPlane || {};
+        c.appendChild(el("p", "wb-art-sub", (Number(u.activeCount) || 0) + " active · Entra " + (Number(b.entra) || 0) + " · Intune " + (Number(b.intune) || 0) + " · M365 " + (Number(b.m365) || 0)));
+      }
+      root.appendChild(c);
+    }
+    const f = fx.DEMO_FEDERATION_CATALOG;
+    if (f && Array.isArray(f.servers)) {
+      root.appendChild(el("h3", "wb-art-h", "Federated MCP"));
+      const ul = el("ul", "wb-art-list wb-fed-list");
+      for (const s of f.servers) ul.appendChild(el("li", "wb-art-row", s.serverId + " ==" + s.pinnedVersion + " · " + ((gov && s.requiresCommercialOptIn) ? "unsupported-cloud" : s.status)));
+      root.appendChild(ul);
+    }
+  }
+
   function renderPosture(env) {
     const root = document.getElementById("wb-posture-body");
     if (!root) return;
@@ -608,14 +631,17 @@
     root.replaceChildren();
     const p = (env && env.payload) ? env.payload : (env || {});
     if (p && p.planes && !Array.isArray(p.planes)) {
-      root.appendChild(el("p", "wb-art-meta", "Layer 0 · five-plane-posture/v1 · profile: " + String(p.profileId || activeProfile.profileId) + " · cloud: " + String(p.cloud || activeProfile.cloud)));
+      const pCloud = String(p.cloud || activeProfile.cloud);
+      root.appendChild(el("p", "wb-art-meta", "Layer 0 · five-plane-posture/v1 · profile: " + String(p.profileId || activeProfile.profileId) + " · cloud: " + pCloud));
       renderSixPlaneGrid(root, p);
+      renderUtcmAndFederationCards(root, pCloud);
       return;
     }
     root.appendChild(el("p", "wb-art-meta", "Layer 0 · " + ((env && env.schemaVersion) || "estate-posture/v1") + " · redacted: " + String(Boolean(env && env.redacted))));
     if (global.AVD_BUDDY_FIXTURES && global.AVD_BUDDY_FIXTURES.DEMO_FIVE_PLANE_POSTURE) {
       renderSixPlaneGrid(root, global.AVD_BUDDY_FIXTURES.DEMO_FIVE_PLANE_POSTURE);
     }
+    renderUtcmAndFederationCards(root, activeProfile && activeProfile.cloud);
 
     const showAvd = selectedPlane === "all" || selectedPlane === "avd";
     const showAzure = selectedPlane === "all" || selectedPlane === "azure";
@@ -1398,9 +1424,23 @@
     }
   }
 
+  function renderWitnessVerdictCard(c, v) {
+    c.replaceChildren();
+    if (!v) return;
+    const s = String(v.verdict || "error"), card = el("div", "wb-art-card wb-witness-card wb-witness-" + s);
+    card.appendChild(el("strong", "", "Witness: " + s.toUpperCase() + " (" + String(v.modelFamily || "?") + ")"));
+    card.appendChild(el("p", "wb-art-sub", String(v.witnessId || "") + " · Gate: " + (v.deterministicGatePassed ? "PASS" : "FAIL") + (v.rationale ? " · " + v.rationale : "")));
+    const add = (a, f) => { if (Array.isArray(a) && a.length) { const ul = el("ul", "wb-art-list"); a.forEach((x) => ul.appendChild(el("li", "wb-art-row", f(x)))); card.appendChild(ul); } };
+    add(v.factChecks, (x) => "[" + x.status + "] " + x.claim);
+    add(v.missedRisks, (x) => "Risk: " + x);
+    add(v.preconditionGaps, (x) => "Gap: " + x);
+    c.appendChild(card);
+  }
+
   function renderLocalL2Plan(root, p) {
     const target = p.targetRef || {};
     const allowExec = isLocalExecuteAllowed();
+    let activeWitness = p.witnessVerdict || null;
     root.appendChild(el("p", "wb-art-meta", "Layer 0 · local-l2-plan/v1 · " + String(p.riskTier || "L2-Standard") + (allowExec ? " · Tier 1 local gate" : " · read-only preview (zero write path in UI)")));
 
     const card = el("div", "wb-art-card");
@@ -1441,7 +1481,18 @@
       root.appendChild(el("p", "wb-art-meta", "CLI confirm: " + String(p.handoff.cliConfirmCommand)));
     }
 
+    const wHost = el("div", "wb-witness-host");
+    const wBtn = el("button", "wb-steer-btn wb-witness-trigger", "Second Opinion (Witness)");
+    wBtn.type = "button";
+    root.appendChild(el("h3", "wb-art-h", "Witness gate"));
+    root.appendChild(wBtn);
+    root.appendChild(wHost);
+    if (activeWitness) renderWitnessVerdictCard(wHost, activeWitness);
     if (!allowExec) {
+      wBtn.addEventListener("click", () => {
+        const d = (global.AVD_BUDDY_FIXTURES || {}).DEMO_WITNESS_VERDICT;
+        if (d) renderWitnessVerdictCard(wHost, activeWitness = (activeWitness && activeWitness.verdict === "dissent") ? d.approve : d.dissent);
+      });
       const ro = el("div", "wb-art-card wb-caution-card");
       ro.appendChild(el("strong", "", "Read-only preview (Tier 0 / Tier 2)"));
       ro.appendChild(el("p", "wb-art-sub", "Execution is disabled outside the Tier 1 local loopback bridge. Copy the F1 CLI backup or run avd-workbench locally."));
@@ -1499,25 +1550,65 @@
     execBtn.type = "button";
     const feedback = el("p", "wb-art-sub", hasBlocking ? "Blocked by failing or unknown precondition." : "");
 
+    const ovWrap = el("div", "wb-witness-override");
+    ovWrap.hidden = true;
+    const ovLbl = el("label", "wb-art-sub", "Override reason (>= 8 chars):");
+    ovLbl.htmlFor = "wb-witness-override-reason";
+    const ovInput = el("input", "wb-l2-confirm-input");
+    ovInput.id = "wb-witness-override-reason";
+    ovInput.type = "text";
+    ovInput.autocomplete = "off";
+    ovInput.setAttribute("aria-label", "Witness override justification");
+    ovWrap.appendChild(ovLbl);
+    ovWrap.appendChild(ovInput);
+    gate.appendChild(ovWrap);
+
+    const wBlock = () => {
+      if (!activeWitness) return 0;
+      if (activeWitness.deterministicGatePassed === false) return 2;
+      const st = String(activeWitness.verdict || "error");
+      return (st === "dissent" || (st === "error" && activeWitness.witnessPolicy === "required")) ? 1 : 0;
+    };
+
     function updateExecDisabled() {
-      if (hasBlocking) {
+      const wb = wBlock();
+      ovWrap.hidden = wb !== 1;
+      if (hasBlocking || wb === 2) {
         execBtn.disabled = true;
+        if (wb === 2) feedback.textContent = "Deterministic gate failed (non-overridable).";
         return;
       }
-      if (confirmInput) {
-        execBtn.disabled = !acceptedConfirmValues.has(confirmInput.value.trim());
-      } else {
-        execBtn.disabled = false;
+      if (wb === 1 && ovInput.value.trim().length < 8) {
+        execBtn.disabled = true;
+        feedback.textContent = "Blocked by witness; enter >= 8 char override reason.";
+        return;
       }
+      execBtn.disabled = confirmInput ? !acceptedConfirmValues.has(confirmInput.value.trim()) : false;
     }
     updateExecDisabled();
     if (confirmInput) confirmInput.addEventListener("input", updateExecDisabled);
+    ovInput.addEventListener("input", updateExecDisabled);
+
+    wBtn.addEventListener("click", async () => {
+      wBtn.disabled = true;
+      feedback.textContent = "Checking witness...";
+      try {
+        const res = await fetch("/api/local/witness", { method: "POST", headers: { "Content-Type": "application/json", "X-AVD-CSRF": localCsrfToken }, body: JSON.stringify({ planHash64: p.planHash64 }) });
+        const d = await res.json().catch(() => ({}));
+        if (!res.ok) feedback.textContent = "Witness error (" + res.status + "): " + String(d.error || d.detail || "unavailable");
+        else { activeWitness = d; renderWitnessVerdictCard(wHost, d); feedback.textContent = "Witness: " + String(d.verdict || "error"); }
+      } catch (_e) { feedback.textContent = "Witness request failed."; }
+      finally { wBtn.disabled = false; updateExecDisabled(); }
+    });
 
     execBtn.addEventListener("click", async () => {
       execBtn.disabled = true;
       feedback.textContent = "Executing on Tier 1 local bridge...";
       try {
         const payload = { planHash64: p.planHash64, jti: p.jti };
+        if (wBlock() === 1 && ovInput.value.trim().length >= 8) {
+          payload.witnessOverride = { witnessId: String(activeWitness.witnessId || ""), planHash64: p.planHash64, reason: ovInput.value.trim() };
+        }
         if (isLight) {
           payload.operatorConfirmed = true;
         } else {

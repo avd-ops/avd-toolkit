@@ -2263,7 +2263,7 @@ dialog.wb-dialog::backdrop {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 24rem;
+  max-width: 34rem;
 }
 @media (max-width: 1199px) {
   .wb-subtitle {
@@ -2432,4 +2432,46 @@ dialog.wb-dialog::backdrop {
   overflow-x: auto;
   white-space: pre-wrap;
   word-break: break-word;
+}
+
+/* Phase 2: Witness Verdict, UTCM Drift & Federated MCP Read-Only Cards */
+.wb-witness-host {
+  margin-top: var(--space-2);
+}
+.wb-witness-card {
+  border-left: 3px solid var(--line-strong);
+}
+.wb-witness-approve {
+  border-left-color: var(--accent);
+}
+.wb-witness-warn {
+  border-left-color: var(--warn);
+}
+.wb-witness-dissent,
+.wb-witness-error {
+  border-left-color: var(--danger);
+}
+.wb-witness-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.wb-witness-override {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.wb-utcm-card,
+.wb-fed-list {
+  margin-top: var(--space-1);
+}
+.wb-status-unsupported {
+  display: inline-block;
+  padding: 0.1rem 0.45rem;
+  border-radius: var(--radius-xs);
+  background: var(--info-soft);
+  color: var(--info);
+  font: 600 0.72rem var(--body);
 }

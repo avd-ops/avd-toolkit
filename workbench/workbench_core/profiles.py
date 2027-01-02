@@ -201,7 +201,16 @@ def validate_tenant_profile(profile: dict[str, Any], contracts_dir: Path | None 
         if req not in profile:
             raise ProfileError(f"Missing required profile field: {req!r}")
 
-    allowed_keys = set(required) | {"publicClientId", "tenantHash", "active", "createdAtUtc", "updatedAtUtc"}
+    allowed_keys = set(required) | {
+        "publicClientId",
+        "tenantHash",
+        "active",
+        "witnessEnabled",
+        "federationEnabled",
+        "itAdminsMcpOptIn",
+        "createdAtUtc",
+        "updatedAtUtc",
+    }
     extra = [k for k in profile if k not in allowed_keys]
     if extra:
         raise ProfileError(f"Unexpected additional profile properties: {extra!r}")
@@ -251,6 +260,13 @@ def validate_tenant_profile(profile: dict[str, Any], contracts_dir: Path | None 
 
     if "active" in profile and not isinstance(profile["active"], bool):
         raise ProfileError("active must be a boolean")
+
+    for opt_key in ("witnessEnabled", "federationEnabled", "itAdminsMcpOptIn"):
+        if opt_key in profile and not isinstance(profile[opt_key], bool):
+            raise ProfileError(f"{opt_key} must be a boolean")
+
+    if profile.get("itAdminsMcpOptIn") is True and cloud != "commercial":
+        raise ProfileError("itAdminsMcpOptIn is only permitted on 'commercial' cloud profiles")
 
     # Cross-validate with ArtifactSchemaRegistry when available under contracts_dir.
     base_contracts = Path(contracts_dir) if contracts_dir is not None else DEFAULT_CONTRACTS_DIR

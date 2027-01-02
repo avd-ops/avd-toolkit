@@ -583,3 +583,72 @@ test('XSS payloads in entity labels, posture, and beforeState render as inert te
     assert.ok(collectText(h.byId[id]).includes(xss), `Expected inert textContent in ${id}`);
   }
 });
+
+test('Phase 2: Witness Verdict fail-closed dissent gating, non-overridable deterministic failure, UTCM sovereign badge, and subtitle width', async () => {
+  const h = createHarness({
+    hostname: '127.0.0.1',
+    hash: `#token=boot-wit-token&plan=${'c'.repeat(64)}`,
+    fetchFn: async (url) => {
+      const u = String(url);
+      if (u === '/api/local/exchange') {
+        return { ok: true, status: 200, json: async () => ({ ok: true, csrfToken: 'csrf-wit-only' }) };
+      }
+      if (u === '/api/status') {
+        return { ok: true, status: 200, json: async () => ({ runtimeTier: 'local', switchPosition: 'run' }) };
+      }
+      if (u === '/api/local/session') {
+        return { ok: true, status: 200, json: async () => ({ activeProfile: { profileId: 'comm', label: 'Commercial', cloud: 'commercial' } }) };
+      }
+      if (u === '/api/local/profiles') {
+        return { ok: true, status: 200, json: async () => ({ profiles: [{ profileId: 'comm', label: 'Commercial', cloud: 'commercial', active: true }] }) };
+      }
+      if (u.startsWith('/api/local/plan')) {
+        return { ok: true, status: 200, json: async () => h.ctx.AVD_BUDDY_FIXTURES.buildDemoL2Plan('intune.device.sync') };
+      }
+      return { ok: false, status: 404, json: async () => ({}) };
+    }
+  });
+  await h.domReady[0]();
+  await new Promise((r) => setTimeout(r, 30));
+
+  // Dissent verdict disables 1-click Execute until >=8 char override reason entered
+  const dissentPlan = h.ctx.AVD_BUDDY_FIXTURES.buildDemoL2Plan('intune.device.sync');
+  dissentPlan.witnessVerdict = { ...h.ctx.AVD_BUDDY_FIXTURES.DEMO_WITNESS_VERDICT.dissent, deterministicGatePassed: true };
+  h.ctx.AvdWorkbench.renderPlan(dissentPlan);
+  const execBtn = findAll(h.byId['wb-plan-body'], (n) => n.tagName === 'BUTTON' && n.textContent === 'Confirm & Execute (Local)')[0];
+  const ovInput = findAll(h.byId['wb-plan-body'], (n) => n.id === 'wb-witness-override-reason')[0];
+  assert.ok(execBtn && ovInput);
+  assert.equal(execBtn.disabled, true);
+  ovInput.value = 'Approved by ops during maintenance window';
+  for (const fn of ovInput.listeners.input || []) fn();
+  assert.equal(execBtn.disabled, false);
+
+  // Deterministic failure verdict stays hard-blocked even with override reason
+  const detFailPlan = h.ctx.AVD_BUDDY_FIXTURES.buildDemoL2Plan('intune.device.sync');
+  detFailPlan.witnessVerdict = { ...h.ctx.AVD_BUDDY_FIXTURES.DEMO_WITNESS_VERDICT.dissent, deterministicGatePassed: false };
+  h.ctx.AvdWorkbench.renderPlan(detFailPlan);
+  const detExecBtn = findAll(h.byId['wb-plan-body'], (n) => n.tagName === 'BUTTON' && n.textContent === 'Confirm & Execute (Local)')[0];
+  assert.equal(detExecBtn.disabled, true);
+
+  // UTCM posture card shows sovereign unsupported badge on USGov
+  h.ctx.AvdWorkbench.renderPosture({
+    profileId: 'gov',
+    cloud: 'usgov-gcchigh',
+    planes: {
+      azure: { status: 'ok', gapCount: 0, summaryCounters: {} },
+      avd: { status: 'ok', gapCount: 0, summaryCounters: {} },
+      entra: { status: 'ok', gapCount: 0, summaryCounters: {} },
+      intune: { status: 'ok', gapCount: 0, summaryCounters: {} },
+      m365: { status: 'ok', gapCount: 0, summaryCounters: {} },
+      'power-platform': { status: 'ok', gapCount: 0, summaryCounters: {} }
+    }
+  });
+  const postureText = collectText(h.byId['wb-posture-body']);
+  assert.ok(postureText.includes('Unsupported in sovereign cloud'));
+  assert.ok(postureText.includes('it-admins-mcp'));
+
+  // Subtitle width fix avoids M365 truncation at 1200x800
+  const css = readWb('app.css');
+  assert.match(css, /\.wb-subtitle\s*\{[^}]*max-width:\s*34rem/);
+  assert.ok(!css.match(/\.wb-subtitle\s*\{[^}]*max-width:\s*24rem/));
+});

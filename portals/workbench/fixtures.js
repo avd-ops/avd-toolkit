@@ -779,6 +779,25 @@
     };
   }
 
+  const DEMO_WITNESS_VERDICT = {
+    approve: { witnessId: "wit-demo00000001", verdict: "approve", deterministicGatePassed: true, modelFamily: "deterministic-policy", egressMode: "local-only", factChecks: [{ claim: "planHash64", status: "verified", detail: "ok" }], missedRisks: [], preconditionGaps: [] },
+    dissent: { witnessId: "wit-demo00000002", verdict: "dissent", deterministicGatePassed: true, modelFamily: "cross-family-demo", egressMode: "local-only", factChecks: [{ claim: "window", status: "contradicted", detail: "Peak" }], missedRisks: ["1h token window"], preconditionGaps: ["Confirm window"], witnessPolicy: "required" }
+  };
+  const DEMO_UTCM_DRIFTS = {
+    commercial: { status: "ok", activeCount: 2, byPlane: { entra: 1, intune: 0, m365: 1 } },
+    usgov: { status: "unsupported-cloud", activeCount: 0, byPlane: { entra: 0, intune: 0, m365: 0 } }
+  };
+  const DEMO_FEDERATION_CATALOG = {
+    enabled: false,
+    servers: [
+      { serverId: "azure-mcp", pinnedVersion: "3.0.3", status: "disabled" },
+      { serverId: "it-admins-mcp", pinnedVersion: "2026-07-28", requiresCommercialOptIn: true, status: "disabled" },
+      { serverId: "pac-mcp", pinnedVersion: "1.0.0", status: "disabled" },
+      { serverId: "m365-cli-mcp", pinnedVersion: "0.1.30", status: "disabled" },
+      { serverId: "lokka-mcp", pinnedVersion: "0.3.0", status: "disabled" }
+    ]
+  };
+
   global.AVD_BUDDY_FIXTURES = {
     INITIAL_STATUS: INITIAL_STATUS,
     SWITCH_MEANINGS: SWITCH_MEANINGS,
@@ -797,6 +816,9 @@
     DEMO_FIVE_PLANE_POSTURE: DEMO_FIVE_PLANE_POSTURE,
     DEMO_ENTITIES: DEMO_ENTITIES,
     DEMO_ENTITY_360: DEMO_ENTITY_360,
+    DEMO_WITNESS_VERDICT: DEMO_WITNESS_VERDICT,
+    DEMO_UTCM_DRIFTS: DEMO_UTCM_DRIFTS,
+    DEMO_FEDERATION_CATALOG: DEMO_FEDERATION_CATALOG,
     ACTION_META: ACTION_META,
     buildDemoL2Plan: buildDemoL2Plan,
     inboxItems: DEMO_INBOX_ITEMS,
