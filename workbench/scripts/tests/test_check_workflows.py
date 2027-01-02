@@ -181,6 +181,27 @@ class WorkflowRules(unittest.TestCase):
         untrusted = rel_wf.replace("push:\n            tags: ['v*']", "pull_request:")
         self.assertTrue(any("W5" in f for f in check(untrusted, public=True)))
 
+    def test_w1_allows_container_image_attestation_job_on_trusted_trigger(self):
+        img_wf = """
+        on:
+          push:
+            branches: [main]
+        permissions: {}
+        jobs:
+          push:
+            runs-on: ubuntu-latest
+            permissions:
+              contents: read
+              packages: write
+              id-token: write
+              attestations: write
+            steps:
+              - uses: actions/attest-build-provenance@v4
+        """
+        self.assertEqual(check(img_wf, public=True), [])
+        untrusted = img_wf.replace("push:\n            branches: [main]", "pull_request:")
+        self.assertTrue(any("W5" in f for f in check(untrusted, public=True)))
+
     def test_w3_pull_request_target_fails(self):
         text = "on: pull_request_target\njobs: {j: {runs-on: ubuntu-latest, steps: [{run: echo}]}}\n"
         self.assertTrue(any("W3" in f for f in check(text, public=False)))
