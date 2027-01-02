@@ -2,6 +2,7 @@ id: rdp-multipath
 title: Use RDP Multipath to improve connection reliability to Azure Virtual Desktop
 url: https://learn.microsoft.com/azure/virtual-desktop/rdp-multipath
 pin: "Learn git_commit_id 87ceba2db60d405d1c325de2b4b41ca0ac857904, updated_at 2026-11-17"
+archive: https://web.archive.org/web/20260417005811/https://learn.microsoft.com/en-us/azure/virtual-desktop/rdp-multipath
 read: 2026-12-21
 license: Microsoft Learn content (link only)
 areas: [assessment, collection]

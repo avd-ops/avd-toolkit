@@ -2,6 +2,7 @@ id: azure-sub-tenant-transfer
 title: Transfer an Azure subscription to a different Microsoft Entra directory
 url: https://learn.microsoft.com/azure/role-based-access-control/transfer-subscription
 pin: "Learn git_commit_id d9cecb42b2ece3013e83d668c0de34bdaf1e245e, updated_at 2026-12-18"
+archive: https://web.archive.org/web/20260503085744/https://learn.microsoft.com/en-us/azure/role-based-access-control/transfer-subscription
 read: 2026-12-24
 license: Microsoft Learn content (link only)
 areas: [assessment]

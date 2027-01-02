@@ -2,6 +2,7 @@ id: avd-load-balancing
 title: Configure host pool load balancing in Azure Virtual Desktop
 url: https://learn.microsoft.com/azure/virtual-desktop/configure-host-pool-load-balancing
 pin: "Learn git_commit_id a2a9e65a51ae1c976e7dc98dfea2ca6d522e5028, updated_at 2025-06-24"
+archive: https://web.archive.org/web/20260607033658/https://learn.microsoft.com/en-us/azure/virtual-desktop/configure-host-pool-load-balancing
 read: 2026-10-20
 license: Microsoft Learn content (link only)
 areas: [assessment]

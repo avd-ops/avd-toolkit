@@ -6406,8 +6406,8 @@
     }
   },
   "interrogationDefaults": {
-    "snapshotId": "centralus-2026-12-22",
-    "snapshotDate": "2026-12-22",
+    "snapshotId": "centralus-2026-12-28",
+    "snapshotDate": "2026-12-28",
     "region": "centralus",
     "catalogRegionKey": "commercial:centralus",
     "currency": "USD",

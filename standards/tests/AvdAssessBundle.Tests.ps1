@@ -62,6 +62,37 @@ Describe 'Get-AvdAssessBundleCheck on the shared fixtures' {
         $r = @(Get-AvdAssessBundleCheck -Path (Join-Path $Fixtures 'good'))
         ($r | Where-Object { $_.id -eq 'resource-schema' }).status | Should -Be 'WARN'
     }
+
+    It 'parses JSON documents containing keys that differ only by casing' {
+        $tmpDir = Join-Path ([System.IO.Path]::GetTempPath()) ('avd_bundle_case_' + [guid]::NewGuid().ToString('N').Substring(0, 8))
+        New-Item -ItemType Directory -Path $tmpDir -Force | Out-Null
+        try {
+            $goodDir = Join-Path $Fixtures 'good'
+            Copy-Item -Path (Join-Path $goodDir '*') -Destination $tmpDir -Recurse -Force
+            $mapPath = Join-Path $tmpDir 'map.json'
+            $mapText = '{"schema":"avd-assess-map/v1","pillars":[{"id":"identity"},{"id":"network"}],"notDimensions":{"hostPoolPrivateEndpointSubnetResourceId":"a","hostpoolPrivateEndpointSubnetResourceId":"b"}}'
+            [System.IO.File]::WriteAllText($mapPath, $mapText, (New-Object System.Text.UTF8Encoding $false))
+            $mapBytes = [System.IO.File]::ReadAllBytes($mapPath)
+            $sha = [System.Security.Cryptography.SHA256]::Create()
+            try { $mapHash = 'sha256:' + ([System.BitConverter]::ToString($sha.ComputeHash($mapBytes)) -replace '-', '').ToLowerInvariant() } finally { $sha.Dispose() }
+            $pkgPath = Join-Path $tmpDir 'datapackage.json'
+            $pkgObj = Get-Content -Raw -LiteralPath $pkgPath | ConvertFrom-Json
+            foreach ($res in $pkgObj.resources) {
+                if ($res.path -eq 'map.json') {
+                    $res.bytes = $mapBytes.Length
+                    $res.hash = $mapHash
+                }
+            }
+            $pkgJson = $pkgObj | ConvertTo-Json -Depth 10
+            [System.IO.File]::WriteAllText($pkgPath, $pkgJson, (New-Object System.Text.UTF8Encoding $false))
+
+            $r = @(Get-AvdAssessBundleCheck -Path $tmpDir)
+            @($r | Where-Object { $_.status -eq 'FAIL' }).Count | Should -Be 0 -Because (($r | ForEach-Object { "$($_.id): $($_.detail)" }) -join '; ')
+        }
+        finally {
+            if (Test-Path -LiteralPath $tmpDir) { Remove-Item -LiteralPath $tmpDir -Recurse -Force }
+        }
+    }
 }
 
 Describe 'Get-AvdAssessBundleCheck on a built bundle' -Skip:(-not $env:AVD_ASSESS_BUNDLE) {

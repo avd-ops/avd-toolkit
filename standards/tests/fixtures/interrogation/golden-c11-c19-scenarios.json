@@ -1,0 +1,1270 @@
+{
+  "schema": "avd-golden-c11-c19-scenarios/v1",
+  "description": "End-to-end deterministic C11 -> C19 v2 -> C21 / deploy-config/v2 golden scenarios (Commercial Pooled Enterprise, US Gov ITAR RI-only, and Non-Azure Hybrid BYO Handoff).",
+  "packSha256": "sha256:22e27d69de3726db9fd4f73649ee45670a3fa954189e6c6bc8997aad33654f34",
+  "scenarios": [
+    {
+      "id": "golden-commercial-pooled-enterprise",
+      "kind": "azure-iaas",
+      "c11Snapshot": {
+        "estate": "est-0a1b2c3d",
+        "cloud": "commercial",
+        "entra": {
+          "subscribedSkus": {
+            "SPE_E5": 100
+          }
+        },
+        "m365": {
+          "m365AppsSharedComputerActivation": false
+        },
+        "subscriptions": [
+          {
+            "id": "sub-1a2b3c4d",
+            "logAnalytics": {
+              "sentinelEnabled": true,
+              "sentinelDataLakeAttached": false,
+              "uncappedWorkspaces": 0
+            },
+            "storageAccounts": [
+              {
+                "sku": "Premium_LRS"
+              }
+            ],
+            "hostPools": [
+              {
+                "id": "hp-0a1b2c3d",
+                "type": "pooled",
+                "hostPlacement": "azure",
+                "maxSessionLimit": 10,
+                "sessionHosts": {
+                  "gpuHosts": 0,
+                  "total": 4
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "preflight": {
+        "cloud": "commercial",
+        "isolation": "standard",
+        "offline": true
+      },
+      "estateId": "est-0a1b2c3d",
+      "cohortId": "hp-0a1b2c3d",
+      "stampId": "sub-1a2b3c4d",
+      "cohortUsers": 120,
+      "personaIds": [
+        "knowledge-worker",
+        "app-near-data"
+      ],
+      "nowIso": "2026-12-29",
+      "residencyRequired": false,
+      "residencyRegions": [],
+      "preferredRegions": [
+        "eastus2"
+      ],
+      "existingHub": "azure-hub",
+      "answers": {
+        "q-isolation-class": "standard",
+        "q-placement-target": "avd-pooled",
+        "q-needs-local-admin": "no-local-admin",
+        "q-strict-1to1-isolation": "shared-isolation",
+        "q-host-vcpu": "vcpu-16",
+        "q-disk-sku": "premium-lrs",
+        "q-metadata-scope": "regional",
+        "q-metadata-location": "eastus2",
+        "q-identity-lane": "entra-only",
+        "q-legacy-auth-required": "none",
+        "q-license-sku": "m365-e5",
+        "q-license-tier": "e5",
+        "q-infra-posture": "enterprise",
+        "q-availability-class": "standard-business",
+        "q-host-agent-gsa": "no-gsa",
+        "q-sentinel-grant-misuse": "no-misuse",
+        "q-app-multisession-compat": "compatible",
+        "q-endpoint-posture": "managed",
+        "q-storage-media-tier": "ssd",
+        "q-subscription-topology": "alz-three-sub"
+      },
+      "expectedBundle": {
+        "schema": "avd-interrogation-bundle/v2",
+        "status": "aligned",
+        "ruleSetSha256": "sha256:22e27d69de3726db9fd4f73649ee45670a3fa954189e6c6bc8997aad33654f34",
+        "designFingerprint": "sha256:5909a29e18ab2d1d9846b29f6755c6f70e935bcac886ebfb271c0ca65ba2a74f",
+        "hasSuppressedSmallCohorts": false,
+        "cohorts": [
+          {
+            "cohortId": "hp-0a1b2c3d",
+            "stampId": "sub-1a2b3c4d",
+            "sampleBand": "100+",
+            "outcome": "allowed"
+          }
+        ],
+        "decisions": [
+          {
+            "cohortId": "hp-0a1b2c3d",
+            "field": "hp.appMultiSessionCompat",
+            "value": "compatible",
+            "source": "human",
+            "confirmed": true,
+            "citedRules": []
+          },
+          {
+            "cohortId": "hp-0a1b2c3d",
+            "field": "est.availabilityClass",
+            "value": "standard-business",
+            "source": "human",
+            "confirmed": true,
+            "citedRules": []
+          },
+          {
+            "cohortId": "hp-0a1b2c3d",
+            "field": "est.cloud",
+            "value": "commercial",
+            "source": "observed-c11",
+            "confirmed": true,
+            "citedRules": []
+          },
+          {
+            "cohortId": "hp-0a1b2c3d",
+            "field": "est.desktopOfficeDeployed",
+            "value": false,
+            "source": "observed-c11",
+            "confirmed": true,
+            "citedRules": []
+          },
+          {
+            "cohortId": "hp-0a1b2c3d",
+            "field": "hp.diskSku",
+            "value": "Premium_LRS",
+            "source": "human",
+            "confirmed": true,
+            "citedRules": []
+          },
+          {
+            "cohortId": "hp-0a1b2c3d",
+            "field": "sub.endpointPosture",
+            "value": "managed",
+            "source": "human",
+            "confirmed": true,
+            "citedRules": []
+          },
+          {
+            "cohortId": "hp-0a1b2c3d",
+            "field": "hp.gpuVendor",
+            "value": "none",
+            "source": "observed-c11",
+            "confirmed": true,
+            "citedRules": []
+          },
+          {
+            "cohortId": "hp-0a1b2c3d",
+            "field": "hp.hostAgent",
+            "value": "none",
+            "source": "gac-deduced",
+            "confirmed": true,
+            "citedRules": [
+              "e7-gsa-multisession"
+            ]
+          },
+          {
+            "cohortId": "hp-0a1b2c3d",
+            "field": "hp.hostPlacement",
+            "value": "azure",
+            "source": "observed-c11",
+            "confirmed": true,
+            "citedRules": []
+          },
+          {
+            "cohortId": "hp-0a1b2c3d",
+            "field": "hp.hostVcpu",
+            "value": 16,
+            "source": "human",
+            "confirmed": true,
+            "citedRules": []
+          },
+          {
+            "cohortId": "hp-0a1b2c3d",
+            "field": "est.identityLane",
+            "value": "entra-only",
+            "source": "human",
+            "confirmed": true,
+            "citedRules": []
+          },
+          {
+            "cohortId": "hp-0a1b2c3d",
+            "field": "est.infraPosture",
+            "value": "enterprise",
+            "source": "human",
+            "confirmed": true,
+            "citedRules": []
+          },
+          {
+            "cohortId": "hp-0a1b2c3d",
+            "field": "est.isolationClass",
+            "value": "standard",
+            "source": "human",
+            "confirmed": true,
+            "citedRules": []
+          },
+          {
+            "cohortId": "hp-0a1b2c3d",
+            "field": "est.legacyAuthRequired",
+            "value": "none",
+            "source": "human",
+            "confirmed": true,
+            "citedRules": []
+          },
+          {
+            "cohortId": "hp-0a1b2c3d",
+            "field": "est.licenseSku",
+            "value": "m365-e5",
+            "source": "human",
+            "confirmed": true,
+            "citedRules": []
+          },
+          {
+            "cohortId": "hp-0a1b2c3d",
+            "field": "est.licenseTier",
+            "value": "e5",
+            "source": "observed-c11",
+            "confirmed": true,
+            "citedRules": []
+          },
+          {
+            "cohortId": "hp-0a1b2c3d",
+            "field": "hp.maxSessionLimit",
+            "value": 10,
+            "source": "observed-c11",
+            "confirmed": true,
+            "citedRules": []
+          },
+          {
+            "cohortId": "hp-0a1b2c3d",
+            "field": "sub.mediaTier",
+            "value": "ssd",
+            "source": "observed-c11",
+            "confirmed": true,
+            "citedRules": []
+          },
+          {
+            "cohortId": "hp-0a1b2c3d",
+            "field": "sub.metadataLocation",
+            "value": "eastus2",
+            "source": "human",
+            "confirmed": true,
+            "citedRules": []
+          },
+          {
+            "cohortId": "hp-0a1b2c3d",
+            "field": "sub.metadataScope",
+            "value": "regional",
+            "source": "human",
+            "confirmed": true,
+            "citedRules": []
+          },
+          {
+            "cohortId": "hp-0a1b2c3d",
+            "field": "hp.needsLocalAdmin",
+            "value": false,
+            "source": "gac-deduced",
+            "confirmed": true,
+            "citedRules": [
+              "avd-pooled-needs-local-admin"
+            ]
+          },
+          {
+            "cohortId": "hp-0a1b2c3d",
+            "field": "hp.placementTarget",
+            "value": "avd-pooled",
+            "source": "human",
+            "confirmed": true,
+            "citedRules": []
+          },
+          {
+            "cohortId": "hp-0a1b2c3d",
+            "field": "hp.poolType",
+            "value": "pooled",
+            "source": "observed-c11",
+            "confirmed": true,
+            "citedRules": []
+          },
+          {
+            "cohortId": "hp-0a1b2c3d",
+            "field": "sub.sentinelGrantMisuseDetected",
+            "value": false,
+            "source": "observed-c11",
+            "confirmed": true,
+            "citedRules": []
+          },
+          {
+            "cohortId": "hp-0a1b2c3d",
+            "field": "hp.strict1to1Isolation",
+            "value": false,
+            "source": "gac-deduced",
+            "confirmed": true,
+            "citedRules": [
+              "avd-pooled-strict-1to1"
+            ]
+          },
+          {
+            "cohortId": "hp-0a1b2c3d",
+            "field": "sub.subscriptionTopology",
+            "value": "alz-three-sub",
+            "source": "human",
+            "confirmed": true,
+            "citedRules": []
+          }
+        ],
+        "conflicts": [],
+        "blockers": [],
+        "costGuardOutcome": "non-positive"
+      },
+      "expectedIntake": {
+        "schema": "avd-intake/v2",
+        "estate": "est-0a1b2c3d",
+        "answeredOn": "2026-12-29",
+        "residency": {
+          "required": false,
+          "regions": []
+        },
+        "preferredRegions": [
+          "eastus2"
+        ],
+        "existingHub": "azure-hub",
+        "identityConstraints": "entra-only",
+        "workingHours": {
+          "start": "08:00",
+          "end": "17:00",
+          "days": [
+            "Mon",
+            "Tue",
+            "Wed",
+            "Thu",
+            "Fri"
+          ],
+          "timeZone": "UTC"
+        },
+        "cloud": "commercial",
+        "isolationClass": "standard",
+        "availabilityClass": "standard-business",
+        "legacyAuthRequired": "none",
+        "infraPosture": "enterprise",
+        "licenseTier": "e5",
+        "licenseSku": "m365-e5",
+        "hostPlacement": "azure",
+        "placementTarget": "avd-pooled",
+        "poolType": "pooled",
+        "subscriptionTopology": "alz-three-sub",
+        "endpointPosture": "managed",
+        "gpuVendor": "none",
+        "maxSessionLimit": 10,
+        "mediaTier": "ssd",
+        "diskSku": "Premium_LRS",
+        "metadataLocation": "eastus2",
+        "metadataScope": "regional",
+        "hostVcpu": 16,
+        "needsLocalAdmin": false,
+        "strict1to1Isolation": false,
+        "appMultiSessionCompat": "compatible",
+        "desktopOfficeDeployed": false,
+        "hostAgents": [
+          "none"
+        ],
+        "scopeDeclarations": [
+          {
+            "scopeId": "hp-0a1b2c3d",
+            "appMultiSessionCompat": "compatible",
+            "diskSku": "Premium_LRS",
+            "gpuVendor": "none",
+            "hostPlacement": "azure",
+            "hostVcpu": 16,
+            "maxSessionLimit": 10,
+            "needsLocalAdmin": false,
+            "placementTarget": "avd-pooled",
+            "poolType": "pooled",
+            "strict1to1Isolation": false
+          },
+          {
+            "scopeId": "est-0a1b2c3d",
+            "availabilityClass": "standard-business",
+            "desktopOfficeDeployed": false,
+            "infraPosture": "enterprise",
+            "isolationClass": "standard",
+            "legacyAuthRequired": "none",
+            "licenseSku": "m365-e5",
+            "licenseTier": "e5"
+          },
+          {
+            "scopeId": "sub-1a2b3c4d",
+            "endpointPosture": "managed",
+            "mediaTier": "ssd",
+            "metadataLocation": "eastus2",
+            "metadataScope": "regional",
+            "subscriptionTopology": "alz-three-sub"
+          }
+        ],
+        "useCases": [
+          "knowledge-worker",
+          "app-near-data"
+        ],
+        "sampleBand": "100+",
+        "hasSuppressedSmallCohorts": false,
+        "interrogation": {
+          "ruleSetSha256": "sha256:22e27d69de3726db9fd4f73649ee45670a3fa954189e6c6bc8997aad33654f34",
+          "designFingerprint": "sha256:5909a29e18ab2d1d9846b29f6755c6f70e935bcac886ebfb271c0ca65ba2a74f",
+          "status": "aligned",
+          "costGuardOutcome": "non-positive"
+        }
+      }
+    },
+    {
+      "id": "golden-usgov-itar-ri-only",
+      "kind": "azure-iaas-usgov",
+      "c11Snapshot": {
+        "estate": "est-0a1b2c3d",
+        "cloud": "usgov",
+        "entra": {
+          "subscribedSkus": {
+            "SPE_E5": 60
+          }
+        },
+        "m365": {
+          "m365AppsSharedComputerActivation": false
+        },
+        "subscriptions": [
+          {
+            "id": "sub-1a2b3c4d",
+            "logAnalytics": {
+              "sentinelEnabled": true,
+              "sentinelDataLakeAttached": false,
+              "uncappedWorkspaces": 0
+            },
+            "storageAccounts": [
+              {
+                "sku": "Premium_LRS"
+              }
+            ],
+            "hostPools": [
+              {
+                "id": "hp-0a1b2c3d",
+                "type": "pooled",
+                "hostPlacement": "azure",
+                "maxSessionLimit": 10,
+                "sessionHosts": {
+                  "gpuHosts": 0,
+                  "total": 2
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "preflight": {
+        "cloud": "usgov",
+        "isolation": "regulated-itar-cui",
+        "offline": true
+      },
+      "estateId": "est-0a1b2c3d",
+      "cohortId": "hp-0a1b2c3d",
+      "stampId": "sub-1a2b3c4d",
+      "cohortUsers": 60,
+      "personaIds": [
+        "knowledge-worker",
+        "regulated-data"
+      ],
+      "nowIso": "2026-12-29",
+      "residencyRequired": true,
+      "residencyRegions": [
+        "usgovvirginia"
+      ],
+      "preferredRegions": [
+        "usgovvirginia"
+      ],
+      "existingHub": "none",
+      "answers": {
+        "q-isolation-class": "regulated-itar-cui",
+        "q-placement-target": "avd-pooled",
+        "q-needs-local-admin": "no-local-admin",
+        "q-strict-1to1-isolation": "shared-isolation",
+        "q-host-vcpu": "vcpu-8",
+        "q-disk-sku": "premium-lrs",
+        "q-metadata-location": "usgovvirginia",
+        "q-identity-lane": "hybrid-ad",
+        "q-legacy-auth-required": "entra-kerberos-only",
+        "q-license-sku": "m365-e5",
+        "q-license-tier": "e5",
+        "q-infra-posture": "enterprise",
+        "q-availability-class": "standard-business",
+        "q-host-agent-gsa": "no-gsa",
+        "q-sentinel-grant-misuse": "no-misuse",
+        "q-app-multisession-compat": "compatible",
+        "q-endpoint-posture": "managed",
+        "q-storage-media-tier": "ssd",
+        "q-subscription-topology": "alz-three-sub"
+      },
+      "expectedBundle": {
+        "schema": "avd-interrogation-bundle/v2",
+        "status": "aligned",
+        "ruleSetSha256": "sha256:22e27d69de3726db9fd4f73649ee45670a3fa954189e6c6bc8997aad33654f34",
+        "designFingerprint": "sha256:57fdf4fc3b9f59eb8e6642455541db09087f6d28a2948d7fea53a063b81688b8",
+        "hasSuppressedSmallCohorts": false,
+        "cohorts": [
+          {
+            "cohortId": "hp-0a1b2c3d",
+            "stampId": "sub-1a2b3c4d",
+            "sampleBand": "26-100",
+            "outcome": "allowed"
+          }
+        ],
+        "decisions": [
+          {
+            "cohortId": "hp-0a1b2c3d",
+            "field": "hp.appMultiSessionCompat",
+            "value": "compatible",
+            "source": "human",
+            "confirmed": true,
+            "citedRules": []
+          },
+          {
+            "cohortId": "hp-0a1b2c3d",
+            "field": "est.availabilityClass",
+            "value": "standard-business",
+            "source": "human",
+            "confirmed": true,
+            "citedRules": []
+          },
+          {
+            "cohortId": "hp-0a1b2c3d",
+            "field": "est.cloud",
+            "value": "usgov",
+            "source": "observed-c11",
+            "confirmed": true,
+            "citedRules": []
+          },
+          {
+            "cohortId": "hp-0a1b2c3d",
+            "field": "est.desktopOfficeDeployed",
+            "value": false,
+            "source": "observed-c11",
+            "confirmed": true,
+            "citedRules": []
+          },
+          {
+            "cohortId": "hp-0a1b2c3d",
+            "field": "hp.diskSku",
+            "value": "Premium_LRS",
+            "source": "human",
+            "confirmed": true,
+            "citedRules": []
+          },
+          {
+            "cohortId": "hp-0a1b2c3d",
+            "field": "sub.endpointPosture",
+            "value": "managed",
+            "source": "human",
+            "confirmed": true,
+            "citedRules": []
+          },
+          {
+            "cohortId": "hp-0a1b2c3d",
+            "field": "hp.gpuVendor",
+            "value": "none",
+            "source": "observed-c11",
+            "confirmed": true,
+            "citedRules": []
+          },
+          {
+            "cohortId": "hp-0a1b2c3d",
+            "field": "hp.hostAgent",
+            "value": "none",
+            "source": "gac-deduced",
+            "confirmed": true,
+            "citedRules": [
+              "e7-gsa-multisession"
+            ]
+          },
+          {
+            "cohortId": "hp-0a1b2c3d",
+            "field": "hp.hostPlacement",
+            "value": "azure",
+            "source": "observed-c11",
+            "confirmed": true,
+            "citedRules": []
+          },
+          {
+            "cohortId": "hp-0a1b2c3d",
+            "field": "hp.hostVcpu",
+            "value": 8,
+            "source": "human",
+            "confirmed": true,
+            "citedRules": []
+          },
+          {
+            "cohortId": "hp-0a1b2c3d",
+            "field": "est.identityLane",
+            "value": "hybrid-ad",
+            "source": "human",
+            "confirmed": true,
+            "citedRules": []
+          },
+          {
+            "cohortId": "hp-0a1b2c3d",
+            "field": "est.infraPosture",
+            "value": "enterprise",
+            "source": "human",
+            "confirmed": true,
+            "citedRules": []
+          },
+          {
+            "cohortId": "hp-0a1b2c3d",
+            "field": "est.isolationClass",
+            "value": "regulated-itar-cui",
+            "source": "human",
+            "confirmed": true,
+            "citedRules": []
+          },
+          {
+            "cohortId": "hp-0a1b2c3d",
+            "field": "est.legacyAuthRequired",
+            "value": "entra-kerberos-only",
+            "source": "human",
+            "confirmed": true,
+            "citedRules": []
+          },
+          {
+            "cohortId": "hp-0a1b2c3d",
+            "field": "est.licenseSku",
+            "value": "m365-e5",
+            "source": "human",
+            "confirmed": true,
+            "citedRules": []
+          },
+          {
+            "cohortId": "hp-0a1b2c3d",
+            "field": "est.licenseTier",
+            "value": "e5",
+            "source": "observed-c11",
+            "confirmed": true,
+            "citedRules": []
+          },
+          {
+            "cohortId": "hp-0a1b2c3d",
+            "field": "hp.maxSessionLimit",
+            "value": 10,
+            "source": "observed-c11",
+            "confirmed": true,
+            "citedRules": []
+          },
+          {
+            "cohortId": "hp-0a1b2c3d",
+            "field": "sub.mediaTier",
+            "value": "ssd",
+            "source": "observed-c11",
+            "confirmed": true,
+            "citedRules": []
+          },
+          {
+            "cohortId": "hp-0a1b2c3d",
+            "field": "sub.metadataLocation",
+            "value": "usgovvirginia",
+            "source": "human",
+            "confirmed": true,
+            "citedRules": []
+          },
+          {
+            "cohortId": "hp-0a1b2c3d",
+            "field": "hp.needsLocalAdmin",
+            "value": false,
+            "source": "gac-deduced",
+            "confirmed": true,
+            "citedRules": [
+              "avd-pooled-needs-local-admin"
+            ]
+          },
+          {
+            "cohortId": "hp-0a1b2c3d",
+            "field": "hp.placementTarget",
+            "value": "avd-pooled",
+            "source": "human",
+            "confirmed": true,
+            "citedRules": []
+          },
+          {
+            "cohortId": "hp-0a1b2c3d",
+            "field": "hp.poolType",
+            "value": "pooled",
+            "source": "observed-c11",
+            "confirmed": true,
+            "citedRules": []
+          },
+          {
+            "cohortId": "hp-0a1b2c3d",
+            "field": "sub.sentinelGrantMisuseDetected",
+            "value": false,
+            "source": "observed-c11",
+            "confirmed": true,
+            "citedRules": []
+          },
+          {
+            "cohortId": "hp-0a1b2c3d",
+            "field": "hp.strict1to1Isolation",
+            "value": false,
+            "source": "gac-deduced",
+            "confirmed": true,
+            "citedRules": [
+              "avd-pooled-strict-1to1"
+            ]
+          },
+          {
+            "cohortId": "hp-0a1b2c3d",
+            "field": "sub.subscriptionTopology",
+            "value": "alz-three-sub",
+            "source": "human",
+            "confirmed": true,
+            "citedRules": []
+          }
+        ],
+        "conflicts": [],
+        "blockers": [],
+        "costGuardOutcome": "non-positive"
+      },
+      "expectedIntake": {
+        "schema": "avd-intake/v2",
+        "estate": "est-0a1b2c3d",
+        "answeredOn": "2026-12-29",
+        "residency": {
+          "required": true,
+          "regions": [
+            "usgovvirginia"
+          ]
+        },
+        "preferredRegions": [
+          "usgovvirginia"
+        ],
+        "existingHub": "none",
+        "identityConstraints": "hybrid-ad",
+        "workingHours": {
+          "start": "08:00",
+          "end": "17:00",
+          "days": [
+            "Mon",
+            "Tue",
+            "Wed",
+            "Thu",
+            "Fri"
+          ],
+          "timeZone": "UTC"
+        },
+        "cloud": "usgov",
+        "isolationClass": "regulated-itar-cui",
+        "availabilityClass": "standard-business",
+        "legacyAuthRequired": "entra-kerberos-only",
+        "infraPosture": "enterprise",
+        "licenseTier": "e5",
+        "licenseSku": "m365-e5",
+        "hostPlacement": "azure",
+        "placementTarget": "avd-pooled",
+        "poolType": "pooled",
+        "subscriptionTopology": "alz-three-sub",
+        "endpointPosture": "managed",
+        "gpuVendor": "none",
+        "maxSessionLimit": 10,
+        "mediaTier": "ssd",
+        "diskSku": "Premium_LRS",
+        "metadataLocation": "usgovvirginia",
+        "hostVcpu": 8,
+        "needsLocalAdmin": false,
+        "strict1to1Isolation": false,
+        "appMultiSessionCompat": "compatible",
+        "desktopOfficeDeployed": false,
+        "hostAgents": [
+          "none"
+        ],
+        "scopeDeclarations": [
+          {
+            "scopeId": "hp-0a1b2c3d",
+            "appMultiSessionCompat": "compatible",
+            "diskSku": "Premium_LRS",
+            "gpuVendor": "none",
+            "hostPlacement": "azure",
+            "hostVcpu": 8,
+            "maxSessionLimit": 10,
+            "needsLocalAdmin": false,
+            "placementTarget": "avd-pooled",
+            "poolType": "pooled",
+            "strict1to1Isolation": false
+          },
+          {
+            "scopeId": "est-0a1b2c3d",
+            "availabilityClass": "standard-business",
+            "desktopOfficeDeployed": false,
+            "infraPosture": "enterprise",
+            "isolationClass": "regulated-itar-cui",
+            "legacyAuthRequired": "entra-kerberos-only",
+            "licenseSku": "m365-e5",
+            "licenseTier": "e5"
+          },
+          {
+            "scopeId": "sub-1a2b3c4d",
+            "endpointPosture": "managed",
+            "mediaTier": "ssd",
+            "metadataLocation": "usgovvirginia",
+            "subscriptionTopology": "alz-three-sub"
+          }
+        ],
+        "useCases": [
+          "knowledge-worker",
+          "regulated-data"
+        ],
+        "sampleBand": "26-100",
+        "hasSuppressedSmallCohorts": false,
+        "interrogation": {
+          "ruleSetSha256": "sha256:22e27d69de3726db9fd4f73649ee45670a3fa954189e6c6bc8997aad33654f34",
+          "designFingerprint": "sha256:57fdf4fc3b9f59eb8e6642455541db09087f6d28a2948d7fea53a063b81688b8",
+          "status": "aligned",
+          "costGuardOutcome": "non-positive"
+        }
+      }
+    },
+    {
+      "id": "golden-hybrid-byo-handoff",
+      "kind": "byo-handoff",
+      "c11Snapshot": {
+        "estate": "est-0a1b2c3d",
+        "cloud": "commercial",
+        "entra": {
+          "subscribedSkus": {
+            "SPE_E5": 60
+          }
+        },
+        "m365": {
+          "m365AppsSharedComputerActivation": false
+        },
+        "subscriptions": [
+          {
+            "id": "sub-1a2b3c4d",
+            "logAnalytics": {
+              "sentinelEnabled": true,
+              "sentinelDataLakeAttached": false,
+              "uncappedWorkspaces": 0
+            },
+            "storageAccounts": [
+              {
+                "sku": "Premium_LRS"
+              }
+            ],
+            "hostPools": [
+              {
+                "id": "hp-0b1c2d3e",
+                "type": "pooled",
+                "hostPlacement": "avd-hybrid",
+                "maxSessionLimit": 10,
+                "sessionHosts": {
+                  "gpuHosts": 0,
+                  "total": 4
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "preflight": {
+        "cloud": "commercial",
+        "isolation": "standard",
+        "offline": true
+      },
+      "estateId": "est-0a1b2c3d",
+      "cohortId": "hp-0b1c2d3e",
+      "stampId": "sub-1a2b3c4d",
+      "cohortUsers": 60,
+      "personaIds": [
+        "knowledge-worker",
+        "temporary-workforce"
+      ],
+      "nowIso": "2026-12-29",
+      "residencyRequired": false,
+      "residencyRegions": [],
+      "preferredRegions": [
+        "eastus2"
+      ],
+      "existingHub": "none",
+      "answers": {
+        "q-isolation-class": "standard",
+        "q-placement-target": "avd-hybrid",
+        "q-os-family": "windows-server",
+        "q-session-host-config": "disabled",
+        "q-multisession-required": "multi-session",
+        "q-needs-local-admin": "no-local-admin",
+        "q-strict-1to1-isolation": "shared-isolation",
+        "q-host-vcpu": "vcpu-8",
+        "q-metadata-scope": "regional",
+        "q-metadata-location": "eastus2",
+        "q-identity-lane": "hybrid-ad",
+        "q-legacy-auth-required": "none",
+        "q-license-sku": "m365-e5",
+        "q-license-tier": "e5",
+        "q-infra-posture": "near-zero",
+        "q-availability-class": "standard-business",
+        "q-host-agent-gsa": "no-gsa",
+        "q-sentinel-grant-misuse": "no-misuse",
+        "q-app-multisession-compat": "compatible",
+        "q-endpoint-posture": "managed",
+        "q-storage-media-tier": "ssd",
+        "q-subscription-topology": "single-sub"
+      },
+      "expectedBundle": {
+        "schema": "avd-interrogation-bundle/v2",
+        "status": "aligned",
+        "ruleSetSha256": "sha256:22e27d69de3726db9fd4f73649ee45670a3fa954189e6c6bc8997aad33654f34",
+        "designFingerprint": "sha256:93c80d3ae6da93e10e225bf32c06f42455ea7a5266ce0d5f0ef729c8c6a6afcf",
+        "hasSuppressedSmallCohorts": false,
+        "cohorts": [
+          {
+            "cohortId": "hp-0b1c2d3e",
+            "stampId": "sub-1a2b3c4d",
+            "sampleBand": "26-100",
+            "outcome": "allowed"
+          }
+        ],
+        "decisions": [
+          {
+            "cohortId": "hp-0b1c2d3e",
+            "field": "hp.appMultiSessionCompat",
+            "value": "compatible",
+            "source": "human",
+            "confirmed": true,
+            "citedRules": []
+          },
+          {
+            "cohortId": "hp-0b1c2d3e",
+            "field": "est.availabilityClass",
+            "value": "standard-business",
+            "source": "human",
+            "confirmed": true,
+            "citedRules": []
+          },
+          {
+            "cohortId": "hp-0b1c2d3e",
+            "field": "est.cloud",
+            "value": "commercial",
+            "source": "observed-c11",
+            "confirmed": true,
+            "citedRules": []
+          },
+          {
+            "cohortId": "hp-0b1c2d3e",
+            "field": "est.desktopOfficeDeployed",
+            "value": false,
+            "source": "observed-c11",
+            "confirmed": true,
+            "citedRules": []
+          },
+          {
+            "cohortId": "hp-0b1c2d3e",
+            "field": "sub.endpointPosture",
+            "value": "managed",
+            "source": "human",
+            "confirmed": true,
+            "citedRules": []
+          },
+          {
+            "cohortId": "hp-0b1c2d3e",
+            "field": "hp.gpuVendor",
+            "value": "none",
+            "source": "observed-c11",
+            "confirmed": true,
+            "citedRules": []
+          },
+          {
+            "cohortId": "hp-0b1c2d3e",
+            "field": "hp.hostAgent",
+            "value": "none",
+            "source": "gac-deduced",
+            "confirmed": true,
+            "citedRules": [
+              "e7-gsa-multisession"
+            ]
+          },
+          {
+            "cohortId": "hp-0b1c2d3e",
+            "field": "hp.hostPlacement",
+            "value": "avd-hybrid",
+            "source": "observed-c11",
+            "confirmed": true,
+            "citedRules": []
+          },
+          {
+            "cohortId": "hp-0b1c2d3e",
+            "field": "hp.hostVcpu",
+            "value": 8,
+            "source": "human",
+            "confirmed": true,
+            "citedRules": []
+          },
+          {
+            "cohortId": "hp-0b1c2d3e",
+            "field": "est.identityLane",
+            "value": "hybrid-ad",
+            "source": "human",
+            "confirmed": true,
+            "citedRules": []
+          },
+          {
+            "cohortId": "hp-0b1c2d3e",
+            "field": "est.infraPosture",
+            "value": "near-zero",
+            "source": "human",
+            "confirmed": true,
+            "citedRules": []
+          },
+          {
+            "cohortId": "hp-0b1c2d3e",
+            "field": "est.isolationClass",
+            "value": "standard",
+            "source": "human",
+            "confirmed": true,
+            "citedRules": []
+          },
+          {
+            "cohortId": "hp-0b1c2d3e",
+            "field": "est.legacyAuthRequired",
+            "value": "none",
+            "source": "human",
+            "confirmed": true,
+            "citedRules": []
+          },
+          {
+            "cohortId": "hp-0b1c2d3e",
+            "field": "est.licenseSku",
+            "value": "m365-e5",
+            "source": "human",
+            "confirmed": true,
+            "citedRules": []
+          },
+          {
+            "cohortId": "hp-0b1c2d3e",
+            "field": "est.licenseTier",
+            "value": "e5",
+            "source": "observed-c11",
+            "confirmed": true,
+            "citedRules": []
+          },
+          {
+            "cohortId": "hp-0b1c2d3e",
+            "field": "hp.maxSessionLimit",
+            "value": 10,
+            "source": "observed-c11",
+            "confirmed": true,
+            "citedRules": []
+          },
+          {
+            "cohortId": "hp-0b1c2d3e",
+            "field": "sub.mediaTier",
+            "value": "ssd",
+            "source": "observed-c11",
+            "confirmed": true,
+            "citedRules": []
+          },
+          {
+            "cohortId": "hp-0b1c2d3e",
+            "field": "sub.metadataLocation",
+            "value": "eastus2",
+            "source": "human",
+            "confirmed": true,
+            "citedRules": []
+          },
+          {
+            "cohortId": "hp-0b1c2d3e",
+            "field": "sub.metadataScope",
+            "value": "regional",
+            "source": "human",
+            "confirmed": true,
+            "citedRules": []
+          },
+          {
+            "cohortId": "hp-0b1c2d3e",
+            "field": "hp.multiSessionRequired",
+            "value": true,
+            "source": "human",
+            "confirmed": true,
+            "citedRules": []
+          },
+          {
+            "cohortId": "hp-0b1c2d3e",
+            "field": "hp.needsLocalAdmin",
+            "value": false,
+            "source": "human",
+            "confirmed": true,
+            "citedRules": []
+          },
+          {
+            "cohortId": "hp-0b1c2d3e",
+            "field": "hp.osFamily",
+            "value": "windows-server",
+            "source": "gac-deduced",
+            "confirmed": true,
+            "citedRules": [
+              "avd-hybrid-client-multisession"
+            ]
+          },
+          {
+            "cohortId": "hp-0b1c2d3e",
+            "field": "hp.placementTarget",
+            "value": "avd-hybrid",
+            "source": "human",
+            "confirmed": true,
+            "citedRules": []
+          },
+          {
+            "cohortId": "hp-0b1c2d3e",
+            "field": "hp.poolType",
+            "value": "pooled",
+            "source": "observed-c11",
+            "confirmed": true,
+            "citedRules": []
+          },
+          {
+            "cohortId": "hp-0b1c2d3e",
+            "field": "sub.sentinelGrantMisuseDetected",
+            "value": false,
+            "source": "observed-c11",
+            "confirmed": true,
+            "citedRules": []
+          },
+          {
+            "cohortId": "hp-0b1c2d3e",
+            "field": "hp.sessionHostConfigEnabled",
+            "value": false,
+            "source": "gac-deduced",
+            "confirmed": true,
+            "citedRules": [
+              "avd-hybrid-session-host-config"
+            ]
+          },
+          {
+            "cohortId": "hp-0b1c2d3e",
+            "field": "hp.strict1to1Isolation",
+            "value": false,
+            "source": "human",
+            "confirmed": true,
+            "citedRules": []
+          },
+          {
+            "cohortId": "hp-0b1c2d3e",
+            "field": "sub.subscriptionTopology",
+            "value": "single-sub",
+            "source": "human",
+            "confirmed": true,
+            "citedRules": []
+          }
+        ],
+        "conflicts": [],
+        "blockers": [],
+        "costGuardOutcome": "non-positive"
+      },
+      "expectedIntake": {
+        "schema": "avd-intake/v2",
+        "estate": "est-0a1b2c3d",
+        "answeredOn": "2026-12-29",
+        "residency": {
+          "required": false,
+          "regions": []
+        },
+        "preferredRegions": [
+          "eastus2"
+        ],
+        "existingHub": "none",
+        "identityConstraints": "hybrid-ad",
+        "workingHours": {
+          "start": "08:00",
+          "end": "17:00",
+          "days": [
+            "Mon",
+            "Tue",
+            "Wed",
+            "Thu",
+            "Fri"
+          ],
+          "timeZone": "UTC"
+        },
+        "cloud": "commercial",
+        "isolationClass": "standard",
+        "availabilityClass": "standard-business",
+        "legacyAuthRequired": "none",
+        "infraPosture": "near-zero",
+        "licenseTier": "e5",
+        "licenseSku": "m365-e5",
+        "hostPlacement": "avd-hybrid",
+        "placementTarget": "avd-hybrid",
+        "poolType": "pooled",
+        "subscriptionTopology": "single-sub",
+        "endpointPosture": "managed",
+        "gpuVendor": "none",
+        "maxSessionLimit": 10,
+        "mediaTier": "ssd",
+        "osFamily": "windows-server",
+        "metadataLocation": "eastus2",
+        "metadataScope": "regional",
+        "hostVcpu": 8,
+        "multiSessionRequired": true,
+        "needsLocalAdmin": false,
+        "strict1to1Isolation": false,
+        "sessionHostConfigEnabled": false,
+        "appMultiSessionCompat": "compatible",
+        "desktopOfficeDeployed": false,
+        "hostAgents": [
+          "none"
+        ],
+        "scopeDeclarations": [
+          {
+            "scopeId": "hp-0b1c2d3e",
+            "appMultiSessionCompat": "compatible",
+            "gpuVendor": "none",
+            "hostPlacement": "avd-hybrid",
+            "hostVcpu": 8,
+            "maxSessionLimit": 10,
+            "multiSessionRequired": true,
+            "needsLocalAdmin": false,
+            "osFamily": "windows-server",
+            "placementTarget": "avd-hybrid",
+            "poolType": "pooled",
+            "sessionHostConfigEnabled": false,
+            "strict1to1Isolation": false
+          },
+          {
+            "scopeId": "est-0a1b2c3d",
+            "availabilityClass": "standard-business",
+            "desktopOfficeDeployed": false,
+            "infraPosture": "near-zero",
+            "isolationClass": "standard",
+            "legacyAuthRequired": "none",
+            "licenseSku": "m365-e5",
+            "licenseTier": "e5"
+          },
+          {
+            "scopeId": "sub-1a2b3c4d",
+            "endpointPosture": "managed",
+            "mediaTier": "ssd",
+            "metadataLocation": "eastus2",
+            "metadataScope": "regional",
+            "subscriptionTopology": "single-sub"
+          }
+        ],
+        "useCases": [
+          "knowledge-worker",
+          "temporary-workforce"
+        ],
+        "sampleBand": "26-100",
+        "hasSuppressedSmallCohorts": false,
+        "interrogation": {
+          "ruleSetSha256": "sha256:22e27d69de3726db9fd4f73649ee45670a3fa954189e6c6bc8997aad33654f34",
+          "designFingerprint": "sha256:93c80d3ae6da93e10e225bf32c06f42455ea7a5266ce0d5f0ef729c8c6a6afcf",
+          "status": "aligned",
+          "costGuardOutcome": "non-positive"
+        }
+      }
+    }
+  ]
+}

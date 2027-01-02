@@ -2,6 +2,7 @@ id: app-attach-msix-image
 title: Create an image for App Attach in Azure Virtual Desktop
 url: https://learn.microsoft.com/azure/virtual-desktop/app-attach-create-msix-image
 pin: "Learn git_commit_id d2034cb48034470e11ffe6cebde33d761f9a932b, updated_at 2026-05-22"
+archive: https://web.archive.org/web/20261001094851/https://learn.microsoft.com/en-us/azure/virtual-desktop/app-attach-create-msix-image
 read: 2026-10-21
 license: Microsoft Learn content (link only)
 areas: [assessment]

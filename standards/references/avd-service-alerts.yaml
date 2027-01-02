@@ -2,6 +2,7 @@ id: avd-service-alerts
 title: Set up service alerts for Azure Virtual Desktop
 url: https://learn.microsoft.com/azure/virtual-desktop/set-up-service-alerts
 pin: "Learn git_commit_id 981e8332ce6cbcf1c8c178b7775bbe23170c1f4d, updated_at 2025-06-25"
+archive: https://web.archive.org/web/20260607090637/https://learn.microsoft.com/en-us/azure/virtual-desktop/set-up-service-alerts
 read: 2026-10-21
 license: Microsoft Learn content (link only)
 areas: [assessment]

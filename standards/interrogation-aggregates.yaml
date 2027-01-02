@@ -4,10 +4,10 @@
 schema: avd-assess-interrogation-aggregates/v1
 
 retailRateSnapshot:
-  snapshotId: centralus-2026-12-22
+  snapshotId: centralus-2026-12-28
   region: centralus
   redundancy: LRS
-  retrievedOn: "2026-12-22"
+  retrievedOn: "2026-12-28"
   freshnessDays: 30
   currency: USD
   dutyCycle:

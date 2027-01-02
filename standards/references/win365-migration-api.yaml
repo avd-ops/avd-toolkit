@@ -2,6 +2,7 @@ id: win365-migration-api
 title: Migration to Windows 365 (Migration API)
 url: https://learn.microsoft.com/windows-365/enterprise/migration-to-windows365
 pin: "Learn git_commit_id f5d60b87978dc12f91b478c4c441f3f7670662cf, updated_at 2025-10-21"
+archive: https://web.archive.org/web/20260214111005/https://learn.microsoft.com/en-us/windows-365/enterprise/migration-to-windows365
 read: 2026-12-24
 license: Microsoft Learn content (link only)
 areas: [assessment]

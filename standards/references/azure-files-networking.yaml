@@ -2,6 +2,7 @@ id: azure-files-networking
 title: Azure Files networking considerations
 url: https://learn.microsoft.com/azure/storage/files/storage-files-networking-overview
 pin: "Learn git_commit_id a8cb63811efc91b0376718adcc72740c70cfc558, updated_at 2026-11-26"
+archive: https://web.archive.org/web/20261117112840/https://learn.microsoft.com/en-us/azure/storage/files/storage-files-networking-overview
 read: 2026-12-22
 license: Microsoft Learn content (link only)
 areas: [assessment]

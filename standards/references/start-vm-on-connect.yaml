@@ -2,6 +2,7 @@ id: start-vm-on-connect
 title: Configure Start VM on Connect for Azure Virtual Desktop
 url: https://learn.microsoft.com/azure/virtual-desktop/start-virtual-machine-connect
 pin: "Learn git_commit_id 25ba534755b2d60d76ee19617f24acfec7f2158a, updated_at 2026-11-04"
+archive: https://web.archive.org/web/20261208142351/https://learn.microsoft.com/en-us/azure/virtual-desktop/start-virtual-machine-connect
 read: 2026-11-09
 license: Microsoft Learn content (link only)
 areas: [assessment]

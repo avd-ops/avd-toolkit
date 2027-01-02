@@ -2,6 +2,7 @@ id: azure-local-billing
 title: Azure Local billing and payment
 url: https://learn.microsoft.com/azure/azure-local/concepts/billing
 pin: "Learn git_commit_id 54a1119fbd66a53157e4960d744d1d91df80bf94, updated_at 2026-11-23"
+archive: https://web.archive.org/web/20250207184558/https://learn.microsoft.com/en-us/azure/azure-local/concepts/billing
 read: 2026-12-28
 license: Microsoft Learn content (link only)
 areas: [assessment]

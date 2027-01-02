@@ -735,14 +735,33 @@ def _normalize_wayback(url):
     return url if ARCHIVE_URL.match(url) else None
 
 
+def _learn_locale_url(url):
+    prefix = "https://learn.microsoft.com/"
+    if url.startswith(prefix) and not url.startswith(prefix + "en-us/"):
+        return prefix + "en-us/" + url[len(prefix) :]
+    return None
+
+
 def wayback_available(url):
-    """Checks Wayback Machine availability API for an existing snapshot URL, or None."""
-    api = "https://archive.org/wayback/available?url=" + urllib.parse.quote(url, safe="")
-    data = json.loads(fetch(api))
-    closest = ((data.get("archived_snapshots") or {}).get("closest")) or {}
-    if not closest.get("available"):
-        return None
-    return _normalize_wayback(closest.get("url"))
+    """Checks Wayback Machine availability API for an existing snapshot URL, or None.
+
+    Learn pages in references/*.yaml omit /en-us/, while Wayback typically indexes the
+    canonical /en-us/ redirect target; try /en-us/ first when applicable, then raw url.
+    """
+    candidates = []
+    en_url = _learn_locale_url(url)
+    if en_url:
+        candidates.append(en_url)
+    candidates.append(url)
+    for candidate in candidates:
+        api = "https://archive.org/wayback/available?url=" + urllib.parse.quote(candidate, safe="")
+        data = json.loads(fetch(api))
+        closest = ((data.get("archived_snapshots") or {}).get("closest")) or {}
+        if closest.get("available"):
+            snap = _normalize_wayback(closest.get("url"))
+            if snap:
+                return snap
+    return None
 
 
 def wayback_save(url):
@@ -884,13 +903,24 @@ def run(fn, refs):
 def landing_zone_drift():
     dims = yaml.safe_load((ROOT / "dimensions.yaml").read_text(encoding="utf-8"))
     lz = dims["landingZone"]
-    m = re.match(r"^https://github\.com/([^/]+)/([^/]+)/blob/[0-9a-f]{40}/(.+)$", lz["source"])
+    m = re.match(r"^https://github\.com/([^/]+)/([^/]+)/(?:blob|tree)/[0-9a-f]{40}/(.+)$", lz["source"])
     owner, repo, path = m.groups()
     branch = default_branch(owner, repo)
     if branch is None or branch is RENAMED_SENTINEL:
         raise RuntimeError(f"no default branch found for {owner}/{repo}")
-    url = f"https://raw.githubusercontent.com/{owner}/{repo}/{branch}/{path}"
-    live = set(re.findall(r"^param ([A-Za-z0-9_]+)", fetch(url), re.MULTILINE))
+    templates = lz.get("templates") or []
+    if templates:
+        live = set()
+        urls = []
+        for tpath in templates:
+            turl = f"https://raw.githubusercontent.com/{owner}/{repo}/{branch}/{tpath}"
+            urls.append(turl)
+            doc = json.loads(fetch(turl))
+            live.update((doc.get("parameters") or {}).keys())
+        url = f"https://github.com/{owner}/{repo}/tree/{branch}/{path}"
+    else:
+        url = f"https://raw.githubusercontent.com/{owner}/{repo}/{branch}/{path}"
+        live = set(re.findall(r"^param ([A-Za-z0-9_]+)", fetch(url), re.MULTILINE))
     pinned = set(lz["parameters"])
     return sorted(live - pinned), sorted(pinned - live), lz["commit"], url
 

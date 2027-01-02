@@ -2,6 +2,7 @@ id: avd-azure-local-workload
 title: Azure Architecture Center, Azure Virtual Desktop for Azure Local
 url: https://learn.microsoft.com/azure/architecture/hybrid/azure-local-workload-virtual-desktop
 pin: "Learn git_commit_id 8f71fd371da3cdf6d81669d029e7636f0253242d, updated_at 2026-03-06"
+archive: https://web.archive.org/web/20260310193041/https://learn.microsoft.com/en-us/azure/architecture/hybrid/azure-local-workload-virtual-desktop
 read: 2026-10-21
 license: Microsoft Learn content (link only)
 areas: [assessment, benchmarks]

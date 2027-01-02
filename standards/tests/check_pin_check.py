@@ -621,6 +621,39 @@ try:
         finally:
             check_pins.default_branch = orig_def_br
 
+        # Multi-template Azure/FederalAVD parameter extraction in landing_zone_drift().
+        orig_def_br = check_pins.default_branch
+        orig_fetch = check_pins.fetch
+        orig_yaml_load = check_pins.yaml.safe_load
+        try:
+            check_pins.default_branch = lambda o, r: "main"
+            fetched_urls = []
+            def _mock_fed_fetch(u):
+                fetched_urls.append(u)
+                if u.endswith("t1.json"):
+                    return json.dumps({"parameters": {"paramA": {}, "paramShared": {}}})
+                if u.endswith("t2.json"):
+                    return json.dumps({"parameters": {"paramB": {}, "paramShared": {}, "paramExtra": {}}})
+                raise AssertionError(f"unexpected URL {u}")
+            check_pins.fetch = _mock_fed_fetch
+            check_pins.yaml.safe_load = lambda _txt: {
+                "landingZone": {
+                    "commit": c1,
+                    "source": f"https://github.com/Azure/FederalAVD/tree/{c1}/deployments",
+                    "templates": ["deployments/t1.json", "deployments/t2.json"],
+                    "parameters": ["paramA", "paramB", "paramShared", "paramRemoved"],
+                }
+            }
+            new_p, gone_p, lz_c, lz_u = check_pins.landing_zone_drift()
+            _p1b_expect(
+                new_p == ["paramExtra"] and gone_p == ["paramRemoved"] and lz_c == c1 and len(fetched_urls) == 2,
+                f"multi-template landing_zone_drift failed: new={new_p}, gone={gone_p}, urls={fetched_urls}",
+            )
+        finally:
+            check_pins.default_branch = orig_def_br
+            check_pins.fetch = orig_fetch
+            check_pins.yaml.safe_load = orig_yaml_load
+
         for code, want_st in ((404, "gone"), (410, "gone"), (451, "blocked")):
             check_pins.reset_github_meta_state()
             m_st = check_pins.fetch_github_repo_meta("Azure", "review-checklists", metadata_fetcher=lambda _u, c=code, **_kw: (c, {}, b"{}"))

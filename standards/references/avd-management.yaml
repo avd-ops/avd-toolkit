@@ -2,6 +2,7 @@ id: avd-management
 title: Manage session hosts with Microsoft Intune
 url: https://learn.microsoft.com/azure/virtual-desktop/management
 pin: "Learn git_commit_id dd46df7408629964cd4e6e9a3185dffcf0bbda70, updated_at 2026-05-25"
+archive: https://web.archive.org/web/20260528063813/https://learn.microsoft.com/en-us/azure/virtual-desktop/management
 read: 2026-10-21
 license: Microsoft Learn content (link only)
 areas: [assessment]

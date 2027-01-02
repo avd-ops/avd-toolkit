@@ -96,10 +96,21 @@ VAR_SCOPE_PREFIX: dict[str, str] = {
     "sharesBoundaryWithStandard": "sub",
     "endpointPosture": "sub",
     "subscriptionTopology": "sub",
+    "metadataLocation": "sub",
+    "metadataScope": "sub",
+    "gatewayPrivateLinkRequired": "sub",
     "poolType": "hp",
     "hostPlacement": "hp",
+    "placementTarget": "hp",
     "osFamily": "hp",
     "sessionHostConfigEnabled": "hp",
+    "azureLocalBuildSupported": "hp",
+    "diskSku": "hp",
+    "hostVcpu": "hp",
+    "gpuRequired": "hp",
+    "multiSessionRequired": "hp",
+    "needsLocalAdmin": "hp",
+    "strict1to1Isolation": "hp",
     "maxSessionLimit": "hp",
     "gpuVendor": "hp",
     "estimatedHosts": "hp",
@@ -815,7 +826,8 @@ def evaluate_cost_guard(
         retrieved = date.fromisoformat(str(rate_snapshot["retrievedOn"]))
         as_of = date.fromisoformat(as_of_iso_date)
         max_age = int(rate_snapshot.get("freshnessDays", 30))
-        if (as_of - retrieved).days > max_age:
+        age_days = (as_of - retrieved).days
+        if age_days > max_age or age_days < 0:
             return "unknown", None, None
     except (KeyError, ValueError):
         return "unknown", None, None
@@ -990,6 +1002,14 @@ UNSUPPORTED_ISOLATIONS = {"sovereign-enclave", "air-gapped", "secret", "top-secr
 UNSUPPORTED_CLOUDS = {"air-gapped", "secret", "top-secret"}
 LLM_BLOCKED_ISOLATIONS = {"sovereign-usgov", "cleanroom", "sovereign-enclave", "air-gapped", "secret", "top-secret"}
 
+VALID_V1_SCOPE_FIELDS = (
+    "isolationClass",
+    "availabilityClass",
+    "legacyAuthRequired",
+    "infraPosture",
+    "licenseTier",
+    "licenseSku",
+)
 VALID_SCOPE_FIELDS = (
     "isolationClass",
     "availabilityClass",
@@ -997,6 +1017,30 @@ VALID_SCOPE_FIELDS = (
     "infraPosture",
     "licenseTier",
     "licenseSku",
+    "connectivity",
+    "hostPlacement",
+    "placementTarget",
+    "poolType",
+    "subscriptionTopology",
+    "endpointPosture",
+    "gpuVendor",
+    "maxSessionLimit",
+    "mediaTier",
+    "diskSku",
+    "osFamily",
+    "metadataLocation",
+    "metadataScope",
+    "gatewayPrivateLinkRequired",
+    "gpuRequired",
+    "hostVcpu",
+    "multiSessionRequired",
+    "needsLocalAdmin",
+    "strict1to1Isolation",
+    "azureLocalBuildSupported",
+    "sessionHostConfigEnabled",
+    "appMultiSessionCompat",
+    "desktopOfficeDeployed",
+    "hasWindowsClientAddOn",
 )
 VALID_IDENTITY_LANES = {"entra-only", "hybrid-ad", "entra-ds", "undecided"}
 VALID_USE_CASE_PRIORS: dict[str, dict[str, Any]] = {
@@ -1008,7 +1052,9 @@ VALID_USE_CASE_PRIORS: dict[str, dict[str, Any]] = {
     "external-contractor": {"poolType": "pooled", "gpuVendor": "none"},
     "external-customer": {"poolType": "pooled", "gpuVendor": "none"},
     "legacy-app": {"poolType": "personal", "appMultiSessionCompat": "incompatible"},
+    "app-near-data": {},
     "regulated-data": {"isolationClass": "regulated-itar-cui"},
+    "temporary-workforce": {},
 }
 
 
@@ -2245,7 +2291,8 @@ def build_intake_from_bundle(
     scope_decls: dict[str, dict[str, Any]] = {}
     top: dict[str, Any] = {}
     host_agents: list[str] = []
-    valid_scope_set = set(VALID_SCOPE_FIELDS)
+    active_scope_fields = VALID_V1_SCOPE_FIELDS if version == "v1" else VALID_SCOPE_FIELDS
+    valid_scope_set = set(active_scope_fields)
     scope_re = STRICT_V1_SCOPE_RE if version == "v1" else re.compile(r"^(est|sub|hp)-[0-9a-z]{4,12}\Z")
 
     for d in bundle.get("decisions") or []:
@@ -2312,7 +2359,7 @@ def build_intake_from_bundle(
     }
     if cloud in ("commercial", "usgov"):
         intake["cloud"] = cloud
-    for k in VALID_SCOPE_FIELDS:
+    for k in active_scope_fields:
         if k in top:
             intake[k] = top[k]
     if host_agents:

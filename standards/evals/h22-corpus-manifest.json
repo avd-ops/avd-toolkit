@@ -1,0 +1,2024 @@
+{
+  "schema": "avd-assess-h22-corpus-manifest/v1",
+  "policy": "active-only-unpooled",
+  "corpora": {
+    "reviewChecklist": {
+      "refId": "review-checklists-avd",
+      "pin": "https://github.com/Azure/review-checklists/blob/e193027afbdd1d4adf19ad3f09e6e67057b13bfe/checklists/avd_checklist.en.json",
+      "itemCount": 130,
+      "corpusSha256": "sha256:0f058076574af815bb5cec2d9d2b9b61c82951a2ed897f246532906f51040b10",
+      "items": [
+        {
+          "id": "A01.01",
+          "sha256": "sha256:1c4fe72b0c4a95403a9b772462ebbf70ae05cd69f19e9697f831ee03e7ec91f7",
+          "accountedBy": {
+            "dimensions": [
+              "reliability.targets"
+            ],
+            "checks": [],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "A01.02",
+          "sha256": "sha256:e45d53a30d9f1936f252ecded88473d0baeb7efc381634342c021ef110562d4c",
+          "accountedBy": {
+            "dimensions": [
+              "reliability.dr-model"
+            ],
+            "checks": [],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "A01.03",
+          "sha256": "sha256:acd322fcadd7cba9ee22fb97918b0ce853d3a57010c19cff237cc7eb8bac65ce",
+          "accountedBy": {
+            "dimensions": [
+              "reliability.critical-pools"
+            ],
+            "checks": [],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "A01.04",
+          "sha256": "sha256:323afd8ce95a3a22c15694bee66f7dfc71609e0e93748c21f4fa344865a75f8d",
+          "accountedBy": {
+            "dimensions": [
+              "reliability.zones"
+            ],
+            "checks": [
+              "asm-hosts-zone-redundant",
+              "asm-hosts-zone-spread"
+            ],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "A01.05",
+          "sha256": "sha256:2d69f5ad79042332e080891b054e1070857035244eeed564065624f822b1cbc8",
+          "accountedBy": {
+            "dimensions": [
+              "reliability.host-backup"
+            ],
+            "checks": [],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "A01.06",
+          "sha256": "sha256:a4cae9acf85a921a305a3c037eec43c87b4820ecd265f25e66681dfae91cefb0",
+          "accountedBy": {
+            "dimensions": [
+              "reliability.personal-hosts"
+            ],
+            "checks": [],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "A02.01",
+          "sha256": "sha256:b598a6b7451321dfc223a730d24af74f8b62bf76585843af50ea150f6328c1ea",
+          "accountedBy": {
+            "dimensions": [
+              "reliability.image-regions"
+            ],
+            "checks": [],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "A02.02",
+          "sha256": "sha256:e95844623f3dd5ac0dd2e6fe4871febaf73bdef958485dfea22bfae7ac6c6844",
+          "accountedBy": {
+            "dimensions": [
+              "reliability.dependencies"
+            ],
+            "checks": [],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "A03.01",
+          "sha256": "sha256:3cd666a0a1876831bd1f64d3c9874f5ce44a6b4e391488216cd6ebfbff594b62",
+          "accountedBy": {
+            "dimensions": [
+              "profile.backup",
+              "reliability.profile-data"
+            ],
+            "checks": [
+              "asm-image-replicated"
+            ],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "A03.02",
+          "sha256": "sha256:25a32a10d5a510bf0543bfdb0bdf653939d4f47bed94cd474ea460b1bdf811c7",
+          "accountedBy": {
+            "dimensions": [
+              "profile.backup"
+            ],
+            "checks": [
+              "asm-files-backup-protected",
+              "asm-profile-backup-offsite",
+              "asm-profile-backup-ran"
+            ],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "A03.03",
+          "sha256": "sha256:4fbf0e186011d26d227f955738f284d6838abb31405dab5d49482a372d6bc570",
+          "accountedBy": {
+            "dimensions": [
+              "profile.cross-region"
+            ],
+            "checks": [
+              "asm-pooled-hosts-not-backed-up"
+            ],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "A03.04",
+          "sha256": "sha256:2bcab991b5e4362a32a49f5e8fedf0daf267b5ecb744e0cceaa10bc30bd8dfb4",
+          "accountedBy": {
+            "dimensions": [
+              "profile.backup"
+            ],
+            "checks": [
+              "asm-personal-hosts-replicated"
+            ],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "A03.05",
+          "sha256": "sha256:e4c27467a3c9d6f6edea556fa99db8041339383a677e767f0641a97e03acb4ed",
+          "accountedBy": {
+            "dimensions": [
+              "profile.resilience"
+            ],
+            "checks": [
+              "asm-files-zone-redundant"
+            ],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "A03.06",
+          "sha256": "sha256:f6c2031034924c723c9208aa6a9f346b676fc5d355cede1e22cd8710cb85c09e",
+          "accountedBy": {
+            "dimensions": [
+              "profile.cross-region"
+            ],
+            "checks": [],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "B01.01",
+          "sha256": "sha256:c2808c8893a0c437f1d7e347392cb3732f00e268bee08bb187df1be63465a856",
+          "accountedBy": {
+            "dimensions": [
+              "image.build-process"
+            ],
+            "checks": [],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "B01.02",
+          "sha256": "sha256:c88044c53effdd2e7bee7fdd59371e4bf6080ae890870b69690e60f4415a08ee",
+          "accountedBy": {
+            "dimensions": [
+              "image.count"
+            ],
+            "checks": [],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "B01.03",
+          "sha256": "sha256:ebcc20a90b685ba204226ddaf17cfd1ed02efb1c86580ebc1e035d66f09deb12",
+          "accountedBy": {
+            "dimensions": [
+              "updates.image-currency"
+            ],
+            "checks": [],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "B01.04",
+          "sha256": "sha256:f8c1df40e96c1d522f2eacdd1c357216e1a68e9944afdefe36daeef2abd3a87a",
+          "accountedBy": {
+            "dimensions": [
+              "image.store"
+            ],
+            "checks": [],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "B01.05",
+          "sha256": "sha256:105b108e69a23fa33ca8e583a0366b1f35f16059820e6e4552da5179ef011e8e",
+          "accountedBy": {
+            "dimensions": [
+              "image.build-process"
+            ],
+            "checks": [],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "B01.06",
+          "sha256": "sha256:62bb166e4c7415dfbcc7dc8f25ee0f569d02f8b5fcaf472e8315f12f1485e690",
+          "accountedBy": {
+            "dimensions": [
+              "image.build-process"
+            ],
+            "checks": [],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "B01.07",
+          "sha256": "sha256:dad72b84f7d9e567b8d1d7bee0d8857252d9a41b346ac1b8d62a8026f22bdd88",
+          "accountedBy": {
+            "dimensions": [
+              "updates.image-currency"
+            ],
+            "checks": [],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "B01.08",
+          "sha256": "sha256:8d71806294d9031ea71d75d02cf13f0038234f90870ab129d6d8006788732446",
+          "accountedBy": {
+            "dimensions": [
+              "perf.image-optimization"
+            ],
+            "checks": [],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "B01.09",
+          "sha256": "sha256:8555b3689fb8290cce2de141893582a4fc2c6229f5ffdfcd823c21edc01b026b",
+          "accountedBy": {
+            "dimensions": [
+              "image.office-onedrive"
+            ],
+            "checks": [
+              "asm-m365-shared-computer-activation"
+            ],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "B01.10",
+          "sha256": "sha256:1ad9022b2b7e332b0e05b0085b3766a72e34c4053ada90f075593290867d3e08",
+          "accountedBy": {
+            "dimensions": [
+              "perf.media"
+            ],
+            "checks": [
+              "asm-m365-teams-vdi-optimization"
+            ],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "B01.11",
+          "sha256": "sha256:3d351deff365212cd5b52e89c4c9c6627380a4edcf3603b8fba70958fcbf94cf",
+          "accountedBy": {
+            "dimensions": [
+              "image.languages"
+            ],
+            "checks": [],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "B02.01",
+          "sha256": "sha256:ba22027254a6f2fef7531fddde76ef1c0454c5fd9cefe610f6c161cc59941cfd",
+          "accountedBy": {
+            "dimensions": [
+              "appattach.storage"
+            ],
+            "checks": [],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "B02.02",
+          "sha256": "sha256:f9257976e334800bc45221e2a97fa4b6b4161ee4a780d55e25fdd0055c504f75",
+          "accountedBy": {
+            "dimensions": [
+              "appattach.images",
+              "appattach.storage"
+            ],
+            "checks": [],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "B02.03",
+          "sha256": "sha256:67e27a0d3691d15c2975d50a3680f438c77b923b479d209b99159cc6f2d185d5",
+          "accountedBy": {
+            "dimensions": [
+              "appattach.access"
+            ],
+            "checks": [],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "B02.04",
+          "sha256": "sha256:996fe317df5255f9536366abc82427466912802fea23acdf9cc0c55472ed9f97",
+          "accountedBy": {
+            "dimensions": [
+              "app.delivery-method"
+            ],
+            "checks": [],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "B02.05",
+          "sha256": "sha256:a51c496c534fbb45fc917e0dcd52ac54c4a263447953956aae9b379815cbf7af",
+          "accountedBy": {
+            "dimensions": [
+              "appattach.host-settings"
+            ],
+            "checks": [],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "B02.06",
+          "sha256": "sha256:fd322d70f77592716238f997e99ac532b92cd56db0cb5442d3e40a07647f8534",
+          "accountedBy": {
+            "dimensions": [
+              "appattach.host-settings"
+            ],
+            "checks": [],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "B03.01",
+          "sha256": "sha256:096fd954996f5c3af0b8346430715758aebc2a46adb78962f9e790d3a63b0687",
+          "accountedBy": {
+            "dimensions": [
+              "image.vm-generation",
+              "security.host-type"
+            ],
+            "checks": [],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "B03.02",
+          "sha256": "sha256:e7c170f878b97b320ab99ade49473b67017c3cc52e9915d6eac048763f825635",
+          "accountedBy": {
+            "dimensions": [
+              "perf.media"
+            ],
+            "checks": [],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "C01.01",
+          "sha256": "sha256:2be78ae690a2689d0e0e809af41b6e438467e5200a557e8349c8cc7486a0be22",
+          "accountedBy": {
+            "dimensions": [
+              "hostpool.type"
+            ],
+            "checks": [],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "C01.02",
+          "sha256": "sha256:d2d9b6b3dd3c24483eb9812188b4a177738f1fc90c225e71ec9329e78948dc1f",
+          "accountedBy": {
+            "dimensions": [
+              "hostpool.count"
+            ],
+            "checks": [],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "C01.03",
+          "sha256": "sha256:a9fd8bb0b823cf80bc27b544b20c8d639688d3e36293e01767314953ac19d199",
+          "accountedBy": {
+            "dimensions": [
+              "hostpool.personal-assignment"
+            ],
+            "checks": [],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "C01.04",
+          "sha256": "sha256:71f5399a6e3ee2c8f213648c546ed7f2a239d7d3357301e3807560a381b2bc9c",
+          "accountedBy": {
+            "dimensions": [
+              "density.load-balancing"
+            ],
+            "checks": [],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "C01.05",
+          "sha256": "sha256:f44c13e288fb918235f90f4aa4652f8c43dde1e509812eeae28c8d848cd0af62",
+          "accountedBy": {
+            "dimensions": [
+              "compute.vm-size"
+            ],
+            "checks": [],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "C01.06",
+          "sha256": "sha256:1465c0ad56e99bbcccda3f8c1e1d56ef97d86b6be5fa3e7425d7cd9721a9598e",
+          "accountedBy": {
+            "dimensions": [
+              "hostpool.app-group"
+            ],
+            "checks": [],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "C01.07",
+          "sha256": "sha256:908b6a241ed13b2b983fe0ae410cb65a28d2e198fd6223d82497a98ed02aca84",
+          "accountedBy": {
+            "dimensions": [
+              "capacity.service-limits"
+            ],
+            "checks": [],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "C01.08",
+          "sha256": "sha256:c0c1a11ebcf10760abdefba7dbe40d2e92188bdc56eef9ef555b71eba507e4de",
+          "accountedBy": {
+            "dimensions": [
+              "capacity.service-limits"
+            ],
+            "checks": [],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "C01.09",
+          "sha256": "sha256:56cd560039274a683f09b4c7788fb6ffc114ea0f635e12c2c412d5dc2d9477ba",
+          "accountedBy": {
+            "dimensions": [
+              "profile.personal-pools"
+            ],
+            "checks": [],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "C01.10",
+          "sha256": "sha256:513d4406991f2d9ce5261245d43b4bc61662b69255ee4b18e35e5bfe5bca44dd",
+          "accountedBy": {
+            "dimensions": [
+              "compute.vm-size",
+              "compute.workload-benchmark"
+            ],
+            "checks": [],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "C01.11",
+          "sha256": "sha256:790335e3a730b60fd555f5a819d9ea5eebd504fbde243e8e7883b9084e870729",
+          "accountedBy": {
+            "dimensions": [
+              "capacity.service-limits"
+            ],
+            "checks": [],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "C01.12",
+          "sha256": "sha256:7f4b13992e8d4cd087fb415314550ccf7d387d9947ab69bb05d285941076b1b6",
+          "accountedBy": {
+            "dimensions": [
+              "graphics.gpu-need"
+            ],
+            "checks": [],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "C01.13",
+          "sha256": "sha256:c6d499c23fc349091892cab3221c6ac026c92075edf257d1309965d57f9e2a78",
+          "accountedBy": {
+            "dimensions": [
+              "perf.accelerated-networking"
+            ],
+            "checks": [
+              "asm-hosts-accelerated-networking"
+            ],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "C02.01",
+          "sha256": "sha256:ceaab56d30738be792e64bd90cd9cf76443bf008138017323bf5b88867b2c8d5",
+          "accountedBy": {
+            "dimensions": [
+              "network.client"
+            ],
+            "checks": [],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "C02.02",
+          "sha256": "sha256:8c3f3b20f68147abb61734cf2faef0ff52c8fecc4adb212b185d489bd6a26aa4",
+          "accountedBy": {
+            "dimensions": [],
+            "checks": [],
+            "excludedReason": "External application dependencies are captured during workload discovery/intake rather than a single platform dimension row."
+          }
+        },
+        {
+          "id": "C02.03",
+          "sha256": "sha256:42b7398fd17babf232b3c591728971d77fa58f87e66766983d9d734f28dd8533",
+          "accountedBy": {
+            "dimensions": [
+              "endpoints.client-apps",
+              "endpoints.client-os"
+            ],
+            "checks": [],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "C02.04",
+          "sha256": "sha256:1708785ebe2bed049cc64b57bbcdb3a4f5e933b9ec584e149cda80dbb5d8de11",
+          "accountedBy": {
+            "dimensions": [
+              "network.client"
+            ],
+            "checks": [],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "C02.05",
+          "sha256": "sha256:9673d75cba237cc650fe1bddaff69b3e8628b885114d7979b6c7b05e4ea9763a",
+          "accountedBy": {
+            "dimensions": [
+              "security.redirection"
+            ],
+            "checks": [],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "C03.01",
+          "sha256": "sha256:af335b72af3e835edd89ddbd3cd2044349e7606a83f19708f68bd0f40198df9c",
+          "accountedBy": {
+            "dimensions": [
+              "governance.locations",
+              "region"
+            ],
+            "checks": [],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "C03.02",
+          "sha256": "sha256:eaf38af3e88ea7ecb3ffa60307327ecb7793aa65c41cb6c59df861a54877b914",
+          "accountedBy": {
+            "dimensions": [
+              "governance.locations",
+              "region.metadata-location"
+            ],
+            "checks": [],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "C03.03",
+          "sha256": "sha256:010f279d7e02bc13fdeff17cbf465dc00e9677dc49e56d802aa6d4a47a78b7a1",
+          "accountedBy": {
+            "dimensions": [
+              "governance.allowed-sizes",
+              "governance.prerequisites",
+              "region"
+            ],
+            "checks": [],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "D01.01",
+          "sha256": "sha256:ba1272f51b54b3cc1fe024db079381f3bc49be54bc5f51cb63d93d46a7baedc5",
+          "accountedBy": {
+            "dimensions": [
+              "identity.domain-services"
+            ],
+            "checks": [],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "D01.02",
+          "sha256": "sha256:d219faa3ed5afd59763389c7663eef5cc891332678987c724a318ad7c1c253ef",
+          "accountedBy": {
+            "dimensions": [
+              "identity.ou-and-group-policy"
+            ],
+            "checks": [],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "D01.03",
+          "sha256": "sha256:0bd17cce87f9df9b58f8ce0b335f6e30df4200fc768f8d6d79c1408310e151c4",
+          "accountedBy": {
+            "dimensions": [
+              "identity.ou-and-group-policy",
+              "intune.group-policy",
+              "ops.config-management"
+            ],
+            "checks": [],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "D01.04",
+          "sha256": "sha256:6d869796f6e78b85da7c8050d5aa21790f7b729f479106d72ff56a633a46f915",
+          "accountedBy": {
+            "dimensions": [
+              "identity.ou-and-group-policy",
+              "intune.configuration-profiles"
+            ],
+            "checks": [],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "D01.05",
+          "sha256": "sha256:c802dcc8aaf6822914a663e0aea174ad504568841f67786aac50e2a97b9cceac",
+          "accountedBy": {
+            "dimensions": [
+              "identity.domain-join-account"
+            ],
+            "checks": [],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "D01.06",
+          "sha256": "sha256:1d955c805df87d8d6c524fb9adb3cc0f512213ece499a0f5d02fc0882924e5ce",
+          "accountedBy": {
+            "dimensions": [
+              "identity.app-group-assignment"
+            ],
+            "checks": [
+              "asm-entra-no-direct-user-rbac"
+            ],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "D01.07",
+          "sha256": "sha256:0c7749f900af08f66a5caae17fe2d0667c6a3c7e6e122567b95b42416ed76302",
+          "accountedBy": {
+            "dimensions": [
+              "identity.files-auth"
+            ],
+            "checks": [],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "D01.08",
+          "sha256": "sha256:15275b5bcea3233e30a442562f9f99c5b6c3fbea6ed82f70e1cbb98d8ec60c0f",
+          "accountedBy": {
+            "dimensions": [
+              "identity.directory-sync"
+            ],
+            "checks": [],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "D02.01",
+          "sha256": "sha256:7b089e4d7d66ac15093dec473c5d81eb065845bd7e7d6580cc8d09872e6f47f6",
+          "accountedBy": {
+            "dimensions": [
+              "identity.files-auth"
+            ],
+            "checks": [
+              "asm-entra-files-kerberos-ready"
+            ],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "D03.01",
+          "sha256": "sha256:93b8b756737a08a8bc5e2f58dd952f5ebd84006eafa52dbb294895fe75e59058",
+          "accountedBy": {
+            "dimensions": [
+              "governance.prerequisites",
+              "identity.tenant"
+            ],
+            "checks": [],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "D03.02",
+          "sha256": "sha256:af3b8a4e2cd5baaf4a16fa113a6dfcdc14f5dca0a7b4e19bda2c12509b961989",
+          "accountedBy": {
+            "dimensions": [
+              "identity.scenario"
+            ],
+            "checks": [],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "D03.03",
+          "sha256": "sha256:ce319c5d3ab9e9f05d0b307faf740f9d2a76d78c470204d1d5bfe57a718cfcc3",
+          "accountedBy": {
+            "dimensions": [
+              "identity.scenario"
+            ],
+            "checks": [],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "D03.04",
+          "sha256": "sha256:6cd9d19c922dd3ba01024fa191bdc73ebd8b204f4030de3a6d3ef0f30023075a",
+          "accountedBy": {
+            "dimensions": [
+              "identity.sso"
+            ],
+            "checks": [
+              "asm-entra-sso-enabled"
+            ],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "D03.05",
+          "sha256": "sha256:8e33e4b3afc97847401a1fa1c9f67fb908595f7ea0bb667b4abbc8af532e2353",
+          "accountedBy": {
+            "dimensions": [
+              "identity.scenario"
+            ],
+            "checks": [],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "D03.06",
+          "sha256": "sha256:0a37cc4ca50fe9e9ca38a5b633cd86d86b6bd34c91277898db89d63b24145365",
+          "accountedBy": {
+            "dimensions": [
+              "identity.domain-services"
+            ],
+            "checks": [],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "E01.01",
+          "sha256": "sha256:dade6337e9c9e70891bd9a59f7ac52015b15d59a61b4dcb40943c48c21647872",
+          "accountedBy": {
+            "dimensions": [
+              "governance.config-source"
+            ],
+            "checks": [],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "E01.02",
+          "sha256": "sha256:7cac8c1c1fda9dfe41fdf3ffb33e1d763940d9de6f4e3c51f7a4a8b700e6fc46",
+          "accountedBy": {
+            "dimensions": [
+              "governance.config-source"
+            ],
+            "checks": [
+              "asm-gov-allowed-locations"
+            ],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "E01.03",
+          "sha256": "sha256:4dcaffabcddfc2b1ed83734945505c989f319684f1c11adf7f4b155d046220e8",
+          "accountedBy": {
+            "dimensions": [
+              "ops.config-management"
+            ],
+            "checks": [],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "E01.04",
+          "sha256": "sha256:eb7b1863c5e37649c0a9213ff4b3d87964ab7b19b92ca50cdbfdc7d001f88688",
+          "accountedBy": {
+            "dimensions": [
+              "scaling.plan"
+            ],
+            "checks": [
+              "asm-pooled-autoscale-attached"
+            ],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "E01.05",
+          "sha256": "sha256:19b6b678ddc4ab5a6d92fff49f51e023371b1bba7075418d2f16714fd7d86fc5",
+          "accountedBy": {
+            "dimensions": [
+              "cost.power"
+            ],
+            "checks": [
+              "asm-personal-start-vm-on-connect"
+            ],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "E01.06",
+          "sha256": "sha256:6e53b88b3150a8e5c5eb57299828b2d99b3f449d7555b6a35c615a81905e6c50",
+          "accountedBy": {
+            "dimensions": [
+              "scaling.personal"
+            ],
+            "checks": [
+              "asm-personal-deallocation"
+            ],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "E01.07",
+          "sha256": "sha256:1af18d2e53f468844c295940ca978d79ad6f6705fa5635f771b5096dc3116a00",
+          "accountedBy": {
+            "dimensions": [
+              "cost.tagging",
+              "governance.tags-naming"
+            ],
+            "checks": [
+              "asm-cost-allocation-tags",
+              "asm-required-tags-present"
+            ],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "E01.08",
+          "sha256": "sha256:7f0b771e416b11c1d99c68ac6fc284fbccbb16a7cd14e181e930d19ec3044cc5",
+          "accountedBy": {
+            "dimensions": [
+              "ops.advisor"
+            ],
+            "checks": [],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "E01.09",
+          "sha256": "sha256:d27177c46af46672e6999424c40015038c5bafb0a83b689c31d76e239692337a",
+          "accountedBy": {
+            "dimensions": [
+              "intune.host-updates",
+              "updates.image-rollout",
+              "updates.os-servicing"
+            ],
+            "checks": [],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "E01.10",
+          "sha256": "sha256:088d06870ecd058cf4bc77b7832c58f19efe8df2f945a328fe2b3def20f80695",
+          "accountedBy": {
+            "dimensions": [
+              "updates.agent"
+            ],
+            "checks": [
+              "asm-hostpool-scheduled-agent-updates"
+            ],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "E01.11",
+          "sha256": "sha256:1243db8573a9eda67bb3b409204936ce4d5582ebce297a35d2c9a49d54ec797b",
+          "accountedBy": {
+            "dimensions": [
+              "ops.deployment-automation",
+              "updates.image-rollout",
+              "updates.validation-pool"
+            ],
+            "checks": [],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "E01.12",
+          "sha256": "sha256:c749eddcf12684ac029e451e882c00f14a2004d1a29477ea699859efc1d63b3e",
+          "accountedBy": {
+            "dimensions": [
+              "ops.deployment-automation"
+            ],
+            "checks": [],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "E01.13",
+          "sha256": "sha256:0fdf207fcecb4353683bc823b957105dce305ce592163441e46830b348c90710",
+          "accountedBy": {
+            "dimensions": [
+              "updates.agent"
+            ],
+            "checks": [],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "E02.01",
+          "sha256": "sha256:0481d363e35ddc955039a8312c2177d20a71c82c59c49a978e725520a30c0a63",
+          "accountedBy": {
+            "dimensions": [
+              "ops.monitoring"
+            ],
+            "checks": [
+              "asm-hosts-insights-agent"
+            ],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "E02.02",
+          "sha256": "sha256:241ebf72d7268461b7a7bbb1804ef20d31da2e54c9c6ed7ec52de79a9a1037fe",
+          "accountedBy": {
+            "dimensions": [
+              "ops.monitoring"
+            ],
+            "checks": [
+              "asm-hostpool-diagnostics-enabled"
+            ],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "E02.03",
+          "sha256": "sha256:292f70c793c4253ac4cf94525494159abc24252436f88ebbdb68f301152d64f2",
+          "accountedBy": {
+            "dimensions": [
+              "ops.storage-alerts",
+              "profile.storage-performance"
+            ],
+            "checks": [],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "E02.04",
+          "sha256": "sha256:d5e58eef219bc333af623a9c7343accbc585d644e5ad10225b5eb63a4bffcedf",
+          "accountedBy": {
+            "dimensions": [
+              "ops.service-health"
+            ],
+            "checks": [],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "F01.01",
+          "sha256": "sha256:8052bb5a8c8ee5cd32f04c1cbdd02ecfe6d8a00013814ce4ccc16a1bd532b449",
+          "accountedBy": {
+            "dimensions": [
+              "network.hybrid"
+            ],
+            "checks": [],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "F01.02",
+          "sha256": "sha256:19bd99ba96302333fafb6dcc58a83dc202253f59faa812b39f4e04fe4531848d",
+          "accountedBy": {
+            "dimensions": [
+              "network.mode"
+            ],
+            "checks": [],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "F01.03",
+          "sha256": "sha256:c59b5514c452430cdda6d322a8904b3d610ecdb9b55d6d354088699bb80bba2a",
+          "accountedBy": {
+            "dimensions": [
+              "network.hybrid"
+            ],
+            "checks": [],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "F01.04",
+          "sha256": "sha256:3fb6de3368f11ff349d2f626a7cd92c62bb80ce88e4d640f80e2d6b0bbc08fb3",
+          "accountedBy": {
+            "dimensions": [
+              "network.egress"
+            ],
+            "checks": [
+              "asm-hosts-no-public-rdp"
+            ],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "F01.05",
+          "sha256": "sha256:ea8335af14a2b09bd294205a54e1e911314ee7e9b688520ab88d71a55429479b",
+          "accountedBy": {
+            "dimensions": [
+              "network.required-endpoints"
+            ],
+            "checks": [],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "F01.06",
+          "sha256": "sha256:07f09253e125f8fd13425e697b94364aac1344786f1a5ab4c9bf55e5e70c82df",
+          "accountedBy": {
+            "dimensions": [
+              "network.egress"
+            ],
+            "checks": [],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "F01.07",
+          "sha256": "sha256:880526b5cb0e93291f6a69e44a224183029ac6ab0ff451e4bc22f5fe47e3647b",
+          "accountedBy": {
+            "dimensions": [
+              "network.required-endpoints"
+            ],
+            "checks": [],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "F01.08",
+          "sha256": "sha256:2a19bdebc590a2694329fcfc3372b13bc9cdc73c63ab4d02c6a1dd51b09ae822",
+          "accountedBy": {
+            "dimensions": [
+              "network.inspection"
+            ],
+            "checks": [],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "F01.09",
+          "sha256": "sha256:73fe99b19b9ed686ab2a7b2fbd4ddcbaab8ca2e361ba1de668284f3b9d61b08f",
+          "accountedBy": {
+            "dimensions": [
+              "network.bandwidth"
+            ],
+            "checks": [],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "F01.10",
+          "sha256": "sha256:b7c207f2513e80e0c68707c643e93a00961b7bd32c4cbb7547f03513b136b98e",
+          "accountedBy": {
+            "dimensions": [
+              "network.private-access"
+            ],
+            "checks": [
+              "asm-files-private-endpoint",
+              "asm-gov-private-dns-zones"
+            ],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "F01.11",
+          "sha256": "sha256:27b5d7319c06351bf2a9977281c7969280766e1b5bc5b13544eb6867ba6fa626",
+          "accountedBy": {
+            "dimensions": [
+              "perf.transport",
+              "protocol.shortpath-managed"
+            ],
+            "checks": [],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "G01.01",
+          "sha256": "sha256:b4fa1391e466a25f9b7b7939e65312dda93d38a052847813dcaf909c7c417377",
+          "accountedBy": {
+            "dimensions": [
+              "identity.sign-in-frequency"
+            ],
+            "checks": [],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "G02.01",
+          "sha256": "sha256:cba91bc8594d4cf4be1a4f598be44c371a8dbf73d6b17297387d0376606cd892",
+          "accountedBy": {
+            "dimensions": [
+              "agents.av-edr-present"
+            ],
+            "checks": [],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "G02.02",
+          "sha256": "sha256:2b77babf0e5fb084feb702dea5ca56f73d3c3a8ff6e55a2aa841723dfd652e81",
+          "accountedBy": {
+            "dimensions": [],
+            "checks": [
+              "asm-hosts-encryption-at-host"
+            ],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "G02.03",
+          "sha256": "sha256:ef2e42b088ae0aa972a33e44a1aebdca7fe815fee573c79797c344c249f864c9",
+          "accountedBy": {
+            "dimensions": [],
+            "checks": [
+              "asm-hosts-trusted-launch"
+            ],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "G02.04",
+          "sha256": "sha256:c2955e77da9034f847c3aa90f4d55e39aade1e77d67be2f13cc8b6e7d0407ce4",
+          "accountedBy": {
+            "dimensions": [],
+            "checks": [],
+            "excludedReason": "Windows 11 Gen2 and Trusted Launch requirement is enforced operationally via G02.03 (check asm-hosts-trusted-launch and security.host-type)."
+          }
+        },
+        {
+          "id": "G02.05",
+          "sha256": "sha256:48a78b183b029c0b65fcfec03ec1de0baf0c7ac8802b41203ef0ccc7c813e3d8",
+          "accountedBy": {
+            "dimensions": [],
+            "checks": [],
+            "excludedReason": "Screen capture protection is modeled in use-cases.yaml (regulated-data), methods/security.md, and security.staff-ai-copilot-governance."
+          }
+        },
+        {
+          "id": "G02.06",
+          "sha256": "sha256:f204d4ee431a5f65200e2fa18f057ed9053edd58bab577efcdf3a5698c3bce95",
+          "accountedBy": {
+            "dimensions": [
+              "endpoints.peripherals"
+            ],
+            "checks": [
+              "asm-drive-usb-redirection-off"
+            ],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "G03.01",
+          "sha256": "sha256:e6e7e3b6f8fb2e2f74f76d20915bf006f860f216ae28ba691c87b7dc5e64f88e",
+          "accountedBy": {
+            "dimensions": [],
+            "checks": [
+              "asm-hosts-edr-present"
+            ],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "G03.02",
+          "sha256": "sha256:e0f3a29bc947e42a9f55bf12dbb96b52d6a80f20f40345046089acee43659399",
+          "accountedBy": {
+            "dimensions": [],
+            "checks": [],
+            "excludedReason": "Enterprise internet browsing and web-proxy filtering policy is evaluated at network egress/client security rather than host-pool provisioning."
+          }
+        },
+        {
+          "id": "G03.03",
+          "sha256": "sha256:0eb8a8cd93cc7edd099b568984ee0dbc05458046616d059cdd023db4d2cd0381",
+          "accountedBy": {
+            "dimensions": [
+              "identity.local-admin-password"
+            ],
+            "checks": [],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "G03.04",
+          "sha256": "sha256:68569bd0f009a0e0ffcbd072e844076999b4c12357eea380145483edf5467c31",
+          "accountedBy": {
+            "dimensions": [
+              "agents.vulnerability-assessment"
+            ],
+            "checks": [
+              "asm-defender-servers"
+            ],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "G03.05",
+          "sha256": "sha256:832f4f0618815985fce9eb5d72e285c8121c1c9b9fe91c24562ab0cfd31b1aec",
+          "accountedBy": {
+            "dimensions": [
+              "governance.audit-logging"
+            ],
+            "checks": [
+              "asm-hostpool-diagnostics-enabled"
+            ],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "G03.06",
+          "sha256": "sha256:e75d69a3f1b54bdae703ea2f97e7a0a1eea7ffabc16505ba9e76206edfb4d152",
+          "accountedBy": {
+            "dimensions": [
+              "governance.rbac",
+              "identity.admin-access"
+            ],
+            "checks": [],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "G03.07",
+          "sha256": "sha256:03e87c2151e58ffcfcf48ef26ac9d155f0f4b58f154de1b81468f70d2dd82d39",
+          "accountedBy": {
+            "dimensions": [],
+            "checks": [],
+            "excludedReason": "Unauthorized software installation restriction is covered by tiered-admin and WDAC posture under security.execution-control rather than a single check."
+          }
+        },
+        {
+          "id": "G04.01",
+          "sha256": "sha256:ff026ca9efde9a3f90219d682c05e2fbedff710aa5134c68ba5942345febbe53",
+          "accountedBy": {
+            "dimensions": [
+              "identity.device-conditions",
+              "identity.mfa-conditional-access",
+              "intune.client-compliance"
+            ],
+            "checks": [
+              "asm-entra-ca-avd-mfa"
+            ],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "G05.01",
+          "sha256": "sha256:87a78f66a820bb03d029d6bd67f70df14d76777bfa80a46a59ff475d99d869db",
+          "accountedBy": {
+            "dimensions": [],
+            "checks": [],
+            "excludedReason": "Umbrella Zero Trust principle spans identity, network, host, and governance pillars (methods/security.md) rather than a single dimension row."
+          }
+        },
+        {
+          "id": "H01.01",
+          "sha256": "sha256:c3409a251f99f854bcef5f2e757fdbc11835c15ec17f421cdc1b741cc6828fd9",
+          "accountedBy": {
+            "dimensions": [
+              "profile.storage-backend"
+            ],
+            "checks": [],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "H01.02",
+          "sha256": "sha256:649709a33dfdd1dddca09228ff755167b60b7aeac7bbb10f88a800a24f26d914",
+          "accountedBy": {
+            "dimensions": [
+              "profile.storage-performance"
+            ],
+            "checks": [
+              "asm-files-smb-multichannel"
+            ],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "H02.01",
+          "sha256": "sha256:f8520a49fce3313616def3213d1f972e091a4de2e8fcad461dc43b9aa78d5c3e",
+          "accountedBy": {
+            "dimensions": [
+              "profile.netapp"
+            ],
+            "checks": [],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "H02.02",
+          "sha256": "sha256:e1000a9622894dd4c3f4bd910c793a3e67f6c92921ae551d17647dd4f1474d7a",
+          "accountedBy": {
+            "dimensions": [
+              "profile.netapp"
+            ],
+            "checks": [],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "H02.03",
+          "sha256": "sha256:fc43a4dfd387df57f90ea43bd119f1c23e042bcb8cc557c6db836ab54ed29073",
+          "accountedBy": {
+            "dimensions": [
+              "profile.netapp"
+            ],
+            "checks": [],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "H03.01",
+          "sha256": "sha256:30bfd73be0a11f4d3de4ee779270c625543f9feb84bb65e50dbbd78f0140eed6",
+          "accountedBy": {
+            "dimensions": [
+              "disk.os-disk-type"
+            ],
+            "checks": [
+              "asm-hosts-premium-os-disk"
+            ],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "H03.02",
+          "sha256": "sha256:c9670380d7a659dee71b8f3eb7ceb0e7db8801d8e247c4cd770099a60308a9df",
+          "accountedBy": {
+            "dimensions": [
+              "profile.storage-backend"
+            ],
+            "checks": [],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "H03.03",
+          "sha256": "sha256:67686472936a5f98dcb2acb584f5da50e520cffc17dc10d131300dbb6abda872",
+          "accountedBy": {
+            "dimensions": [
+              "profile.share-per-pool"
+            ],
+            "checks": [],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "H03.04",
+          "sha256": "sha256:0723d2996f8a567870e24e086fb8e81c3f8b368bf52b48a35eef08c9d26c637c",
+          "accountedBy": {
+            "dimensions": [
+              "profile.storage-performance"
+            ],
+            "checks": [],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "H03.05",
+          "sha256": "sha256:783eeb7b2256629b2f05183aeba9645c135b6268c5e18b02d96e22f984e97a94",
+          "accountedBy": {
+            "dimensions": [
+              "profile.share-per-pool",
+              "profile.storage-backend"
+            ],
+            "checks": [],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "H04.01",
+          "sha256": "sha256:bbc03d2f3401110f3a5243ee809c37a4c30dc858323f7911c049e5048753950b",
+          "accountedBy": {
+            "dimensions": [
+              "profile.container-layout"
+            ],
+            "checks": [],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "H04.02",
+          "sha256": "sha256:9d722506993b610b82825d9af8d0fb3f970dc5d7661961a08b83cd6dc2d47727",
+          "accountedBy": {
+            "dimensions": [
+              "agents.exclusions",
+              "profile.av-exclusions"
+            ],
+            "checks": [],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "H04.03",
+          "sha256": "sha256:a06461192a38259ca7ae4e461b16764f4341386c03f51493e5828fced9ad7635",
+          "accountedBy": {
+            "dimensions": [
+              "profile.capacity"
+            ],
+            "checks": [],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "H04.04",
+          "sha256": "sha256:fe70082ed0e7c6294aa51a90fb364c93f81f7a8f12acba43a792062f5a69ac27",
+          "accountedBy": {
+            "dimensions": [
+              "profile.fslogix-settings"
+            ],
+            "checks": [],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "H04.05",
+          "sha256": "sha256:fb48c26a74d5d2073103e8296b4b8551eaf5e99751ac77396a682ecedae35718",
+          "accountedBy": {
+            "dimensions": [
+              "profile.concurrent-connections"
+            ],
+            "checks": [],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "H04.06",
+          "sha256": "sha256:8f1a3e2d5ccb0f61e1ca51af432dcb0036ff0244a86a28b390786dcad072ef68",
+          "accountedBy": {
+            "dimensions": [
+              "profile.cloud-cache"
+            ],
+            "checks": [],
+            "excludedReason": null
+          }
+        },
+        {
+          "id": "H04.07",
+          "sha256": "sha256:68bb73e6859c982b6989724c0ac3534f762e36be5ae907c6db0a6259090256ee",
+          "accountedBy": {
+            "dimensions": [
+              "profile.redirections"
+            ],
+            "checks": [],
+            "excludedReason": null
+          }
+        }
+      ],
+      "accountedSummary": {
+        "total": 130,
+        "mapped": 124,
+        "excludedWithReason": 6,
+        "unaccounted": 0
+      }
+    },
+    "aprl": {
+      "commit": "78db959ac5d70f09953e7bd50e7261f0168fbece",
+      "scopeNote": "Reliability only",
+      "activeOnlyPolicy": "Excludes upstream recommendationMetadataState == Disabled items so later upstream disables cannot shrink the denominator.",
+      "sources": {
+        "aprl-desktop-virtualization": {
+          "activeCount": 4,
+          "excludedDisabled": [
+            {
+              "id": "38721758-2cc2-4d6b-b7b7-8b47dadbf7df",
+              "reason": "Upstream recommendationMetadataState Disabled (Azure Site Recovery); retained in references/aprl-desktop-virtualization.yaml for index continuity only."
+            }
+          ]
+        },
+        "aprl-specialized-avd": {
+          "activeCount": 23,
+          "excludedDisabled": [
+            {
+              "id": "service-and-resource-health-monitoring",
+              "reason": "24th upstream item disabled in APRL recommendations.yaml; excluded from active denominator."
+            }
+          ]
+        }
+      },
+      "activeCount": 27,
+      "corpusSha256": "sha256:09d77363469261ef59e28a2855f8e767fd0bf7a6b1e2631093df3ba26367a85b",
+      "items": [
+        {
+          "refId": "aprl-desktop-virtualization",
+          "id": "013ac34e-7c4b-425f-9e0c-216f0cc06181",
+          "sha256": "sha256:db17c49e6019a676c3be38501107c88d38ebe6b927b6b53ee45b56e0d9c1d7d2",
+          "accountedBy": {
+            "dimensions": [],
+            "checks": [],
+            "excludedReason": "Covered via dedupCrosswalk to review-checklists-avd#E01.11 (equivalent; dimensions=['ops.deployment-automation', 'updates.image-rollout', 'updates.validation-pool'], checks=[])."
+          }
+        },
+        {
+          "refId": "aprl-desktop-virtualization",
+          "id": "499769ae-67c9-492e-9ca5-cfd4cece5209",
+          "sha256": "sha256:695046aaff991cf5648b8746abcfdad0ab76f9008f80fbe8f0e83e8074b02463",
+          "accountedBy": {
+            "dimensions": [],
+            "checks": [
+              "asm-pooled-autoscale-attached"
+            ],
+            "excludedReason": null
+          }
+        },
+        {
+          "refId": "aprl-desktop-virtualization",
+          "id": "939cb85c-102a-4e0a-ab82-5c92116d3778",
+          "sha256": "sha256:65e572e7e78eec539266f696f9f481f973ad9bbe2f0271fc2f0ca342fdafbadf",
+          "accountedBy": {
+            "dimensions": [],
+            "checks": [],
+            "excludedReason": "Covered via dedupCrosswalk to review-checklists-avd#D01.02 (equivalent; dimensions=['identity.ou-and-group-policy'], checks=[])."
+          }
+        },
+        {
+          "refId": "aprl-desktop-virtualization",
+          "id": "979ff8be-5f3a-4d8e-9aa3-407ecdd6d6f7",
+          "sha256": "sha256:e71c4c3f668fb9bb1564ba4f750967599a70e8315d59acb576dc0027544dab92",
+          "accountedBy": {
+            "dimensions": [],
+            "checks": [
+              "asm-hostpool-scheduled-agent-updates"
+            ],
+            "excludedReason": null
+          }
+        },
+        {
+          "refId": "aprl-specialized-avd",
+          "id": "0025ed2e-41f4-4ada-93c1-12484cef8b0c",
+          "sha256": "sha256:c8e29e5fab2cf662a264bcfa41ea13525d7e6bf3fd6a97a8ccd92468abf4852c",
+          "accountedBy": {
+            "dimensions": [],
+            "checks": [],
+            "excludedReason": "Covered via dedupCrosswalk to review-checklists-avd#A03.02 (narrower; dimensions=['profile.backup'], checks=['asm-files-backup-protected', 'asm-profile-backup-offsite', 'asm-profile-backup-ran'])."
+          }
+        },
+        {
+          "refId": "aprl-specialized-avd",
+          "id": "0714d039-535e-468d-9732-e32b5c094faa",
+          "sha256": "sha256:68bf37ed3c321f2657377b12c3054a12a11ba5bc6c5cac6231fa9542004fff2f",
+          "accountedBy": {
+            "dimensions": [],
+            "checks": [],
+            "excludedReason": "Covered via dedupCrosswalk to review-checklists-avd#A01.02 (equivalent; dimensions=['reliability.dr-model'], checks=[])."
+          }
+        },
+        {
+          "refId": "aprl-specialized-avd",
+          "id": "0cf72d91-644d-4591-9bb7-84ba3f705a41",
+          "sha256": "sha256:aeff683e92fe5ca5ee09b670aa351767e009e8273c2539cdb58a3daacfaac445",
+          "accountedBy": {
+            "dimensions": [],
+            "checks": [],
+            "excludedReason": "Covered via dedupCrosswalk to review-checklists-avd#E02.01 (narrower; dimensions=['ops.monitoring'], checks=['asm-hosts-insights-agent'])."
+          }
+        },
+        {
+          "refId": "aprl-specialized-avd",
+          "id": "1c6c97d7-4d03-4f53-985d-fa239f715173",
+          "sha256": "sha256:10d439b1066c38bf0a24fb9b57ef7df5bc5779f64ad2294d4b7c6a13cd596526",
+          "accountedBy": {
+            "dimensions": [],
+            "checks": [],
+            "excludedReason": "Covered via dedupCrosswalk to review-checklists-avd#F01.08 (narrower; dimensions=['network.inspection'], checks=[])."
+          }
+        },
+        {
+          "refId": "aprl-specialized-avd",
+          "id": "1f57434f-f884-41f3-b818-129bbe3c5d3b",
+          "sha256": "sha256:dd13e8719fea27ec200cc80ae212ce840b6691d9a08aa2c6e1790492b8895664",
+          "accountedBy": {
+            "dimensions": [],
+            "checks": [],
+            "excludedReason": "Covered via dedupCrosswalk to review-checklists-avd#A02.02 (narrower; dimensions=['reliability.dependencies'], checks=[])."
+          }
+        },
+        {
+          "refId": "aprl-specialized-avd",
+          "id": "204b56b0-9710-4c16-b506-bafb5fb318ed",
+          "sha256": "sha256:6b220c54795495ce04d5a6b70e7e963e70adeb0935a0fe7259fec7b94dfa92e1",
+          "accountedBy": {
+            "dimensions": [],
+            "checks": [],
+            "excludedReason": "Covered via dedupCrosswalk to review-checklists-avd#C01.11 (broader; dimensions=['capacity.service-limits'], checks=[])."
+          }
+        },
+        {
+          "refId": "aprl-specialized-avd",
+          "id": "2831dab9-6a43-44a1-8aec-90a8e84894bc",
+          "sha256": "sha256:49894ca77cda6cf639d8dc443cd3d83d59cbcdb8854e301dd2ef1d0b778b4049",
+          "accountedBy": {
+            "dimensions": [],
+            "checks": [],
+            "excludedReason": "Covered via dedupCrosswalk to review-checklists-avd#E01.09 (narrower; dimensions=['intune.host-updates', 'updates.image-rollout', 'updates.os-servicing'], checks=[])."
+          }
+        },
+        {
+          "refId": "aprl-specialized-avd",
+          "id": "37d1091b-e599-4548-a067-a9286be16e45",
+          "sha256": "sha256:41bf7631b2531f1a3f8a7d241789aeeb4d92915106acb008032e985e3a8fcb71",
+          "accountedBy": {
+            "dimensions": [],
+            "checks": [],
+            "excludedReason": "Covered via dedupCrosswalk to review-checklists-avd#A01.02 (narrower; dimensions=['reliability.dr-model'], checks=[])."
+          }
+        },
+        {
+          "refId": "aprl-specialized-avd",
+          "id": "3835b4b3-0479-4be8-9ffd-34ae29fa33b9",
+          "sha256": "sha256:e57b33540916153c7b83b4b0d4cf0d382ee08db477ff6df190db2d6087368ff6",
+          "accountedBy": {
+            "dimensions": [],
+            "checks": [],
+            "excludedReason": "Covered via dedupCrosswalk to review-checklists-avd#F01.11 (broader; dimensions=['perf.transport', 'protocol.shortpath-managed'], checks=[])."
+          }
+        },
+        {
+          "refId": "aprl-specialized-avd",
+          "id": "483f5a00-84a0-49f7-903b-ef6f1fc0c389",
+          "sha256": "sha256:0fff637c0c5cb161c5a9484a888fb1c48e54763639c4af5a5cac5e5de9bdfcf8",
+          "accountedBy": {
+            "dimensions": [],
+            "checks": [],
+            "excludedReason": "Covered via dedupCrosswalk to review-checklists-avd#E02.03 (broader; dimensions=['ops.storage-alerts', 'profile.storage-performance'], checks=[])."
+          }
+        },
+        {
+          "refId": "aprl-specialized-avd",
+          "id": "7d9c96a6-1ce5-4cf0-ad1b-638a37f753cb",
+          "sha256": "sha256:c2db88eb88046ccbb0f4853cd46c030fa96e740c54fd9c59fd0bcc7baf5eea27",
+          "accountedBy": {
+            "dimensions": [],
+            "checks": [],
+            "excludedReason": "Covered via dedupCrosswalk to review-checklists-avd#B02.01 (broader; dimensions=['appattach.storage'], checks=[])."
+          }
+        },
+        {
+          "refId": "aprl-specialized-avd",
+          "id": "89b4d8f6-6345-4d66-9012-c3fc2aef94e8",
+          "sha256": "sha256:64a8fbb956489fd78e85e44df5aca67214d645cc12a57faa66a00f60518ef4b3",
+          "accountedBy": {
+            "dimensions": [],
+            "checks": [],
+            "excludedReason": "Covered via dedupCrosswalk to review-checklists-avd#E02.02 (narrower; dimensions=['ops.monitoring'], checks=['asm-hostpool-diagnostics-enabled'])."
+          }
+        },
+        {
+          "refId": "aprl-specialized-avd",
+          "id": "99bf5c94-aa68-4bb3-8b7f-45d1c5f09b5d",
+          "sha256": "sha256:3a984f76db894da7b9d3f535f2254b812ad28c8830d5c5a2aa1113d0cfe74534",
+          "accountedBy": {
+            "dimensions": [],
+            "checks": [],
+            "excludedReason": "Covered via dedupCrosswalk to review-checklists-avd#A02.02 (narrower; dimensions=['reliability.dependencies'], checks=[])."
+          }
+        },
+        {
+          "refId": "aprl-specialized-avd",
+          "id": "9b2301af-9cac-4f1a-871a-f17475d01812",
+          "sha256": "sha256:34366997ad7a628516ddef68bf4762bde5e899a0d26112233e4dade67c7a9c95",
+          "accountedBy": {
+            "dimensions": [],
+            "checks": [],
+            "excludedReason": "Covered via dedupCrosswalk to review-checklists-avd#H02.02 (equivalent; dimensions=['profile.netapp'], checks=[])."
+          }
+        },
+        {
+          "refId": "aprl-specialized-avd",
+          "id": "c15b2b73-52a1-4db2-88dd-d592424ff4e4",
+          "sha256": "sha256:c38bd343e58664f4b2980444b20ba3b69df1e1f6f0540a5c5badf37b28f6fadb",
+          "accountedBy": {
+            "dimensions": [],
+            "checks": [],
+            "excludedReason": "Covered via dedupCrosswalk to review-checklists-avd#H04.04 (equivalent; dimensions=['profile.fslogix-settings'], checks=[])."
+          }
+        },
+        {
+          "refId": "aprl-specialized-avd",
+          "id": "d51e0a70-8b50-4be3-af8a-7c9065e47360",
+          "sha256": "sha256:39d06164b9d63a7128000574860c8907a6440b8b59c57c32c4ae09ad1e726cd8",
+          "accountedBy": {
+            "dimensions": [],
+            "checks": [],
+            "excludedReason": "Covered via dedupCrosswalk to review-checklists-avd#B01.07 (broader; dimensions=['updates.image-currency'], checks=[])."
+          }
+        },
+        {
+          "refId": "aprl-specialized-avd",
+          "id": "d61f6ee8-de1b-4fd9-9ce3-316cfe11ee05",
+          "sha256": "sha256:14329ba39943526cd26911c71c4b1210901f843942d07021b45db942d385bf5d",
+          "accountedBy": {
+            "dimensions": [],
+            "checks": [],
+            "excludedReason": "Covered via dedupCrosswalk to review-checklists-avd#D01.01 (equivalent; dimensions=['identity.domain-services'], checks=[])."
+          }
+        },
+        {
+          "refId": "aprl-specialized-avd",
+          "id": "db1727d1-5c8e-4a01-a31e-f0d58cfd95b1",
+          "sha256": "sha256:e2f0bd35caf00ee143cd52beed679986e660a4b29fa67f64978ae9549d33ec7f",
+          "accountedBy": {
+            "dimensions": [],
+            "checks": [],
+            "excludedReason": "Covered via dedupCrosswalk to review-checklists-avd#F01.02 (narrower; dimensions=['network.mode'], checks=[])."
+          }
+        },
+        {
+          "refId": "aprl-specialized-avd",
+          "id": "e1a34ac6-8761-4020-b537-d60c0be7514e",
+          "sha256": "sha256:6694fdeab5100c052d4d22146a86ad658a38c9a24376d9e464dddfbe7bd2d2a5",
+          "accountedBy": {
+            "dimensions": [],
+            "checks": [],
+            "excludedReason": "Covered via dedupCrosswalk to review-checklists-avd#A02.02 (narrower; dimensions=['reliability.dependencies'], checks=[])."
+          }
+        },
+        {
+          "refId": "aprl-specialized-avd",
+          "id": "e718ac1a-ebab-4f75-9e4a-1a5ccef20d1f",
+          "sha256": "sha256:c8dde186684822a23b88422e8b57e2c30ea6553ab57a5f252db01d448bc8ed81",
+          "accountedBy": {
+            "dimensions": [],
+            "checks": [],
+            "excludedReason": "Covered via dedupCrosswalk to review-checklists-avd#F01.04 (narrower; dimensions=['network.egress'], checks=['asm-hosts-no-public-rdp'])."
+          }
+        },
+        {
+          "refId": "aprl-specialized-avd",
+          "id": "ed1f0327-0914-49e8-9518-16acb0d6b8d6",
+          "sha256": "sha256:b886ed6dcdfbf13e53d3c2c48f7bed2e2087a2df4bffbd2da90e593cc89f0ea0",
+          "accountedBy": {
+            "dimensions": [],
+            "checks": [],
+            "excludedReason": "Covered via dedupCrosswalk to review-checklists-avd#H03.03 (narrower; dimensions=['profile.share-per-pool'], checks=[])."
+          }
+        },
+        {
+          "refId": "aprl-specialized-avd",
+          "id": "ef4b3561-c85f-47cf-8cb0-51fae9ddf929",
+          "sha256": "sha256:1661d74d84c1f761249c2da61ec35495b2854fd1f44c1fe10b95e2203e576258",
+          "accountedBy": {
+            "dimensions": [],
+            "checks": [],
+            "excludedReason": "Covered via dedupCrosswalk to review-checklists-avd#C03.03 (equivalent; dimensions=['governance.allowed-sizes', 'governance.prerequisites', 'region'], checks=[])."
+          }
+        },
+        {
+          "refId": "aprl-specialized-avd",
+          "id": "ff916698-7507-4519-b545-c94dd81d73c5",
+          "sha256": "sha256:b903cb717c4e6a9209397ec45af7b475d2e83cd6c002f5c58e8086ceb8240bae",
+          "accountedBy": {
+            "dimensions": [],
+            "checks": [],
+            "excludedReason": "Covered via dedupCrosswalk to review-checklists-avd#H03.03 (equivalent; dimensions=['profile.share-per-pool'], checks=[])."
+          }
+        }
+      ],
+      "accountedSummary": {
+        "total": 27,
+        "mapped": 2,
+        "excludedWithReason": 25,
+        "unaccounted": 0
+      }
+    }
+  },
+  "dedupCrosswalk": [
+    {
+      "aprlRefId": "aprl-desktop-virtualization",
+      "aprlId": "013ac34e-7c4b-425f-9e0c-216f0cc06181",
+      "checklistId": "E01.11",
+      "relationship": "equivalent",
+      "note": "Both require creating a validation (canary) host pool."
+    },
+    {
+      "aprlRefId": "aprl-desktop-virtualization",
+      "aprlId": "499769ae-67c9-492e-9ca5-cfd4cece5209",
+      "checklistId": "E01.04",
+      "relationship": "narrower",
+      "note": "APRL specifies per-region scaling plans; E01.04 covers host pool autoscaling requirements broadly."
+    },
+    {
+      "aprlRefId": "aprl-desktop-virtualization",
+      "aprlId": "939cb85c-102a-4e0a-ab82-5c92116d3778",
+      "checklistId": "D01.02",
+      "relationship": "equivalent",
+      "note": "Both require a dedicated Active Directory OU per domain-joined host pool."
+    },
+    {
+      "aprlRefId": "aprl-desktop-virtualization",
+      "aprlId": "979ff8be-5f3a-4d8e-9aa3-407ecdd6d6f7",
+      "checklistId": "E01.10",
+      "relationship": "equivalent",
+      "note": "Both require configuring scheduled agent updates on host pools."
+    },
+    {
+      "aprlRefId": "aprl-specialized-avd",
+      "aprlId": "0025ed2e-41f4-4ada-93c1-12484cef8b0c",
+      "checklistId": "A03.02",
+      "relationship": "narrower",
+      "note": "APRL specifies Azure Backup for FSLogix Azure Files shares; A03.02 covers overall profile/Office backup strategy."
+    },
+    {
+      "aprlRefId": "aprl-specialized-avd",
+      "aprlId": "0714d039-535e-468d-9732-e32b5c094faa",
+      "checklistId": "A01.02",
+      "relationship": "equivalent",
+      "note": "Both require a documented multi-region BCDR plan for host pools."
+    },
+    {
+      "aprlRefId": "aprl-specialized-avd",
+      "aprlId": "0cf72d91-644d-4591-9bb7-84ba3f705a41",
+      "checklistId": "E02.01",
+      "relationship": "narrower",
+      "note": "APRL targets the AVD Insights workbook specifically; E02.01 covers enabling AVD monitoring."
+    },
+    {
+      "aprlRefId": "aprl-specialized-avd",
+      "aprlId": "1c6c97d7-4d03-4f53-985d-fa239f715173",
+      "checklistId": "F01.08",
+      "relationship": "narrower",
+      "note": "APRL specifies bypassing inspecting hub paths for AVD control-plane traffic; F01.08 covers forced tunneling/inspection."
+    },
+    {
+      "aprlRefId": "aprl-specialized-avd",
+      "aprlId": "1f57434f-f884-41f3-b818-129bbe3c5d3b",
+      "checklistId": "A02.02",
+      "relationship": "narrower",
+      "note": "APRL covers Key Vault resiliency (soft delete/purge protection); A02.02 covers infrastructure dependencies."
+    },
+    {
+      "aprlRefId": "aprl-specialized-avd",
+      "aprlId": "204b56b0-9710-4c16-b506-bafb5fb318ed",
+      "checklistId": "C01.11",
+      "relationship": "broader",
+      "note": "APRL covers landing zone scale-unit structuring; C01.11 checks AVD scalability limits."
+    },
+    {
+      "aprlRefId": "aprl-specialized-avd",
+      "aprlId": "2831dab9-6a43-44a1-8aec-90a8e84894bc",
+      "checklistId": "E01.09",
+      "relationship": "narrower",
+      "note": "APRL mandates redeploy-from-image rather than in-place patching; E01.09 covers patching/update strategy."
+    },
+    {
+      "aprlRefId": "aprl-specialized-avd",
+      "aprlId": "37d1091b-e599-4548-a067-a9286be16e45",
+      "checklistId": "A01.02",
+      "relationship": "narrower",
+      "note": "APRL isolates production and DR VNets/NSGs as part of geo DR design (A01.02)."
+    },
+    {
+      "aprlRefId": "aprl-specialized-avd",
+      "aprlId": "3835b4b3-0479-4be8-9ffd-34ae29fa33b9",
+      "checklistId": "F01.11",
+      "relationship": "broader",
+      "note": "APRL covers RDP Shortpath for both public and managed networks; F01.11 focuses on managed networks."
+    },
+    {
+      "aprlRefId": "aprl-specialized-avd",
+      "aprlId": "483f5a00-84a0-49f7-903b-ef6f1fc0c389",
+      "checklistId": "E02.03",
+      "relationship": "broader",
+      "note": "APRL covers storage diagnostics and host FSLogix event collection; E02.03 covers profile storage alerting."
+    },
+    {
+      "aprlRefId": "aprl-specialized-avd",
+      "aprlId": "7d9c96a6-1ce5-4cf0-ad1b-638a37f753cb",
+      "checklistId": "B02.01",
+      "relationship": "broader",
+      "note": "Both isolate App Attach package shares from FSLogix profiles; APRL adds DR plan inclusion."
+    },
+    {
+      "aprlRefId": "aprl-specialized-avd",
+      "aprlId": "89b4d8f6-6345-4d66-9012-c3fc2aef94e8",
+      "checklistId": "E02.02",
+      "relationship": "narrower",
+      "note": "APRL separates Log Analytics workspaces between prod and DR; E02.02 covers diagnostic workspace routing."
+    },
+    {
+      "aprlRefId": "aprl-specialized-avd",
+      "aprlId": "99bf5c94-aa68-4bb3-8b7f-45d1c5f09b5d",
+      "checklistId": "A02.02",
+      "relationship": "narrower",
+      "note": "APRL requires redundant DNS servers across availability zones per region; A02.02 covers infrastructure dependencies."
+    },
+    {
+      "aprlRefId": "aprl-specialized-avd",
+      "aprlId": "9b2301af-9cac-4f1a-871a-f17475d01812",
+      "checklistId": "H02.02",
+      "relationship": "equivalent",
+      "note": "Both require enabling SMB Continuous Availability on Azure NetApp Files profile volumes."
+    },
+    {
+      "aprlRefId": "aprl-specialized-avd",
+      "aprlId": "c15b2b73-52a1-4db2-88dd-d592424ff4e4",
+      "checklistId": "H04.04",
+      "relationship": "equivalent",
+      "note": "Both require applying standard FSLogix profile container registry/configuration settings."
+    },
+    {
+      "aprlRefId": "aprl-specialized-avd",
+      "aprlId": "d51e0a70-8b50-4be3-af8a-7c9065e47360",
+      "checklistId": "B01.07",
+      "relationship": "broader",
+      "note": "APRL covers explicit FSLogix agent upgrade management; B01.07 covers golden image FSLogix updates."
+    },
+    {
+      "aprlRefId": "aprl-specialized-avd",
+      "aprlId": "d61f6ee8-de1b-4fd9-9ce3-316cfe11ee05",
+      "checklistId": "D01.01",
+      "relationship": "equivalent",
+      "note": "Both require at least two domain controllers across availability zones in each AVD region."
+    },
+    {
+      "aprlRefId": "aprl-specialized-avd",
+      "aprlId": "db1727d1-5c8e-4a01-a31e-f0d58cfd95b1",
+      "checklistId": "F01.02",
+      "relationship": "narrower",
+      "note": "APRL mandates consistent route tables/Route Server per region; F01.02 covers hub-spoke/VWAN topology."
+    },
+    {
+      "aprlRefId": "aprl-specialized-avd",
+      "aprlId": "e1a34ac6-8761-4020-b537-d60c0be7514e",
+      "checklistId": "A02.02",
+      "relationship": "narrower",
+      "note": "APRL requires cross-region DNS zone replication; A02.02 covers infrastructure dependencies."
+    },
+    {
+      "aprlRefId": "aprl-specialized-avd",
+      "aprlId": "e718ac1a-ebab-4f75-9e4a-1a5ccef20d1f",
+      "checklistId": "F01.04",
+      "relationship": "narrower",
+      "note": "APRL specifies permitting control-plane egress and RDP Shortpath UDP; F01.04 covers outbound traffic controls."
+    },
+    {
+      "aprlRefId": "aprl-specialized-avd",
+      "aprlId": "ed1f0327-0914-49e8-9518-16acb0d6b8d6",
+      "checklistId": "H03.03",
+      "relationship": "narrower",
+      "note": "APRL limits one FSLogix share per storage account; H03.03 prohibits sharing profile storage between pools."
+    },
+    {
+      "aprlRefId": "aprl-specialized-avd",
+      "aprlId": "ef4b3561-c85f-47cf-8cb0-51fae9ddf929",
+      "checklistId": "C03.03",
+      "relationship": "equivalent",
+      "note": "Both require tracking and planning compute, storage, and quota capacity."
+    },
+    {
+      "aprlRefId": "aprl-specialized-avd",
+      "aprlId": "ff916698-7507-4519-b545-c94dd81d73c5",
+      "checklistId": "H03.03",
+      "relationship": "equivalent",
+      "note": "Both require dedicating a separate FSLogix profile file share per host pool."
+    }
+  ]
+}

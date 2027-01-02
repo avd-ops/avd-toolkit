@@ -2,6 +2,7 @@ id: autoscale-diagnostics
 title: Set up diagnostics for Autoscale in Azure Virtual Desktop
 url: https://learn.microsoft.com/azure/virtual-desktop/autoscale-diagnostics
 pin: "Learn git_commit_id 4dcb5ff3082014aa907a3d4327649e7705d8fba5, updated_at 2025-06-25"
+archive: https://web.archive.org/web/20260214174042/https://learn.microsoft.com/en-us/azure/virtual-desktop/autoscale-diagnostics
 read: 2026-10-21
 license: Microsoft Learn content (link only)
 areas: [collection]

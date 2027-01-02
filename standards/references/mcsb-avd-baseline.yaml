@@ -2,6 +2,7 @@ id: mcsb-avd-baseline
 title: Azure security baseline for Azure Virtual Desktop (Microsoft cloud security benchmark)
 url: https://learn.microsoft.com/security/benchmark/azure/baselines/azure-virtual-desktop-security-baseline
 pin: "Learn git_commit_id 2ee57af577ff5e8792fc4f9f3292ceaebc6b7292, updated_at 2026-08-04"
+archive: https://web.archive.org/web/20261223053915/https://learn.microsoft.com/en-us/security/benchmark/azure/baselines/azure-virtual-desktop-security-baseline
 read: 2026-10-20
 license: Microsoft Learn content (link only)
 areas: [assessment]

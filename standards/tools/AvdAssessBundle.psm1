@@ -58,6 +58,56 @@ function Test-BundleProperty($Object, [string]$Name) {
         ($Object.PSObject.Properties.Name -ccontains $Name)
 }
 
+function Get-BundleJsonTopSchema([string]$JsonText) {
+    if ([string]::IsNullOrWhiteSpace($JsonText)) {
+        throw (New-Object System.FormatException 'Empty JSON content')
+    }
+    $jsonDocType = 'System.Text.Json.JsonDocument' -as [type]
+    if ($null -ne $jsonDocType) {
+        $doc = [System.Text.Json.JsonDocument]::Parse($JsonText)
+        try {
+            $root = $doc.RootElement
+            $schemaProp = New-Object System.Text.Json.JsonElement
+            if ($root.ValueKind -eq [System.Text.Json.JsonValueKind]::Object -and $root.TryGetProperty('schema', [ref]$schemaProp)) {
+                if ($schemaProp.ValueKind -eq [System.Text.Json.JsonValueKind]::String) {
+                    return $schemaProp.GetString()
+                }
+                if ($schemaProp.ValueKind -ne [System.Text.Json.JsonValueKind]::Null) {
+                    return [pscustomobject]@{ nonString = $true }
+                }
+            }
+            return $null
+        }
+        finally {
+            $doc.Dispose()
+        }
+    }
+    Add-Type -AssemblyName System.Runtime.Serialization -ErrorAction Stop
+    Add-Type -AssemblyName System.Xml.Linq -ErrorAction Stop
+    $bytes = [System.Text.Encoding]::UTF8.GetBytes($JsonText)
+    $reader = [System.Runtime.Serialization.Json.JsonReaderWriterFactory]::CreateJsonReader(
+        $bytes,
+        [System.Xml.XmlDictionaryReaderQuotas]::Max
+    )
+    try {
+        $xdoc = [System.Xml.Linq.XDocument]::Load($reader)
+    }
+    finally {
+        $reader.Dispose()
+    }
+    $root = $xdoc.Root
+    if ($null -eq $root) { return $null }
+    $rt = $root.Attribute('type')
+    if ($null -eq $rt -or $rt.Value -cne 'object') { return $null }
+    $el = $root.Elements() | Where-Object { $_.Name.LocalName -ceq 'schema' } | Select-Object -First 1
+    if ($null -eq $el) { return $null }
+    $t = $el.Attribute('type')
+    $tv = if ($t) { $t.Value } else { 'string' }
+    if ($tv -ceq 'string') { return [string]$el.Value }
+    if ($tv -ceq 'null') { return $null }
+    return [pscustomobject]@{ nonString = $true }
+}
+
 function Get-BundleProfileError($Manifest) {
     $errs = New-Object System.Collections.Generic.List[string]
     if ($Manifest -isnot [System.Management.Automation.PSCustomObject]) { $errs.Add('the manifest is not a JSON object'); return $errs }
@@ -201,11 +251,16 @@ function Get-AvdAssessBundleCheck {
         if ($fmt -ne 'json' -and $fmt -ne 'jsonl') { continue }
         $text = [System.Text.Encoding]::UTF8.GetString($data[$r.path])
         $lines = if ($fmt -eq 'jsonl') { @($text -split "`r?`n" | Where-Object { $_.Trim() }) } else { @($text) }
-        $items = @()
-        try { foreach ($l in $lines) { $items += , ($l | ConvertFrom-Json -ErrorAction Stop) } }
+        $top = $null
+        try {
+            $first = $true
+            foreach ($l in $lines) {
+                $parsedTop = Get-BundleJsonTopSchema $l
+                if ($first) { $top = $parsedTop; $first = $false }
+            }
+        }
         catch { New-BundleCheckItem 'resource-schema-string' 'FAIL' "$($r.path): not $fmt ($($_.Exception.Message))"; return }
         if ($fmt -eq 'json') {
-            $top = if (Test-BundleProperty $items[0] 'schema') { $items[0].schema } else { $null }
             $declared = if (Test-BundleProperty $r 'schemaString') { $r.schemaString } else { $null }
             if ($top -is [string] -and $top -cne $declared) { New-BundleCheckItem 'resource-schema-string' 'FAIL' "$($r.path): says '$top', the manifest says '$declared'"; return }
             if ($declared -and $null -eq $top) { New-BundleCheckItem 'resource-schema-string' 'FAIL' "$($r.path): has no schema string, the manifest says '$declared'"; return }

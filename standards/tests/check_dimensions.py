@@ -32,11 +32,26 @@ def load(path):
 
 
 known = set()
+deprecated_claims = set()
 for path in (ROOT / "references").glob("*.yaml"):
     ref = load(path)
-    known.add(f"ref:{ref.get('id')}")
-    known.update(f"ref:{ref.get('id')}#{c['id']}" for c in ref.get("claims") or [] if c.get("id"))
-known.update(f"obs:{p.stem}" for p in (ROOT / "observations").glob("*.yaml"))
+    rid = ref.get("id")
+    is_dep = bool(ref.get("deprecated"))
+    known.add(f"ref:{rid}")
+    if is_dep:
+        deprecated_claims.add(f"ref:{rid}")
+    for c in ref.get("claims") or []:
+        if c.get("id"):
+            cid = f"ref:{rid}#{c['id']}"
+            known.add(cid)
+            if is_dep or c.get("deprecated"):
+                deprecated_claims.add(cid)
+for path in (ROOT / "observations").glob("*.yaml"):
+    obs = load(path)
+    oid = f"obs:{path.stem}"
+    known.add(oid)
+    if obs.get("deprecated"):
+        deprecated_claims.add(oid)
 known.update(f"gap:{p.stem}" for p in (ROOT / "gaps").glob("*.md") if p.stem != "README")
 
 register = json.loads((ROOT / "contracts" / "fact-register.json").read_text(encoding="utf-8"))
@@ -80,7 +95,14 @@ for name, why in not_dims.items():
         err(f"notDimensions {name} needs a reason")
 
 used = set()
+linked_checks = set()
 ids = []
+non_row_checks = doc.get("nonRowChecks") or {}
+for cid, why in non_row_checks.items():
+    if cid not in checks:
+        err(f"nonRowChecks names {cid}, which isn't in method.json")
+    if not str(why or "").strip():
+        err(f"nonRowChecks {cid} needs a reason")
 for row in doc.get("dimensions") or []:
     did = row.get("id", "?")
     ids.append(did)
@@ -99,6 +121,9 @@ for row in doc.get("dimensions") or []:
     for c in home.get("checks") or []:
         if c not in checks:
             err(f"{did}: check {c} isn't in method.json")
+        if c in non_row_checks:
+            err(f"{did}: check {c} is also listed in nonRowChecks")
+        linked_checks.add(c)
     base = row.get("baseline") or {}
     standing = base.get("standing")
     if standing not in STANDINGS:
@@ -107,6 +132,8 @@ for row in doc.get("dimensions") or []:
     for c in claims + (row.get("observations") or []):
         if c not in known:
             err(f"{did}: cites {c}, which doesn't exist")
+        elif c in deprecated_claims or c.split("#", 1)[0] in deprecated_claims:
+            err(f"{did}: cites deprecated {c}")
     if not base.get("says"):
         err(f"{did}: baseline needs says")
     if standing == "owned" and not str(row.get("seeAlso", "")).startswith("https://"):
@@ -129,6 +156,8 @@ for dup in {i for i in ids if ids.count(i) > 1}:
 for p in params:
     if p not in used and p not in not_dims:
         err(f"landing zone parameter {p} has no dimension and no reason in notDimensions")
+for cid in sorted(checks - linked_checks - set(non_row_checks)):
+    err(f"method.json check {cid} has no dimension row home.checks and no reason in nonRowChecks")
 
 if errors:
     print("\n".join(errors))
