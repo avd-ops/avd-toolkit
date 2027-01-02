@@ -18,6 +18,12 @@ Path to a missionlz-config/v1 JSON configuration file validated against site/dep
 .PARAMETER MissionLzPath
 Path to a local Azure/missionlz git checkout verified fail-closed against the pinned 40-character commit SHA.
 
+.PARAMETER OfflineOnly
+Prohibits network git fetches and live pricing lookups; requires local pinned checkouts and snapshots only.
+
+.PARAMETER ApprovedMirrorUrl
+Optional exact HTTPS URL of an approved enterprise Git mirror for Azure/missionlz (no wildcards or userinfo).
+
 .PARAMETER Resume
 Path to an existing missionlz-checkpoint.json file validated with mandatory HMAC-SHA256 verification. Alias: CheckpointFile.
 
@@ -132,6 +138,16 @@ param(
     [Parameter(ParameterSetName = 'Config')]
     [Parameter(ParameterSetName = 'Resume')]
     [string]$MissionLzPath,
+
+    [Parameter(ParameterSetName = 'Interactive')]
+    [Parameter(ParameterSetName = 'Config')]
+    [Parameter(ParameterSetName = 'Resume')]
+    [switch]$OfflineOnly,
+
+    [Parameter(ParameterSetName = 'Interactive')]
+    [Parameter(ParameterSetName = 'Config')]
+    [Parameter(ParameterSetName = 'Resume')]
+    [string]$ApprovedMirrorUrl,
 
     [Alias('CheckpointFile')]
     [Parameter(Mandatory, ParameterSetName = 'Resume')]
@@ -283,6 +299,8 @@ try {
         ParameterSetName              = $PSCmdlet.ParameterSetName
         ConfigFile                    = $ConfigFile
         MissionLzPath                 = $MissionLzPath
+        OfflineOnly                   = $OfflineOnly
+        ApprovedMirrorUrl             = $ApprovedMirrorUrl
         Resume                        = $Resume
         TenantId                      = $TenantId
         ApprovedSubscriptions         = $ApprovedSubscriptions

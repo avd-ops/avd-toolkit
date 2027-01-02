@@ -1,5 +1,6 @@
 #requires -Version 7.2
 # Personal project, not for production use. Provided as is, without warranty of any kind (MIT License, see LICENSE). Not affiliated with the author's employer or with Microsoft.
+
 <#
 .SYNOPSIS
   Top-level orchestrator for the five AVD control planes (Decision 0009).
@@ -18,6 +19,9 @@
 
   Coordinated teardown (-Teardown) runs in reverse dependency order
   (power-platform -> azure -> m365 -> intune -> entra) and requires -DiscardLastCopy.
+
+.PARAMETER OfflineOnly
+  Disables git clone and git fetch; fails fast with the missing folder path and pinned commit SHA when a control-plane checkout is missing or on the wrong commit.
 
 .EXAMPLE
   ./scripts/deploy/Invoke-AvdControlPlanes.ps1 -Preset greenfield -NamePrefix avdlz -Environment dev -Location northcentralus -DryRun
@@ -96,6 +100,9 @@ param(
 
   [Parameter()]
   [switch] $DryRun,
+
+  [Parameter()]
+  [switch] $OfflineOnly,
 
   [Parameter()]
   [switch] $Force
@@ -198,7 +205,8 @@ function Resolve-AvdControlPlaneRepo {
     [string] $WorkspaceRoot,
     [string] $SiblingRoot,
     [switch] $NoCheckout,
-    [switch] $IsDryRun
+    [switch] $IsDryRun,
+    [switch] $OfflineOnly
   )
   if ($RepoRoot -and $Plane.PSObject.Properties['localPath'] -and $Plane.localPath) {
     $localCandidate = Join-Path $RepoRoot $Plane.localPath
@@ -230,6 +238,9 @@ function Resolve-AvdControlPlaneRepo {
   if (-not $resolvedDir) {
     $targetDir = if ($WorkspaceRoot) { Join-Path $WorkspaceRoot $Plane.name } elseif ($HOME) { Join-Path $HOME $Plane.name } else { $siblingPath }
     $resolvedDir = [IO.Path]::GetFullPath($targetDir)
+    if ($OfflineOnly) {
+      throw "Offline mode (-OfflineOnly): missing control-plane folder '$resolvedDir' for '$($Plane.name)' at pinned commit $($Plane.commit); git clone is disabled."
+    }
     $gitUrl = "$($Plane.url).git"
     if (-not $IsDryRun -and $PSCmdlet.ShouldProcess($resolvedDir, "Clone $($Plane.repo) at $($Plane.shortCommit)")) {
       & git clone $gitUrl $resolvedDir
@@ -238,13 +249,38 @@ function Resolve-AvdControlPlaneRepo {
       if ($LASTEXITCODE -ne 0) { throw "Failed to check out pinned commit $($Plane.commit) in $resolvedDir." }
     }
   }
-  elseif (-not $NoCheckout -and -not $IsDryRun -and (Test-Path -LiteralPath (Join-Path $resolvedDir '.git'))) {
-    $head = (& git -C $resolvedDir rev-parse HEAD 2>$null | Out-String).Trim()
-    if ($head -and -not $head.StartsWith($Plane.commit, [System.StringComparison]::OrdinalIgnoreCase)) {
-      if ($PSCmdlet.ShouldProcess($resolvedDir, "Check out pinned commit $($Plane.shortCommit)")) {
-        & git -C $resolvedDir fetch -q origin
-        & git -C $resolvedDir checkout -q $Plane.commit
-        if ($LASTEXITCODE -ne 0) { throw "Failed to check out pinned commit $($Plane.commit) in $resolvedDir." }
+  elseif ($OfflineOnly -or (-not $NoCheckout -and -not $IsDryRun)) {
+    if (-not (Test-Path -LiteralPath (Join-Path $resolvedDir '.git'))) {
+      if ($OfflineOnly) {
+        throw "Offline mode (-OfflineOnly): control-plane folder '$resolvedDir' for '$($Plane.name)' is not a git checkout (missing .git); expected pinned commit $($Plane.commit); git clone is disabled."
+      }
+    }
+    else {
+      $head = (& git -C $resolvedDir rev-parse HEAD 2>$null | Out-String).Trim()
+      $headExit = $LASTEXITCODE
+      if ($OfflineOnly -and ($headExit -ne 0 -or [string]::IsNullOrWhiteSpace($head))) {
+        throw "Offline mode (-OfflineOnly): unable to read HEAD in control-plane checkout '$resolvedDir' for '$($Plane.name)'; expected pinned commit $($Plane.commit); git fetch is disabled."
+      }
+      $pinMismatch = if ($head -and $Plane.commit) {
+        if ($Plane.commit.Length -eq 40) {
+          -not [string]::Equals($head, $Plane.commit, [System.StringComparison]::OrdinalIgnoreCase)
+        }
+        else {
+          -not $head.StartsWith($Plane.commit, [System.StringComparison]::OrdinalIgnoreCase)
+        }
+      }
+      else {
+        $false
+      }
+      if ($pinMismatch) {
+        if ($OfflineOnly) {
+          throw "Offline mode (-OfflineOnly): control-plane checkout '$resolvedDir' for '$($Plane.name)' is at '$head', expected pinned commit $($Plane.commit); git fetch is disabled."
+        }
+        if ($PSCmdlet.ShouldProcess($resolvedDir, "Check out pinned commit $($Plane.shortCommit)")) {
+          & git -C $resolvedDir fetch -q origin
+          & git -C $resolvedDir checkout -q $Plane.commit
+          if ($LASTEXITCODE -ne 0) { throw "Failed to check out pinned commit $($Plane.commit) in $resolvedDir." }
+        }
       }
     }
   }
@@ -550,7 +586,8 @@ foreach ($planeId in $sequenceOrder) {
     -WorkspaceRoot $WorkspaceDirectory `
     -SiblingRoot $repoParent `
     -NoCheckout:$SkipCheckout `
-    -IsDryRun:$DryRun
+    -IsDryRun:$DryRun `
+    -OfflineOnly:$OfflineOnly
 
   $handoffPath = Join-Path $ManifestDirectory $plane.handoffManifest
   $runManifestPath = Join-Path $ManifestDirectory $plane.runManifest

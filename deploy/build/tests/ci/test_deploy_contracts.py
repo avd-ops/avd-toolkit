@@ -158,6 +158,9 @@ class DeployContractsTests(unittest.TestCase):
         baseline_path = root / "contracts" / "deploy" / "baseline.lock.json"
         baseline = json.loads(baseline_path.read_text(encoding="utf-8"))
         baseline["harnesses"]["scripts/deploy/Invoke-MissionLzDeploy.ps1"][
+            "parityMode"
+        ] = "byte-identical"
+        baseline["harnesses"]["scripts/deploy/Invoke-MissionLzDeploy.ps1"][
             "migratedSha256"
         ] = hashlib.sha256(new_bytes).hexdigest()
         baseline_path.write_bytes(
