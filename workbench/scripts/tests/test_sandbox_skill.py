@@ -43,7 +43,13 @@ class SandboxSkillTests(unittest.TestCase):
         for wf in list(wf_dir.glob("*.yml")) + list((ROOT / "templates/workflows").glob("*.yml")):
             txt = wf.read_text(encoding="utf-8")
             for m in re.finditer(r"^\s*-?\s*uses:\s*([^\s#]+)", txt, flags=re.MULTILINE):
-                self.assertRegex(m.group(1), r"@[0-9a-f]{40}$", f"{wf.name} has unpinned action: {m.group(1)}")
+                ref = m.group(1)
+                if ref.startswith("./.github/workflows/"):
+                    local_wf = (wf_dir.parent.parent / ref[2:]).resolve()
+                    self.assertEqual(local_wf.parent, wf_dir.resolve(), f"{wf.name} escapes .github/workflows: {ref}")
+                    self.assertTrue(local_wf.is_file(), f"{wf.name} references missing local workflow: {ref}")
+                    continue
+                self.assertRegex(ref, r"@[0-9a-f]{40}$", f"{wf.name} has unpinned action: {ref}")
 
 
 if __name__ == "__main__":
