@@ -10,6 +10,7 @@ $script:DeployLogPath = $null
 $script:CachedContractBundle = $null
 $script:CachedProbeContract = $null
 $script:CachedThreatRegister = $null
+$script:CachedAzModulesManifest = $null
 $script:ValidVerificationStates = [string[]]@(
     'configuration_validated',
     'deployment_in_progress',
@@ -55,7 +56,7 @@ $script:SignalState = [hashtable]::Synchronized(@{
     CancelTokenSource = $null
 })
 
-$script:RequiredAzModuleMap = [ordered]@{
+$script:DefaultRequiredAzModuleMap = [ordered]@{
     'Az.Accounts'              = @('Disable-AzContextAutosave', 'Connect-AzAccount', 'Set-AzContext', 'Get-AzContext', 'Get-AzTenant', 'Get-AzSubscription', 'Invoke-AzRestMethod')
     'Az.Resources'             = @('New-AzSubscriptionDeployment', 'Get-AzSubscriptionDeploymentWhatIfResult', 'Get-AzSubscriptionDeployment', 'Get-AzSubscriptionDeploymentOperation', 'Get-AzResourceGroupDeploymentOperation', 'Get-AzResourceGroup', 'Remove-AzResourceGroup', 'Get-AzResource', 'Get-AzResourceProvider', 'Update-AzTag', 'Get-AzResourceLock', 'Remove-AzResourceLock', 'Remove-AzPolicyAssignment', 'Remove-AzPolicyDefinition', 'Remove-AzRoleAssignment', 'Get-AzRoleAssignment', 'Remove-AzRoleDefinition')
     'Az.Compute'               = @('Get-AzVMUsage', 'Get-AzComputeResourceSku', 'Get-AzVM', 'Get-AzDisk', 'Remove-AzVM', 'Remove-AzDisk')
@@ -70,8 +71,8 @@ $script:RequiredAzModuleMap = [ordered]@{
     'Az.NetAppFiles'           = @('Get-AzNetAppFilesAccount', 'Remove-AzNetAppFilesVolume', 'Remove-AzNetAppFilesPool', 'Remove-AzNetAppFilesAccount')
 }
 
-$script:RequiredAzModuleMapByMode = [ordered]@{
-    'Base'           = $script:RequiredAzModuleMap
+$script:DefaultRequiredAzModuleMapByMode = [ordered]@{
+    'Base'           = $script:DefaultRequiredAzModuleMap
     'Tier1Preflight' = [ordered]@{
         'Az.Accounts'            = @('Disable-AzContextAutosave', 'Connect-AzAccount', 'Set-AzContext', 'Get-AzContext', 'Get-AzTenant', 'Get-AzSubscription', 'Invoke-AzRestMethod')
         'Az.Resources'           = @('Get-AzResourceGroup', 'Get-AzResource', 'Get-AzResourceProvider', 'Get-AzRoleAssignment')
@@ -97,8 +98,11 @@ $script:RequiredAzModuleMapByMode = [ordered]@{
         'Az.Network'               = @('Get-AzFirewall', 'Set-AzFirewall', 'Get-AzVirtualNetwork', 'Get-AzVirtualNetworkPeering', 'Get-AzPublicIpAddress', 'Get-AzFirewallPolicy')
         'Az.DesktopVirtualization' = @('Get-AzWvdSessionHost', 'Update-AzWvdSessionHost', 'Get-AzWvdUserSession', 'Get-AzWvdScalingPlan', 'Update-AzWvdScalingPlan')
     }
-    'Teardown'       = $script:RequiredAzModuleMap
+    'Teardown'       = $script:DefaultRequiredAzModuleMap
 }
+
+$script:RequiredAzModuleMap = $script:DefaultRequiredAzModuleMap
+$script:RequiredAzModuleMapByMode = $script:DefaultRequiredAzModuleMapByMode
 
 $script:CoreResourceProviders = @(
     'Microsoft.DesktopVirtualization',
@@ -886,6 +890,227 @@ function Get-ProbeContract {
         Contract   = $probeContract
     }
     return $probeContract
+}
+
+function Get-DeployAzModulesManifest {
+    <#
+    .SYNOPSIS
+    Loads and validates contracts/az-modules.json (or falls back when absent in isolated copies).
+    #>
+    [CmdletBinding()]
+    param(
+        [string]$RepoRoot,
+        [string]$AzModulesPath,
+        [switch]$ForceReload
+    )
+
+    $explicitPath = -not [string]::IsNullOrWhiteSpace($AzModulesPath)
+    $resolvedRoot = $null
+    $candidatePath = $null
+
+    if ($explicitPath) {
+        $candidatePath = Assert-SafeLocalPath -Path $AzModulesPath -Purpose 'AzModulesManifest'
+        if (-not (Test-Path -LiteralPath $candidatePath -PathType Leaf)) {
+            throw "E_AZ_MODULES_INTEGRITY: Az modules manifest not found at '$candidatePath'."
+        }
+        $baseDir = if (-not [string]::IsNullOrWhiteSpace($RepoRoot)) {
+            Assert-SafeLocalPath -Path $RepoRoot -Purpose 'RepoRoot'
+        }
+        else {
+            ''
+        }
+        Assert-NoReparsePointInSubtree -BasePath $baseDir -TargetPath $candidatePath
+    }
+    else {
+        $rawRoot = Get-RepoRootPath -RepoRoot $RepoRoot
+        $resolvedRoot = Assert-SafeLocalPath -Path $rawRoot -Purpose 'RepoRoot'
+        $contractsDir = Join-Path $resolvedRoot 'contracts'
+        if (Test-Path -LiteralPath $contractsDir) {
+            Assert-NoReparsePointInSubtree -BasePath $resolvedRoot -TargetPath $contractsDir
+        }
+        $candidatePath = [System.IO.Path]::GetFullPath((Join-Path $contractsDir 'az-modules.json'))
+        if (-not (Test-Path -LiteralPath $candidatePath)) {
+            return [pscustomobject]@{
+                Source                    = 'built-in-fallback'
+                Path                      = $null
+                Schema                    = 'avd-deploy-az-modules/v1'
+                ExcludedModules           = @('Az.ResourceGraph')
+                Modules                   = $null
+                DeployModes               = $null
+                RequiredAzModuleMap       = $script:DefaultRequiredAzModuleMap
+                RequiredAzModuleMapByMode = $script:DefaultRequiredAzModuleMapByMode
+            }
+        }
+        if (-not (Test-Path -LiteralPath $candidatePath -PathType Leaf)) {
+            throw "E_AZ_MODULES_INTEGRITY: expected regular file at '$candidatePath'."
+        }
+        Assert-NoReparsePointInSubtree -BasePath $resolvedRoot -TargetPath $candidatePath
+    }
+
+    $resolvedPath = [System.IO.Path]::GetFullPath($candidatePath)
+    $cmpMode = if ($IsWindows) { [System.StringComparison]::OrdinalIgnoreCase } else { [System.StringComparison]::Ordinal }
+    if (-not $ForceReload -and $null -ne $script:CachedAzModulesManifest -and [string]::Equals([string]$script:CachedAzModulesManifest.Path, $resolvedPath, $cmpMode)) {
+        return $script:CachedAzModulesManifest
+    }
+
+    $doc = Read-DeployJsonSafe -Path $resolvedPath
+    if ($doc -isnot [System.Collections.IDictionary]) {
+        throw "E_AZ_MODULES_INTEGRITY: '$resolvedPath' must be a JSON object."
+    }
+    if (-not $doc.Contains('schema') -or ([string]$doc['schema'] -cne 'avd-deploy-az-modules/v1')) {
+        throw "E_AZ_MODULES_INTEGRITY: '$resolvedPath' schema must be 'avd-deploy-az-modules/v1'."
+    }
+    if (-not $doc.Contains('excludedModules') -or $null -eq $doc['excludedModules'] -or ($doc['excludedModules'] -is [string]) -or ($doc['excludedModules'] -is [System.Collections.IDictionary]) -or ($doc['excludedModules'] -isnot [System.Collections.IEnumerable])) {
+        throw "E_AZ_MODULES_INTEGRITY: '$resolvedPath' must define an 'excludedModules' array."
+    }
+
+    $excludedSet = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+    $excludedList = [System.Collections.Generic.List[string]]::new()
+    foreach ($ex in $doc['excludedModules']) {
+        $exName = [string]$ex
+        if ([string]::IsNullOrWhiteSpace($exName)) {
+            throw "E_AZ_MODULES_INTEGRITY: '$resolvedPath' excludedModules contains an empty entry."
+        }
+        if ($excludedSet.Add($exName)) {
+            $excludedList.Add($exName)
+        }
+    }
+    if (-not $excludedSet.Contains('Az.ResourceGraph')) {
+        throw "E_AZ_MODULES_INTEGRITY: '$resolvedPath' must explicitly exclude 'Az.ResourceGraph'."
+    }
+
+    if (-not $doc.Contains('modules') -or $doc['modules'] -isnot [System.Collections.IDictionary] -or $doc['modules'].Count -eq 0) {
+        throw "E_AZ_MODULES_INTEGRITY: '$resolvedPath' must define a non-empty 'modules' map."
+    }
+    $modulesDoc = $doc['modules']
+
+    $requiredMap = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::Ordinal)
+    $validDeployScopes = @('required', 'ops-helper', 'none')
+    $validValidatorScopes = @('required', 'optional', 'none')
+
+    foreach ($entry in $modulesDoc.GetEnumerator()) {
+        $modName = [string]$entry.Key
+        if ([string]::IsNullOrWhiteSpace($modName)) {
+            throw "E_AZ_MODULES_INTEGRITY: empty module name in '$resolvedPath'."
+        }
+        if ($modName -ieq 'Az.ResourceGraph' -or $excludedSet.Contains($modName)) {
+            throw "E_AZ_MODULES_INTEGRITY: disallowed excluded module '$modName' present in '$resolvedPath'."
+        }
+        $meta = $entry.Value
+        if ($meta -isnot [System.Collections.IDictionary]) {
+            throw "E_AZ_MODULES_INTEGRITY: module '$modName' in '$resolvedPath' must be an object."
+        }
+        foreach ($reqKey in @('pinnedVersion', 'minVersion', 'maxVersion', 'deploy', 'avdInspectValidator', 'commands')) {
+            if (-not $meta.Contains($reqKey)) {
+                throw "E_AZ_MODULES_INTEGRITY: module '$modName' missing required key '$reqKey' in '$resolvedPath'."
+            }
+        }
+        $pinText = [string]$meta['pinnedVersion']
+        $minText = [string]$meta['minVersion']
+        $maxText = [string]$meta['maxVersion']
+        foreach ($vText in @($pinText, $minText, $maxText)) {
+            if ($vText -cnotmatch '\A\d+\.\d+\.\d+\z') {
+                throw "E_AZ_MODULES_INTEGRITY: module '$modName' has non-SemVer version '$vText' in '$resolvedPath'."
+            }
+        }
+        try {
+            $pinVer = [version]$pinText
+            $minVer = [version]$minText
+            $maxVer = [version]$maxText
+        }
+        catch {
+            throw "E_AZ_MODULES_INTEGRITY: module '$modName' version component overflow in '$resolvedPath'."
+        }
+        if ($pinVer -lt $minVer -or $pinVer -gt $maxVer) {
+            throw "E_AZ_MODULES_INTEGRITY: module '$modName' pinnedVersion '$pinText' outside [$minText, $maxText] in '$resolvedPath'."
+        }
+
+        $deployScope = [string]$meta['deploy']
+        if ($deployScope -cnotin $validDeployScopes) {
+            throw "E_AZ_MODULES_INTEGRITY: module '$modName' has invalid deploy scope '$deployScope' in '$resolvedPath'."
+        }
+        $validatorScope = [string]$meta['avdInspectValidator']
+        if ($validatorScope -cnotin $validValidatorScopes) {
+            throw "E_AZ_MODULES_INTEGRITY: module '$modName' has invalid avdInspectValidator scope '$validatorScope' in '$resolvedPath'."
+        }
+
+        $rawCmds = $meta['commands']
+        if ($null -eq $rawCmds -or ($rawCmds -is [string]) -or ($rawCmds -is [System.Collections.IDictionary]) -or ($rawCmds -isnot [System.Collections.IEnumerable])) {
+            throw "E_AZ_MODULES_INTEGRITY: module '$modName' commands must be an array in '$resolvedPath'."
+        }
+        $cmdList = [System.Collections.Generic.List[string]]::new()
+        foreach ($c in $rawCmds) {
+            $cStr = [string]$c
+            if ([string]::IsNullOrWhiteSpace($cStr)) {
+                throw "E_AZ_MODULES_INTEGRITY: module '$modName' contains an empty command name in '$resolvedPath'."
+            }
+            $cmdList.Add($cStr)
+        }
+        if ($deployScope -ceq 'required') {
+            if ($cmdList.Count -eq 0) {
+                throw "E_AZ_MODULES_INTEGRITY: required deploy module '$modName' must list at least one command in '$resolvedPath'."
+            }
+            $requiredMap[$modName] = $cmdList.ToArray()
+        }
+    }
+
+    if ($requiredMap.Count -eq 0) {
+        throw "E_AZ_MODULES_INTEGRITY: '$resolvedPath' defines zero deploy='required' modules."
+    }
+
+    if (-not $doc.Contains('deployModes') -or $doc['deployModes'] -isnot [System.Collections.IDictionary]) {
+        throw "E_AZ_MODULES_INTEGRITY: '$resolvedPath' must define a 'deployModes' object."
+    }
+    $deployModesDoc = $doc['deployModes']
+    $byMode = [ordered]@{
+        'Base' = $requiredMap
+    }
+    foreach ($modeName in @('Tier1Preflight', 'Tier2Probe', 'Lifecycle')) {
+        if (-not $deployModesDoc.Contains($modeName) -or $deployModesDoc[$modeName] -isnot [System.Collections.IDictionary] -or $deployModesDoc[$modeName].Count -eq 0) {
+            throw "E_AZ_MODULES_INTEGRITY: '$resolvedPath' deployModes missing non-empty '$modeName'."
+        }
+        $modeMap = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::Ordinal)
+        foreach ($mEntry in $deployModesDoc[$modeName].GetEnumerator()) {
+            $mName = [string]$mEntry.Key
+            if ($mName -ieq 'Az.ResourceGraph' -or $excludedSet.Contains($mName)) {
+                throw "E_AZ_MODULES_INTEGRITY: disallowed excluded module '$mName' in deployModes.$modeName in '$resolvedPath'."
+            }
+            if (-not $modulesDoc.Contains($mName)) {
+                throw "E_AZ_MODULES_INTEGRITY: deployModes.$modeName references unknown module '$mName' in '$resolvedPath'."
+            }
+            $mCmds = $mEntry.Value
+            if ($null -eq $mCmds -or ($mCmds -is [string]) -or ($mCmds -isnot [System.Collections.IEnumerable])) {
+                throw "E_AZ_MODULES_INTEGRITY: deployModes.$modeName.$mName commands must be an array in '$resolvedPath'."
+            }
+            $mCmdList = [System.Collections.Generic.List[string]]::new()
+            foreach ($mc in $mCmds) {
+                $mcStr = [string]$mc
+                if ([string]::IsNullOrWhiteSpace($mcStr)) {
+                    throw "E_AZ_MODULES_INTEGRITY: deployModes.$modeName.$mName contains an empty command in '$resolvedPath'."
+                }
+                $mCmdList.Add($mcStr)
+            }
+            if ($mCmdList.Count -eq 0) {
+                throw "E_AZ_MODULES_INTEGRITY: deployModes.$modeName.$mName must list at least one command in '$resolvedPath'."
+            }
+            $modeMap[$mName] = $mCmdList.ToArray()
+        }
+        $byMode[$modeName] = $modeMap
+    }
+    $byMode['Teardown'] = $requiredMap
+
+    $manifestObj = [pscustomobject]@{
+        Source                    = 'manifest'
+        Path                      = $resolvedPath
+        Schema                    = 'avd-deploy-az-modules/v1'
+        ExcludedModules           = $excludedList.ToArray()
+        Modules                   = $modulesDoc
+        DeployModes               = $deployModesDoc
+        RequiredAzModuleMap       = $requiredMap
+        RequiredAzModuleMapByMode = $byMode
+    }
+    $script:CachedAzModulesManifest = $manifestObj
+    return $manifestObj
 }
 
 function Test-RequiredAzCommands {
@@ -14368,10 +14593,15 @@ function Invoke-FederalAvdResumePaused {
 
 #endregion
 
+$script:InitialAzModulesManifest = Get-DeployAzModulesManifest
+$script:RequiredAzModuleMap = $script:InitialAzModulesManifest.RequiredAzModuleMap
+$script:RequiredAzModuleMapByMode = $script:InitialAzModulesManifest.RequiredAzModuleMapByMode
+
 Export-ModuleMember -Function @(
     'ConvertTo-ByoDeployerHandoff',
     'Get-DeployContract',
     'Get-DeployContractRegex',
+    'Get-DeployAzModulesManifest',
     'Test-RequiredAzCommands',
     'Resolve-DeployExitCodePrecedence',
     'Assert-SafeLocalPath',
