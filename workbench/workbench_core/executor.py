@@ -34,6 +34,7 @@ from .audit import (
 )
 from .jcs import compute_local_l2_plan_hash64, verify_plan_hash64
 from .profiles import default_tenant_hash
+from .witness import WitnessStore, resolve_witness_policy, validate_witness_override
 
 MAX_PLAN_TTL_MINUTES = 15
 
@@ -66,6 +67,12 @@ class ConfirmationError(PermissionError):
     """Raised with HTTP 403 semantics when confirmation fails or contains unsafe characters."""
 
     http_status = 403
+
+
+class WitnessBlockedError(PlanConflictError):
+    """Raised with HTTP 409 semantics when the Cross-Family Witness Gate blocks execution."""
+
+    http_status = 409
 
 
 def _parse_iso_utc(raw: str) -> datetime:
@@ -211,6 +218,9 @@ class LocalL2Executor:
         f1_builder: Callable[..., dict[str, Any]] | None = None,
         loopback_origin: str = "http://127.0.0.1:0",
         now_fn: Callable[[], datetime] | None = None,
+        witness_enabled: bool = False,
+        witness_store: WitnessStore | None = None,
+        witness_policy_overrides: Mapping[str, str] | None = None,
     ) -> None:
         self.fabric = fabric
         self.audit_log = audit_log
@@ -221,6 +231,9 @@ class LocalL2Executor:
         self.f1_builder = f1_builder
         self.loopback_origin = loopback_origin.rstrip("/")
         self._now = now_fn or (lambda: datetime.now(UTC))
+        self.witness_enabled = bool(witness_enabled)
+        self.witness_store = witness_store
+        self.witness_policy_overrides = dict(witness_policy_overrides or {})
         self._state_lock = threading.RLock()
         self._pending_plans: dict[str, dict[str, Any]] = {}
         self._pending_etags: dict[str, str | None] = {}
@@ -495,6 +508,7 @@ class LocalL2Executor:
         operator_confirmed: bool = False,
         expected_plan_hash64: str | None = None,
         if_match: str | None = None,
+        witness_override: Mapping[str, Any] | None = None,
     ) -> dict[str, Any]:
         """Verify all invariants, re-read live preconditions, log pre-dispatch intent, execute, and verify."""
         action_id = str(plan.get("actionId") or "")
@@ -546,6 +560,42 @@ class LocalL2Executor:
             confirm_input=confirm_input,
             operator_confirmed=operator_confirmed,
         )
+
+        # 4.5. Cross-Family Witness Gate (Phase 2; fail-closed, deterministic gate non-overridable)
+        effective_witness_enabled = self.witness_enabled or bool(active_profile.get("witnessEnabled"))
+        policy = resolve_witness_policy(plan, policy_overrides=self.witness_policy_overrides)
+        verdict = (
+            self.witness_store.load_verdict(active_pid, recomputed_hash)
+            if self.witness_store is not None
+            else None
+        )
+        if verdict is not None and not verify_plan_hash64(str(verdict.get("planHash64") or ""), recomputed_hash):
+            raise WitnessBlockedError("witness-planHash64-mismatch")
+        if effective_witness_enabled and policy == "required" and verdict is None:
+            raise WitnessBlockedError("witness-required")
+        if verdict is not None:
+            if verdict.get("deterministicGatePassed") is False:
+                raise WitnessBlockedError("witness-deterministic-gate-failed")
+            verdict_state = str(verdict.get("verdict") or "error")
+            requires_override = verdict_state == "dissent" or (
+                effective_witness_enabled and policy == "required" and verdict_state == "error"
+            )
+            if requires_override:
+                try:
+                    override_reason = validate_witness_override(
+                        witness_override,
+                        expected_witness_id=str(verdict.get("witnessId") or ""),
+                        expected_plan_hash64=recomputed_hash,
+                    )
+                except (ValueError, TypeError) as exc:
+                    raise WitnessBlockedError(f"witness-{verdict_state}-blocked: {exc}") from exc
+                self.audit_log.append_witness_override(
+                    plan_hash64=recomputed_hash,
+                    witness_id=str(verdict.get("witnessId") or ""),
+                    operator=str(plan.get("operator") or ""),
+                    reason=override_reason,
+                    verdict=verdict_state,
+                )
 
         # 5. Single-use jti replay protection (409; persisted across processes when state_dir is configured)
         jti = str(plan.get("jti") or "")

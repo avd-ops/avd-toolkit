@@ -393,7 +393,7 @@ class McpPhaseBConformanceTests(unittest.TestCase):
         self.assertFalse(plugin["dynamic_discovery"])
         self.assertEqual(agent["capabilities"], [])
         self.assertEqual({f["name"] for f in plugin["functions"]}, set(tools.TOOL_SPECS.keys()))
-        self.assertEqual(len(plugin["functions"]), 14)
+        self.assertEqual(len(plugin["functions"]), 16)
         self.assertFalse(plugin["runtimes"][0]["spec"]["dcr_enabled"])
 
         # Governance configs include interactive-harness
@@ -511,7 +511,7 @@ class McpPhaseBConformanceTests(unittest.TestCase):
             headers={"X-MS-CLIENT-PRINCIPAL": harness_hdr, "MCP-Protocol-Version": "2026-07-28"},
         )
         self.assertEqual(st, 200)
-        self.assertEqual(len(json.loads(raw.decode("utf-8"))["result"]["tools"]), 14)
+        self.assertEqual(len(json.loads(raw.decode("utf-8"))["result"]["tools"]), 16)
 
         # tools/call stamps requestedBy == oid and callerProfile == interactive-harness
         st, _, raw = _http_req(

@@ -1739,7 +1739,10 @@ class WorkbenchAdapterFabric:
         sleep_fn: Callable[[float], None] = time.sleep,
         cli_runner: Callable[..., subprocess.CompletedProcess[str]] = run_cli_argv,
         f1_builder: Callable[..., dict[str, Any]] | None = None,
+        utcm_client: Any = None,
     ) -> None:
+        self.token_broker = token_broker
+        self.utcm_client = utcm_client
         common = {
             "token_broker": token_broker,
             "transport": transport,
@@ -1934,3 +1937,12 @@ class WorkbenchAdapterFabric:
             "planeSections": {p: sections[p] for p in enabled if p in sections},
             "availableActions": available,
         }
+
+    def collect_utcm_drifts(self, profile: Mapping[str, Any], *, top: int = MAX_ODATA_TOP) -> dict[str, Any]:
+        """Collect read-only Commercial Graph UTCM drifts (zero-HTTP unsupported-cloud on USGov)."""
+        if self.utcm_client is not None:
+            return self.utcm_client.collect_drifts(profile, token_broker=self.token_broker, top=top)
+        from .utcm import UtcmDriftClient
+
+        client = UtcmDriftClient()
+        return client.collect_drifts(profile, token_broker=self.token_broker, top=top)

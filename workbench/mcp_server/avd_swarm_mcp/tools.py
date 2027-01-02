@@ -1,8 +1,8 @@
 # Community research project. Use at your own risk. No warranty. Provided as is; not affiliated with the author's employer or Microsoft.
-"""Frozen 14-tool allowlist, 7 Resources, 8 MCP App UI Resources, and 9 Prompts for `avd-swarm-mcp` (mcp-server-spec.md section 4).
+"""Frozen 16-tool allowlist, 7 Resources, 8 MCP App UI Resources, and 9 Prompts for `avd-swarm-mcp` (mcp-server-spec.md section 4).
 
 Invariants:
-- Positive frozen allowlist of EXACTLY 14 approved tools enforced at startup AND at `tools/call` dispatch.
+- Positive frozen allowlist of EXACTLY 16 approved tools enforced at startup AND at `tools/call` dispatch.
 - Zero Azure control-/data-plane mutations and zero L1 containment triggers.
 - Every Tool, Resource, and Prompt passes through: kill-switch check -> recursive forbidden-key rejection ->
   egress chokepoint (Ghost Trap exclusion, HMAC/secret scrubbing, F4 UX guard, nonce framing) ->
@@ -662,6 +662,49 @@ TOOL_SPECS: dict[str, dict[str, Any]] = {
             },
         },
     },
+    "avd_witness_evaluate": {
+        "schemaVersion": "witness-verdict/v1",
+        "uiResourceUri": "ui://avd-workbench/plan",
+        "category": "read",
+        "sideEffects": "none",
+        "annotations": {
+            "readOnlyHint": True,
+            "destructiveHint": False,
+            "idempotentHint": True,
+            "openWorldHint": False,
+        },
+        "description": "Run cold deterministic-first Cross-Family Witness Gate evaluation on a proposed local-l2-plan/v1 (read-only, approvable=false).",
+        "inputSchema": {
+            "type": "object",
+            "additionalProperties": False,
+            "required": ["plan"],
+            "properties": {
+                "plan": {"type": "object"},
+                "proposerModelFamily": {"type": "string", "maxLength": 64},
+            },
+        },
+    },
+    "avd_utcm_drift_get": {
+        "schemaVersion": "five-plane-posture/v1",
+        "uiResourceUri": "ui://avd-workbench/posture",
+        "category": "read",
+        "sideEffects": "none",
+        "annotations": {
+            "readOnlyHint": True,
+            "destructiveHint": False,
+            "idempotentHint": True,
+            "openWorldHint": False,
+        },
+        "description": "Read Commercial Microsoft Graph UTCM configuration drift summary (returns unsupported-cloud on USGov with zero HTTP calls).",
+        "inputSchema": {
+            "type": "object",
+            "additionalProperties": False,
+            "properties": {
+                "cloud": {"type": "string", "enum": ["commercial", "usgov-gcc", "usgov-gcchigh", "usgov-dod"]},
+                "top": {"type": "integer", "minimum": 1, "maximum": 25},
+            },
+        },
+    },
 }
 
 _PHASE1_FLAGSHIP_ACTIONS: tuple[str, ...] = (
@@ -677,7 +720,7 @@ _PHASE1_PLANE_KEYS: tuple[str, ...] = ("azure", "avd", "entra", "intune", "m365"
 _FORBIDDEN_COMMIT_TOOL_TOKENS: tuple[str, ...] = ("execute", "apply", "approve", "commit")
 
 FROZEN_TOOL_ALLOWLIST: frozenset[str] = frozenset(TOOL_SPECS.keys())
-assert len(FROZEN_TOOL_ALLOWLIST) == 14, "Frozen allowlist must contain exactly 14 tools"
+assert len(FROZEN_TOOL_ALLOWLIST) == 16, "Frozen allowlist must contain exactly 16 tools"
 assert not any(
     tok in name for name in FROZEN_TOOL_ALLOWLIST for tok in _FORBIDDEN_COMMIT_TOOL_TOKENS
 ), "Zero execute/apply/approve/commit tools permitted in FROZEN_TOOL_ALLOWLIST"
@@ -950,7 +993,7 @@ def _build_approval_route(plan_id: str) -> str:
 
 
 class AvdSwarmMcpCore:
-    """Shared Phase A stdio MCP server core (zero Azure writes, frozen 14-tool allowlist)."""
+    """Shared Phase A stdio MCP server core (zero Azure writes, frozen 16-tool allowlist)."""
 
     def __init__(
         self,
@@ -991,9 +1034,9 @@ class AvdSwarmMcpCore:
         self._proposal_timestamps: list[float] = []
         self._session_proposals = 0
 
-        # Startup assertion: verify positive frozen 14-tool allowlist and zero commit tools.
-        if frozenset(TOOL_SPECS.keys()) != FROZEN_TOOL_ALLOWLIST or len(TOOL_SPECS) != 14:
-            raise RuntimeError("Startup check failed: tool registry does not match frozen 14-tool allowlist.")
+        # Startup assertion: verify positive frozen 16-tool allowlist and zero commit tools.
+        if frozenset(TOOL_SPECS.keys()) != FROZEN_TOOL_ALLOWLIST or len(TOOL_SPECS) != 16:
+            raise RuntimeError("Startup check failed: tool registry does not match frozen 16-tool allowlist.")
         if any(tok in name for name in FROZEN_TOOL_ALLOWLIST for tok in _FORBIDDEN_COMMIT_TOOL_TOKENS):
             raise RuntimeError("Startup check failed: execute/apply/approve/commit tool found in allowlist.")
 
@@ -1361,7 +1404,7 @@ class AvdSwarmMcpCore:
         # 1. Positive frozen allowlist check BEFORE anything else.
         if tool_name not in FROZEN_TOOL_ALLOWLIST:
             raise ToolExecutionError(
-                f"Tool {tool_name!r} is not in the frozen 14-tool allowlist (default deny).",
+                f"Tool {tool_name!r} is not in the frozen 16-tool allowlist (default deny).",
                 code=-32002,
             )
         if tool_name == "avd_workload_model" and not workload_placement_enabled():
@@ -1412,6 +1455,8 @@ class AvdSwarmMcpCore:
             "avd_workload_model": self._tool_workload_model,
             "avd_five_plane_posture_get": self._tool_five_plane_posture_get,
             "avd_entity_360_get": self._tool_entity_360_get,
+            "avd_witness_evaluate": self._tool_witness_evaluate,
+            "avd_utcm_drift_get": self._tool_utcm_drift_get,
         }
         result = handlers[tool_name](args)
         if requested_by is not None:
@@ -2857,5 +2902,97 @@ class AvdSwarmMcpCore:
         wrapped["_meta"] = {
             "approvable": False,
             "io.avd-ops/approvable": False,
+        }
+        return wrapped
+
+    def _tool_witness_evaluate(self, args: dict[str, Any]) -> dict[str, Any]:
+        plan_obj = args.get("plan")
+        if not isinstance(plan_obj, Mapping):
+            raise InputValidationError("avd_witness_evaluate requires a JSON object 'plan'")
+        proposer_family = args.get("proposerModelFamily")
+        wb_root = self.repo_root
+        if str(wb_root) not in sys.path:
+            sys.path.insert(0, str(wb_root))
+        from workbench_core.witness import WitnessGate  # type: ignore[import-not-found]
+
+        gate = WitnessGate(contracts_dir=self.repo_root / "contracts")
+        verdict = gate.evaluate_plan(
+            plan_obj,
+            proposer_model_family=str(proposer_family) if isinstance(proposer_family, str) and proposer_family.strip() else None,
+        )
+        wrapped = self._wrap_artifact(
+            schema_version="witness-verdict/v1",
+            artifact_id=f"art-{verdict['witnessId']}",
+            layer=2,
+            payload=verdict,
+            provenance=[
+                {
+                    "source": "witness-gate",
+                    "ref": verdict["witnessId"],
+                    "sha256Prefix": verdict["planHash64"][:12],
+                }
+            ],
+            headline=f"Witness verdict {verdict['verdict']} ({verdict['modelFamily']}) for plan {verdict['planHash64'][:12]}...",
+        )
+        wrapped["_meta"] = {
+            "approvable": False,
+            "io.avd-ops/approvable": False,
+        }
+        return wrapped
+
+    def _tool_utcm_drift_get(self, args: dict[str, Any]) -> dict[str, Any]:
+        cloud = str(args.get("cloud") or "commercial")
+        top = int(args.get("top") or 25)
+        wb_root = self.repo_root
+        if str(wb_root) not in sys.path:
+            sys.path.insert(0, str(wb_root))
+        from workbench_core.utcm import UtcmDriftClient  # type: ignore[import-not-found]
+
+        client = UtcmDriftClient()
+        drift_res = client.collect_drifts({"cloud": cloud, "profileId": "mcp-readonly"}, top=top)
+        now_utc = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+        plane_status = "unsupported-cloud" if cloud != "commercial" else (
+            "ok" if drift_res["status"] == "ok" else (
+                "missing-scope" if drift_res["status"] == "missing-scope" else "degraded"
+            )
+        )
+        planes: dict[str, Any] = {}
+        for pk in _PHASE1_PLANE_KEYS:
+            is_utcm_plane = pk in ("entra", "intune", "m365")
+            planes[pk] = {
+                "status": plane_status if is_utcm_plane else "ok",
+                "collectedAtUtc": now_utc,
+                "gapCount": int(drift_res["byPlane"].get(pk, 0)) if is_utcm_plane else 0,
+                "degradedReason": drift_res.get("degradedReason") if is_utcm_plane else None,
+                "summaryCounters": (
+                    {"utcmActiveDrifts": int(drift_res["activeCount"]), "utcmStatus": drift_res["status"]}
+                    if pk == "m365"
+                    else {}
+                ),
+            }
+        payload = {
+            "profileId": "mcp-readonly",
+            "cloud": cloud,
+            "tenantHash": hashlib.sha256(f"mcp-utcm:{cloud}".encode("utf-8")).hexdigest(),
+            "collectedAtUtc": now_utc,
+            "planes": planes,
+        }
+        wrapped = self._wrap_artifact(
+            schema_version="five-plane-posture/v1",
+            artifact_id=f"art-utcm-{cloud}",
+            layer=0,
+            payload=payload,
+            provenance=[
+                {
+                    "source": "utcm-drift",
+                    "ref": f"utcm:{cloud}",
+                    "sha256Prefix": payload["tenantHash"][:12],
+                }
+            ],
+            headline=f"UTCM drift ({cloud}): status={drift_res['status']}, activeCount={drift_res['activeCount']}.",
+        )
+        wrapped["_meta"] = {
+            "utcm": drift_res,
+            "approvable": False,
         }
         return wrapped

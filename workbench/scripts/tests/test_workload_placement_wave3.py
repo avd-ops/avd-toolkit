@@ -150,14 +150,14 @@ class _HtmlSecurityAuditor(HTMLParser):
 
 class G1AllowlistAndSchemaTests(unittest.TestCase):
     def test_counts_and_read_only_metadata(self) -> None:
-        self.assertEqual(len(tools.FROZEN_TOOL_ALLOWLIST), 14)
+        self.assertEqual(len(tools.FROZEN_TOOL_ALLOWLIST), 16)
         self.assertIn("avd_workload_model", tools.FROZEN_TOOL_ALLOWLIST)
         self.assertEqual(len(tools.UI_RESOURCE_SPECS), 8)
         self.assertEqual(len(mcp_apps.SAMPLE_APP_SCHEMA_VERSIONS), 8)
 
         registry = contracts.ArtifactSchemaRegistry(ROOT)
         schema_enum = registry.envelope_schema["properties"]["schemaVersion"]["enum"]
-        self.assertEqual(len(schema_enum), 16)
+        self.assertEqual(len(schema_enum), 17)
         self.assertIn("workload-placement/v1", schema_enum)
         self.assertIn("workload-placement/v1", registry.payload_schemas)
 
@@ -169,7 +169,7 @@ class G1AllowlistAndSchemaTests(unittest.TestCase):
         self.assertIs(spec["annotations"]["destructiveHint"], False)
 
         plugin = json.loads((ROOT / "adapters/m365-copilot/ai-plugin.json").read_text(encoding="utf-8"))
-        self.assertEqual(len(plugin["functions"]), 14)
+        self.assertEqual(len(plugin["functions"]), 16)
         self.assertIn("avd_workload_model", {f["name"] for f in plugin["functions"]})
 
         with tempfile.TemporaryDirectory() as tmp:
@@ -182,7 +182,7 @@ class G1AllowlistAndSchemaTests(unittest.TestCase):
                 workload_clock=lambda: _PRICED_AT_DT,
             )
             listed = {t["name"]: t for t in core.list_tools()}
-            self.assertEqual(len(listed), 14)
+            self.assertEqual(len(listed), 16)
             self.assertEqual(listed["avd_workload_model"]["_meta"]["sideEffects"], "none")
             self.assertIs(listed["avd_workload_model"]["annotations"]["readOnlyHint"], True)
 
@@ -1184,7 +1184,7 @@ class G8SlashRouterAndFeatureFlagTests(unittest.TestCase):
         with mock.patch.dict(os.environ, {"AVD_WORKLOAD_PLACEMENT": "0"}):
             # 1. MCP list_tools / call_tool / list_resources / read_resource hide & disable placement
             listed_names = {t["name"] for t in self.state.mcp_core.list_tools()}
-            self.assertEqual(len(listed_names), 13)
+            self.assertEqual(len(listed_names), 15)
             self.assertNotIn("avd_workload_model", listed_names)
             with self.assertRaises(tools.ToolExecutionError) as exc_tool:
                 self.state.mcp_core.call_tool("avd_workload_model", _valid_intake_args())

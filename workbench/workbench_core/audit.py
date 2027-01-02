@@ -218,6 +218,36 @@ class AuditLog:
         """Append a terminal local-l2-execution/v1 record after execution and verification."""
         return self._append_record(execution_record)
 
+    def append_witness_verdict(self, verdict: Mapping[str, Any]) -> dict[str, Any]:
+        """Append a secret-stripped witness-verdict/v1 audit record."""
+        record = {
+            "entryType": "witness-verdict",
+            "recordedAtUtc": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "witness": dict(verdict),
+        }
+        return self._append_record(record)
+
+    def append_witness_override(
+        self,
+        *,
+        plan_hash64: str,
+        witness_id: str,
+        operator: str,
+        reason: str,
+        verdict: str,
+    ) -> dict[str, Any]:
+        """Append an explicit human override record when overriding a non-deterministic witness dissent/error."""
+        record = {
+            "entryType": "witness-override",
+            "planHash64": plan_hash64,
+            "witnessId": witness_id,
+            "operator": operator,
+            "verdict": verdict,
+            "reason": reason,
+            "recordedAtUtc": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        }
+        return self._append_record(record)
+
     def read_entries(self, *, limit: int = 100) -> list[dict[str, Any]]:
         with self._lock:
             _assert_no_ads_or_reparse(self.log_path)

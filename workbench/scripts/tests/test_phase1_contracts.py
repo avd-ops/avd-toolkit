@@ -290,10 +290,10 @@ class Phase1ArtifactSchemaTests(unittest.TestCase):
     def setUp(self) -> None:
         self.registry = contracts.ArtifactSchemaRegistry(ROOT)
 
-    def test_envelope_registers_all_16_schemas(self) -> None:
+    def test_envelope_registers_all_17_schemas(self) -> None:
         enum_values = self.registry.envelope_schema["properties"]["schemaVersion"]["enum"]
-        self.assertEqual(len(enum_values), 16)
-        for schema_version in PHASE1_SCHEMA_VERSIONS:
+        self.assertEqual(len(enum_values), 17)
+        for schema_version in (*PHASE1_SCHEMA_VERSIONS, "witness-verdict/v1"):
             self.assertIn(schema_version, enum_values)
             self.assertIn(schema_version, self.registry.payload_schemas)
 

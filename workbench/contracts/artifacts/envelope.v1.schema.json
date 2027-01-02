@@ -36,7 +36,8 @@
         "five-plane-posture/v1",
         "entity-360/v1",
         "local-l2-plan/v1",
-        "local-l2-execution/v1"
+        "local-l2-execution/v1",
+        "witness-verdict/v1"
       ]
     },
     "artifactId": {
