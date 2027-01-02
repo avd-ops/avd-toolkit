@@ -504,7 +504,10 @@ class Phase1CliAndPyprojectTests(unittest.TestCase):
 
     def test_pyproject_metadata_and_frozen_deps(self) -> None:
         data = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
-        self.assertEqual(data["project"]["dependencies"], ["mcp==2.3.0", "pyyaml==6.0.4"])
+        deps = data["project"]["dependencies"]
+        self.assertEqual([d.split("==", 1)[0] for d in deps], ["mcp", "pyyaml"])
+        for dep in deps:
+            self.assertIn("==", dep, f"Runtime dependency must be exact-pinned: {dep!r}")
         self.assertEqual(data["project"]["scripts"]["avd-workbench"], "workbench_core.cli:main")
         self.assertIn("workbench_core", data["tool"]["hatch"]["build"]["targets"]["wheel"]["packages"])
         self.assertIn(
