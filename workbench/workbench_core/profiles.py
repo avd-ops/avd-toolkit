@@ -273,8 +273,8 @@ def validate_tenant_profile(profile: dict[str, Any], contracts_dir: Path | None 
     return dict(profile)
 
 
-def validate_local_ollama_url(url: str) -> str:
-    """Strictly validate a local-ollama endpoint URL (http only, literal 127.0.0.1 or [::1], no userinfo)."""
+def _normalize_local_ollama_parts(url: str) -> tuple[str, int | None]:
+    """Validate and return (literal_loopback_host, optional_port) for local-ollama."""
     if not isinstance(url, str) or not url.strip():
         raise LocalOllamaUrlError("local-ollama URL must be a non-empty string")
     candidate = url.strip()
@@ -287,6 +287,8 @@ def validate_local_ollama_url(url: str) -> str:
         raise LocalOllamaUrlError("local-ollama URL must not contain userinfo")
     if parsed.query or parsed.fragment:
         raise LocalOllamaUrlError("local-ollama URL must not contain query or fragment")
+    if parsed.path not in ("", "/", "/api/tags"):
+        raise LocalOllamaUrlError(f"local-ollama path must be empty, '/', or '/api/tags', got {parsed.path!r}")
 
     netloc = parsed.netloc
     if not netloc:
@@ -299,25 +301,39 @@ def validate_local_ollama_url(url: str) -> str:
         rest = netloc[end_bracket + 1 :]
         if raw_host != "[::1]":
             raise LocalOllamaUrlError(f"local-ollama IPv6 host must be literally [::1], got {raw_host!r}")
+        literal_host = "[::1]"
         if rest:
-            if not rest.startswith(":") or not rest[1:].isdigit():
+            if not rest.startswith(":") or not rest[1:].isascii() or not rest[1:].isdigit():
                 raise LocalOllamaUrlError(f"Invalid port in local-ollama URL: {rest!r}")
-            port = int(rest[1:])
+            port: int | None = int(rest[1:])
             if not (1 <= port <= 65535):
                 raise LocalOllamaUrlError(f"Port out of range in local-ollama URL: {port}")
+        else:
+            port = None
     else:
         host_part, sep, port_part = netloc.partition(":")
         if host_part != "127.0.0.1":
             raise LocalOllamaUrlError(f"local-ollama host must be literally 127.0.0.1 or [::1], got {host_part!r}")
+        literal_host = "127.0.0.1"
         if sep:
-            if not port_part.isdigit():
+            if not port_part.isascii() or not port_part.isdigit():
                 raise LocalOllamaUrlError(f"Invalid port in local-ollama URL: {port_part!r}")
             port = int(port_part)
             if not (1 <= port <= 65535):
                 raise LocalOllamaUrlError(f"Port out of range in local-ollama URL: {port}")
+        else:
+            port = None
 
-    clean_path = parsed.path or ""
-    return f"http://{netloc}{clean_path}"
+    return literal_host, port
+
+
+def validate_local_ollama_url(url: str) -> str:
+    """Strictly validate a local-ollama endpoint URL (http only, literal 127.0.0.1 or [::1], no userinfo)."""
+    literal_host, port = _normalize_local_ollama_parts(url)
+    host_const = "[::1]" if literal_host == "[::1]" else "127.0.0.1"
+    if port is not None:
+        return f"http://{host_const}:{int(port)}"
+    return f"http://{host_const}"
 
 
 def build_local_ollama_opener() -> urllib.request.OpenerDirector:
@@ -332,8 +348,16 @@ def probe_local_ollama(
     timeout_s: float = 2.0,
 ) -> dict[str, Any]:
     """Validate and probe a local-ollama HTTP endpoint without proxy env vars or redirects."""
-    safe_base = validate_local_ollama_url(url).rstrip("/")
-    target = f"{safe_base}/api/tags" if not safe_base.endswith("/api/tags") else safe_base
+    literal_host, port = _normalize_local_ollama_parts(url)
+    host_const = "[::1]" if literal_host == "[::1]" else "127.0.0.1"
+    if port is not None:
+        port_num = int(port)
+        if not (1 <= port_num <= 65535):
+            raise LocalOllamaUrlError(f"Port out of range in local-ollama URL: {port_num}")
+        safe_base = f"http://{host_const}:{port_num}"
+    else:
+        safe_base = f"http://{host_const}"
+    target = f"{safe_base}/api/tags"
     req = urllib.request.Request(target, method="GET")
     client = opener or build_local_ollama_opener()
     try:

@@ -980,9 +980,10 @@ class Phase1CoreEngineTests(unittest.TestCase):
     def test_ollama_ssrf_non_sticky_byo_cloud_subprocess_and_audit_hardening(self) -> None:
         # 1. Valid local-ollama URLs
         self.assertEqual(validate_local_ollama_url("http://127.0.0.1:11434"), "http://127.0.0.1:11434")
+        self.assertEqual(validate_local_ollama_url("http://127.0.0.1:11434/api/tags"), "http://127.0.0.1:11434")
         self.assertEqual(validate_local_ollama_url("http://[::1]:11434"), "http://[::1]:11434")
 
-        # 2. SSRF / userinfo / scheme / non-loopback rejections
+        # 2. SSRF / userinfo / scheme / non-loopback / path / unicode-digit rejections
         for bad_url in (
             "https://127.0.0.1:11434",
             "http://localhost:11434",
@@ -991,6 +992,8 @@ class Phase1CoreEngineTests(unittest.TestCase):
             "http://user:pass@127.0.0.1:11434",
             "http://169.254.169.254/latest/meta-data",
             "http://127.0.0.1:11434/?q=1",
+            "http://127.0.0.1:11434/api/delete",
+            "http://127.0.0.1:\u00b2",
         ):
             with self.assertRaises(LocalOllamaUrlError, msg=bad_url):
                 validate_local_ollama_url(bad_url)
