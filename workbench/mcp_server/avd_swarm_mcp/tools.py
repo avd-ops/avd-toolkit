@@ -705,6 +705,29 @@ TOOL_SPECS: dict[str, dict[str, Any]] = {
             },
         },
     },
+    "avd_clickops_runbook_get": {
+        "schemaVersion": "clickops-runbook/v1",
+        "uiResourceUri": "ui://avd-workbench/posture",
+        "category": "read",
+        "sideEffects": "none",
+        "approvable": False,
+        "annotations": {
+            "readOnlyHint": True,
+            "destructiveHint": False,
+            "idempotentHint": True,
+            "openWorldHint": False,
+        },
+        "description": "Inspect cataloged apiGap ClickOps runbooks with cloud-pinned portal origins, runbookSha256, and manualFallbackSteps (read-only; never executes a browser).",
+        "inputSchema": {
+            "type": "object",
+            "additionalProperties": False,
+            "properties": {
+                "runbookId": {"type": "string", "pattern": "^clickops\\.[a-z0-9-]+\\.[a-z0-9-]+$"},
+                "plane": {"type": "string", "enum": ["azure", "avd", "entra", "intune", "m365", "power-platform"]},
+                "cloud": {"type": "string", "enum": ["commercial", "usgov-gcc", "usgov-gcchigh", "usgov-dod"]},
+            },
+        },
+    },
 }
 
 _PHASE1_FLAGSHIP_ACTIONS: tuple[str, ...] = (
@@ -720,7 +743,7 @@ _PHASE1_PLANE_KEYS: tuple[str, ...] = ("azure", "avd", "entra", "intune", "m365"
 _FORBIDDEN_COMMIT_TOOL_TOKENS: tuple[str, ...] = ("execute", "apply", "approve", "commit")
 
 FROZEN_TOOL_ALLOWLIST: frozenset[str] = frozenset(TOOL_SPECS.keys())
-assert len(FROZEN_TOOL_ALLOWLIST) == 16, "Frozen allowlist must contain exactly 16 tools"
+assert len(FROZEN_TOOL_ALLOWLIST) == 17, "Frozen allowlist must contain exactly 17 tools"
 assert not any(
     tok in name for name in FROZEN_TOOL_ALLOWLIST for tok in _FORBIDDEN_COMMIT_TOOL_TOKENS
 ), "Zero execute/apply/approve/commit tools permitted in FROZEN_TOOL_ALLOWLIST"
@@ -1034,9 +1057,9 @@ class AvdSwarmMcpCore:
         self._proposal_timestamps: list[float] = []
         self._session_proposals = 0
 
-        # Startup assertion: verify positive frozen 16-tool allowlist and zero commit tools.
-        if frozenset(TOOL_SPECS.keys()) != FROZEN_TOOL_ALLOWLIST or len(TOOL_SPECS) != 16:
-            raise RuntimeError("Startup check failed: tool registry does not match frozen 16-tool allowlist.")
+        # Startup assertion: verify positive frozen 17-tool allowlist and zero commit tools.
+        if frozenset(TOOL_SPECS.keys()) != FROZEN_TOOL_ALLOWLIST or len(TOOL_SPECS) != 17:
+            raise RuntimeError("Startup check failed: tool registry does not match frozen 17-tool allowlist.")
         if any(tok in name for name in FROZEN_TOOL_ALLOWLIST for tok in _FORBIDDEN_COMMIT_TOOL_TOKENS):
             raise RuntimeError("Startup check failed: execute/apply/approve/commit tool found in allowlist.")
 
@@ -1457,6 +1480,7 @@ class AvdSwarmMcpCore:
             "avd_entity_360_get": self._tool_entity_360_get,
             "avd_witness_evaluate": self._tool_witness_evaluate,
             "avd_utcm_drift_get": self._tool_utcm_drift_get,
+            "avd_clickops_runbook_get": self._tool_clickops_runbook_get,
         }
         result = handlers[tool_name](args)
         if requested_by is not None:
@@ -2973,7 +2997,7 @@ class AvdSwarmMcpCore:
         payload = {
             "profileId": "mcp-readonly",
             "cloud": cloud,
-            "tenantHash": hashlib.sha256(f"mcp-utcm:{cloud}".encode("utf-8")).hexdigest(),
+            "tenantHash": hashlib.sha256(f"mcp-utcm:{cloud}".encode()).hexdigest(),
             "collectedAtUtc": now_utc,
             "planes": planes,
         }
@@ -2994,5 +3018,67 @@ class AvdSwarmMcpCore:
         wrapped["_meta"] = {
             "utcm": drift_res,
             "approvable": False,
+        }
+        return wrapped
+
+    def _tool_clickops_runbook_get(self, args: dict[str, Any]) -> dict[str, Any]:
+        wb_root = self.repo_root
+        if str(wb_root) not in sys.path:
+            sys.path.insert(0, str(wb_root))
+        from workbench_core import clickops as clickops_mod  # type: ignore[import-not-found]
+
+        runbook_id = str(args.get("runbookId") or "").strip()
+        plane = str(args.get("plane") or "").strip() or None
+        cloud = str(args.get("cloud") or "commercial")
+        if runbook_id:
+            try:
+                selected = clickops_mod.get_clickops_runbook(runbook_id)
+            except KeyError as exc:
+                raise InputValidationError(str(exc)) from exc
+            all_runbooks = [selected]
+        else:
+            all_runbooks = clickops_mod.list_clickops_runbooks(plane=plane)
+            if not all_runbooks:
+                raise InputValidationError(f"No ClickOps runbooks found for plane={plane!r}")
+            selected = all_runbooks[0]
+
+        pinned_origin = selected["allowedOriginsByCloud"][cloud][0]
+        wrapped = self._wrap_artifact(
+            schema_version="clickops-runbook/v1",
+            artifact_id=f"art-{selected['runbookId'].replace('.', '-')}",
+            layer=0,
+            payload=selected,
+            provenance=[
+                {
+                    "source": "clickops-catalog",
+                    "ref": selected["runbookId"],
+                    "sha256Prefix": selected["runbookSha256"][:12],
+                }
+            ],
+            headline=f"ClickOps runbook {selected['runbookId']} ({selected['riskTier']}, apiGap=true, origin={pinned_origin}).",
+        )
+        wrapped["_meta"] = {
+            "approvable": False,
+            "io.avd-ops/approvable": False,
+            "cloud": cloud,
+            "pinnedOrigin": pinned_origin,
+            "handoff": {
+                "cliInspectCommand": f"avd-workbench clickops inspect --runbook {selected['runbookId']} --cloud {cloud}",
+                "cliPreviewCommand": f"avd-workbench clickops preview --runbook {selected['runbookId']} --target <target-ref>",
+            },
+            "runbooks": [
+                {
+                    "runbookId": rb["runbookId"],
+                    "title": rb.get("title", rb["runbookId"]),
+                    "plane": rb["plane"],
+                    "riskTier": rb["riskTier"],
+                    "apiGap": rb["apiGap"],
+                    "apiRecheckAfter": rb["apiRecheckAfter"],
+                    "runbookSha256": rb["runbookSha256"],
+                    "pinnedOrigin": rb["allowedOriginsByCloud"][cloud][0],
+                    "manualFallbackSteps": rb["manualFallbackSteps"],
+                }
+                for rb in all_runbooks
+            ],
         }
         return wrapped

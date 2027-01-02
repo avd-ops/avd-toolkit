@@ -20,7 +20,8 @@
     { "name": "avd_five_plane_posture_get", "description": "Read five-plane plus AVD posture across Azure, AVD, Entra, Intune, M365, and Power Platform." },
     { "name": "avd_entity_360_get", "description": "Read cross-plane Entity 360 summary for a user, device, group, Azure resource, or PAC environment." },
     { "name": "avd_witness_evaluate", "description": "Run cold deterministic-first Cross-Family Witness Gate evaluation on a proposed local-l2-plan/v1 (read-only)." },
-    { "name": "avd_utcm_drift_get", "description": "Read Commercial Microsoft Graph UTCM configuration drift summary (unsupported-cloud on USGov)." }
+    { "name": "avd_utcm_drift_get", "description": "Read Commercial Microsoft Graph UTCM configuration drift summary (unsupported-cloud on USGov)." },
+    { "name": "avd_clickops_runbook_get", "description": "Inspect apiGap ClickOps runbooks with cloud-pinned portal origins and manualFallbackSteps (read-only)." }
   ],
   "runtimes": [
     {
@@ -56,7 +57,8 @@
         "avd_five_plane_posture_get",
         "avd_entity_360_get",
         "avd_witness_evaluate",
-        "avd_utcm_drift_get"
+        "avd_utcm_drift_get",
+        "avd_clickops_runbook_get"
       ]
     }
   ]

@@ -62,7 +62,7 @@ EXCLUDED_OUT_OF_BAND_ACTIONS: tuple[str, ...] = (
     "pac.env.delete",
 )
 
-READ_ONLY_BACKUP_ACTIONS: tuple[str, ...] = ("utcm.drifts.list",)
+READ_ONLY_BACKUP_ACTIONS: tuple[str, ...] = ("utcm.drifts.list", "clickops.manual-fallback")
 
 ALL_F1_ACTIONS: frozenset[str] = frozenset(FLAGSHIP_ACTIONS + EXCLUDED_OUT_OF_BAND_ACTIONS + READ_ONLY_BACKUP_ACTIONS)
 
@@ -186,6 +186,9 @@ F1_TEMPLATES: dict[str, str] = {
     "utcm.drifts.list": (
         "Connect-MgGraph -Environment {mg_env} -Scopes ConfigurationMonitoring.Read.All; "
         "Get-MgAdminConfigurationManagementConfigurationDrift"
+    ),
+    "clickops.manual-fallback": (
+        "avd-workbench clickops inspect --runbook {runbook_id} --cloud {cloud}"
     ),
 }
 
@@ -463,6 +466,14 @@ def build_f1_backup(
     elif action_id == "utcm.drifts.list":
         if cloud != "commercial":
             raise ValueError(f"utcm.drifts.list is supported only on 'commercial' cloud, got {cloud!r}")
+        template_key = action_id
+
+    elif action_id == "clickops.manual-fallback":
+        rb_raw = str(p.get("runbookId") or primary_target).strip()
+        if not re.fullmatch(r"clickops\.[a-z0-9-]+\.[a-z0-9-]+", rb_raw):
+            raise ValueError(f"Invalid ClickOps runbookId for F1 backup: {rb_raw!r}")
+        fmt_kwargs["runbook_id"] = rb_raw
+        fmt_kwargs["cloud"] = _validate_slug(cloud, field="cloud")
         template_key = action_id
 
     else:  # pragma: no cover - guarded by ALL_F1_ACTIONS check above

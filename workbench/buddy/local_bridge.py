@@ -40,7 +40,6 @@ for _p in (ROOT, ROOT / "buddy", ROOT / "scripts", ROOT / "mcp_server", ROOT / "
 
 import server as buddy_server
 from avd_swarm_mcp import confinement, egress
-
 from workbench_core.action_catalog import ActionParamError, ExcludedActionError
 from workbench_core.adapters import (
     MAX_ODATA_TOP,
@@ -58,6 +57,16 @@ from workbench_core.auth import (
     AuthError,
     MemoryTokenBroker,
     TokenBroker,
+)
+from workbench_core.clickops import (
+    ClickOpsApiRecheckExpiredError,
+    ClickOpsBrowserDriver,
+    ClickOpsDependencyError,
+    ClickOpsDriftError,
+    ClickOpsError,
+    ClickOpsPolicyError,
+    ClickOpsRunner,
+    list_clickops_runbooks,
 )
 from workbench_core.executor import (
     ConfirmationError,
@@ -242,6 +251,7 @@ class LocalBridgeState:
         transport: PlaneHttpTransport | None = None,
         f1_builder: Callable[..., dict[str, Any]] | None = None,
         ollama_opener: urllib.request.OpenerDirector | None = None,
+        clickops_driver: ClickOpsBrowserDriver | None = None,
     ) -> None:
         self.port = int(port)
         self.expected_host = f"127.0.0.1:{self.port}"
@@ -290,6 +300,13 @@ class LocalBridgeState:
         self.witness_store = WitnessStore(self.state_dir)
         self.witness_gate = WitnessGate(contracts_dir=self.contracts_dir)
         self.federation_gateway = UpstreamMcpGateway(enabled=False)
+        self.clickops_runner = ClickOpsRunner(
+            runtime_tier="local",
+            driver=clickops_driver,
+            audit_log=self.audit_log,
+            witness_store=self.witness_store,
+            witness_gate=self.witness_gate,
+        )
         self.executor = LocalL2Executor(
             self.fabric,
             self.audit_log,
@@ -623,6 +640,27 @@ def make_local_handler(bridge: LocalBridgeState):
                     self._send_local_json(200, bridge.fabric.collect_utcm_drifts(active, top=top))
                     return
 
+                if path == "/api/local/clickops/runbooks":
+                    active = bridge.profile_store.get_active_profile()
+                    cloud = str(active["cloud"]) if active else "commercial"
+                    qs = urllib.parse.parse_qs(parsed.query)
+                    plane = (qs.get("plane") or [""])[0].strip() or None
+                    runbooks = list_clickops_runbooks(plane=plane)
+                    self._send_local_json(
+                        200,
+                        {
+                            "cloud": cloud,
+                            "runbooks": [
+                                {
+                                    **rb,
+                                    "pinnedOrigin": rb["allowedOriginsByCloud"][cloud][0],
+                                }
+                                for rb in runbooks
+                            ],
+                        },
+                    )
+                    return
+
                 if path == "/api/local/audit":
                     qs = urllib.parse.parse_qs(parsed.query)
                     raw_limit = (qs.get("limit") or ["100"])[0].strip()
@@ -819,6 +857,8 @@ def make_local_handler(bridge: LocalBridgeState):
                             return
                         plan_obj = bridge.executor.get_pending_plan(plan_hash)
                         if plan_obj is None:
+                            plan_obj = bridge.clickops_runner.get_pending_plan(plan_hash)
+                        if plan_obj is None:
                             self._send_local_json(409, {"error": "plan-not-found-or-invalidated"})
                             return
                     if not isinstance(plan_obj, Mapping):
@@ -893,6 +933,102 @@ def make_local_handler(bridge: LocalBridgeState):
                     self._send_local_json(200, exec_rec)
                     return
 
+                if path == "/api/local/clickops/preview":
+                    active = bridge.profile_store.get_active_profile()
+                    if active is None:
+                        self._send_local_json(400, {"error": "no-active-profile"})
+                        return
+                    runbook_id = str(body.get("runbookId") or "").strip()
+                    target_ref = str(body.get("targetRef") or "").strip()
+                    params = body.get("params") if isinstance(body.get("params"), Mapping) else {}
+                    operator = str(body.get("operator") or "local-operator")
+                    try:
+                        preview_res = bridge.clickops_runner.preview(
+                            runbook_id,
+                            active,
+                            target_ref,
+                            params,
+                            operator=operator,
+                        )
+                    except KeyError as exc:
+                        self._send_local_json(404, {"error": "runbook-not-found", "detail": str(exc)})
+                        return
+                    except ClickOpsDependencyError as exc:
+                        self._send_local_json(
+                            503,
+                            {
+                                "error": "playwright-unavailable",
+                                "detail": str(exc),
+                                "manualFallbackSteps": exc.manual_fallback_steps,
+                            },
+                        )
+                        return
+                    except ClickOpsDriftError as exc:
+                        self._send_local_json(
+                            409,
+                            {
+                                "error": "clickops-drift",
+                                "driftReason": exc.drift_reason,
+                                "detail": str(exc),
+                                "manualFallbackSteps": exc.manual_fallback_steps,
+                                "rawArtifactSha256": exc.raw_artifact_sha256,
+                                "redactedArtifactSha256": exc.redacted_artifact_sha256,
+                            },
+                        )
+                        return
+                    except ClickOpsApiRecheckExpiredError as exc:
+                        self._send_local_json(409, {"error": "api-recheck-expired", "detail": str(exc)})
+                        return
+                    except ClickOpsPolicyError as exc:
+                        self._send_local_json(403, {"error": "clickops-policy-denied", "detail": str(exc)})
+                        return
+                    except ClickOpsError as exc:
+                        self._send_local_json(400, {"error": "clickops-invalid", "detail": str(exc)})
+                        return
+                    self._send_local_json(200, preview_res)
+                    return
+
+                if path == "/api/local/clickops/commit":
+                    active = bridge.profile_store.get_active_profile()
+                    if active is None:
+                        self._send_local_json(400, {"error": "no-active-profile"})
+                        return
+                    preview_token = str(body.get("previewToken") or "").strip()
+                    confirm_text = str(body.get("confirmText") or "")
+                    witness_verdict = body.get("witnessVerdict")
+                    witness_override = body.get("witnessOverride")
+                    operator = str(body.get("operator") or "local-operator")
+                    try:
+                        commit_res = bridge.clickops_runner.commit(
+                            preview_token,
+                            confirm_text,
+                            active,
+                            witness_verdict=witness_verdict if isinstance(witness_verdict, Mapping) else None,
+                            witness_override=witness_override if isinstance(witness_override, Mapping) else None,
+                            operator=operator,
+                        )
+                    except ClickOpsDriftError as exc:
+                        self._send_local_json(
+                            409,
+                            {
+                                "error": "clickops-drift",
+                                "driftReason": exc.drift_reason,
+                                "detail": str(exc),
+                                "manualFallbackSteps": exc.manual_fallback_steps,
+                                "rawArtifactSha256": exc.raw_artifact_sha256,
+                                "redactedArtifactSha256": exc.redacted_artifact_sha256,
+                            },
+                        )
+                        return
+                    except ClickOpsPolicyError as exc:
+                        self._send_local_json(403, {"error": "clickops-policy-denied", "detail": str(exc)})
+                        return
+                    except ClickOpsError as exc:
+                        self._send_local_json(409, {"error": "clickops-conflict", "detail": str(exc)})
+                        return
+                    self._send_local_json(200, commit_res)
+                    return
+
                 self._send_local_json(404, {"error": "not-found"})
                 return
 
@@ -913,6 +1049,7 @@ def start_loopback_server(
     transport: PlaneHttpTransport | None = None,
     f1_builder: Callable[..., dict[str, Any]] | None = None,
     ollama_opener: urllib.request.OpenerDirector | None = None,
+    clickops_driver: ClickOpsBrowserDriver | None = None,
 ) -> tuple[buddy_server._BoundedThreadingHttpServer | Any, LocalBridgeState]:
     refuse_multisession_host()
     httpd = buddy_server.ThreadingHTTPServer(("127.0.0.1", int(port)), buddy_server.BaseHTTPRequestHandler)
@@ -928,6 +1065,7 @@ def start_loopback_server(
         transport=transport,
         f1_builder=f1_builder,
         ollama_opener=ollama_opener,
+        clickops_driver=clickops_driver,
     )
     httpd.RequestHandlerClass = make_local_handler(bridge)
     return httpd, bridge

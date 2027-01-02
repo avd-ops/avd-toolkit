@@ -700,6 +700,36 @@ class BuddyState:
 
     def build_artifact(self, kind: str, *, operator_claim: dict[str, str] | None = None) -> dict[str, Any]:
         """Build a schema-validated, Ghost-Trap-excluded 0-token artifact via shared avd_swarm_mcp core."""
+        if kind == "five-plane-posture":
+            if not self.sim_mode and (bool(self.agent_api_url) or self.runtime_tier == "hosted" or self.require_easy_auth):
+                if not self.agent_api_url:
+                    raise Tier2PostureUnavailableError("AGENT_API_URL is not configured")
+                try:
+                    status, env = self._agent_api_request(
+                        "/api/artifacts/five-plane-posture",
+                        method="GET",
+                        operator_claim=operator_claim,
+                    )
+                except Exception as exc:
+                    raise Tier2PostureUnavailableError(f"agent_api five-plane-posture request failed: {exc}") from exc
+                if status != 200 or not isinstance(env, dict):
+                    raise Tier2PostureUnavailableError(f"agent_api five-plane-posture returned status {status}")
+                if env.get("schemaVersion") != "five-plane-posture/v1":
+                    raise Tier2PostureUnavailableError(
+                        f"unexpected five-plane-posture schemaVersion: {env.get('schemaVersion')!r}"
+                    )
+                if env.get("redacted") is not True:
+                    raise Tier2PostureUnavailableError("five-plane-posture envelope must be redacted")
+                try:
+                    self.mcp_core.schemas.validate_envelope(env)
+                except Exception as exc:
+                    raise Tier2PostureUnavailableError(f"invalid five-plane-posture/v1 envelope: {exc}") from exc
+                return env
+            res = self.mcp_core.call_tool(
+                "avd_five_plane_posture_get",
+                {"profileId": "demo-readonly", "cloud": "commercial"},
+            )
+            return res["structuredContent"]
         if kind == "posture":
             if not self.sim_mode and (bool(self.agent_api_url) or self.runtime_tier == "hosted" or self.require_easy_auth):
                 if not self.agent_api_url:
@@ -3430,7 +3460,7 @@ def make_handler(state: BuddyState) -> type[BaseHTTPRequestHandler]:
                 if art_kind == "mission" and not mission_overview.mission_overview_enabled():
                     self._send_json(404, {"error": "mission-overview-disabled"}, no_store=True)
                     return
-                if art_kind not in ("posture", "plan", "evidence", "deploy", "benchmark", "mission"):
+                if art_kind not in ("posture", "five-plane-posture", "plan", "evidence", "deploy", "benchmark", "mission"):
                     self._send_json(404, {"error": "artifact-not-found"})
                     return
                 if art_kind == "mission" and state.agent_api_url and not state.sim_mode:

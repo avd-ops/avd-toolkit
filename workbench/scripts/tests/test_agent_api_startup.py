@@ -173,6 +173,8 @@ class AgentApiStartupTests(unittest.TestCase):
                 "/missions/export",
                 "/missions/{mission_id}",
                 "/missions/{mission_id}/feedback",
+                "/api/artifacts/posture",
+                "/api/artifacts/five-plane-posture",
                 "/api/artifacts/workload-placement",
                 "/monitoring/rehydrate",
                 "/monitoring/brief",

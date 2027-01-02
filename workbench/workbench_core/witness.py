@@ -270,7 +270,25 @@ def run_deterministic_gate(
     elif action_id in EXCLUDED_ACTIONS:
         gaps.append(f"excluded-action:{action_id}")
 
-    if risk_tier not in ("L2-Light", "L2-Standard"):
+    is_clickops = action_id.startswith("clickops.")
+    if is_clickops:
+        if risk_tier not in ("L2-Standard", "L3"):
+            gaps.append(f"disallowed-clickops-risk-tier:{risk_tier or 'missing'}")
+        params = plan.get("params") if isinstance(plan.get("params"), Mapping) else {}
+        if params.get("apiGap") is not True:
+            gaps.append("clickops-missing-apiGap")
+        rb_sha = str(params.get("runbookSha256") or "")
+        if not _HEX64_RE.fullmatch(rb_sha):
+            gaps.append("clickops-invalid-runbookSha256")
+        recheck = str(params.get("apiRecheckAfter") or "")
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", recheck):
+            gaps.append("clickops-invalid-apiRecheckAfter")
+        elif recheck < (now or _utc_now()).date().isoformat():
+            gaps.append("clickops-apiRecheckAfter-expired")
+        fallback = params.get("manualFallbackSteps")
+        if not isinstance(fallback, list) or not fallback:
+            gaps.append("clickops-missing-manualFallbackSteps")
+    elif risk_tier not in ("L2-Light", "L2-Standard"):
         gaps.append(f"disallowed-risk-tier:{risk_tier or 'missing'}")
 
     claimed_hash = str(plan.get("planHash64") or "")
@@ -285,7 +303,12 @@ def run_deterministic_gate(
             gaps.append("planHash64-recompute-failed")
 
     catalog_hash = str(plan.get("catalogHash") or "")
-    if not verify_plan_hash64(catalog_hash, CATALOG_HASH):
+    if is_clickops:
+        from .clickops import CLICKOPS_CATALOG_HASH
+
+        if not (verify_plan_hash64(catalog_hash, CLICKOPS_CATALOG_HASH) or verify_plan_hash64(catalog_hash, CATALOG_HASH)):
+            gaps.append("catalogHash-mismatch")
+    elif not verify_plan_hash64(catalog_hash, CATALOG_HASH):
         gaps.append("catalogHash-mismatch")
 
     expires_raw = str(plan.get("expiresAtUtc") or "")

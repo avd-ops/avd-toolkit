@@ -538,6 +538,84 @@ def _cmd_utcm(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_clickops(args: argparse.Namespace) -> int:
+    from . import audit as audit_mod
+    from . import clickops as clickops_mod
+    from . import profiles as profiles_mod
+    from . import witness as witness_mod
+
+    sub = args.clickops_cmd
+    if sub == "list":
+        runbooks = clickops_mod.list_clickops_runbooks(plane=args.plane)
+        cloud = args.cloud or "commercial"
+        payload = {
+            "cloud": cloud,
+            "catalogHash": clickops_mod.CLICKOPS_CATALOG_HASH,
+            "runbooks": [
+                {
+                    **rb,
+                    "pinnedOrigin": rb["allowedOriginsByCloud"][cloud][0],
+                }
+                for rb in runbooks
+            ],
+        }
+        lines = [f"{r['runbookId']}\t{r['plane']}\t{r['riskTier']}\t{r['allowedOriginsByCloud'][cloud][0]}" for r in runbooks]
+        _emit(payload, as_json=args.json, text_fallback="\n".join(lines))
+        return 0
+
+    if sub == "inspect":
+        rb = clickops_mod.get_clickops_runbook(args.runbook)
+        cloud = args.cloud or "commercial"
+        out = {
+            **rb,
+            "pinnedOrigin": rb["allowedOriginsByCloud"][cloud][0],
+        }
+        text = "\n".join([
+            f"{rb['runbookId']} ({rb['riskTier']}, apiGap={rb['apiGap']}, recheck={rb['apiRecheckAfter']})",
+            f"Origin ({cloud}): {out['pinnedOrigin']}",
+            f"SHA-256: {rb['runbookSha256']}",
+            "Manual fallback:",
+            *[f"  {idx + 1}. {step}" for idx, step in enumerate(rb["manualFallbackSteps"])],
+        ])
+        _emit(out, as_json=args.json, text_fallback=text)
+        return 0
+
+    store = profiles_mod.ProfileStore(args.state_dir, contracts_dir=args.contracts_dir)
+    profile = _resolve_profile(store, args.profile) if args.profile else store.get_active_profile()
+    if profile is None:
+        raise ValueError("No active tenant profile; create/activate a profile first.")
+    audit_log = audit_mod.AuditLog(args.state_dir / "audit" / "local-l2.jsonl")
+    witness_store = witness_mod.WitnessStore(args.state_dir)
+    runner = clickops_mod.ClickOpsRunner(
+        runtime_tier="local",
+        audit_log=audit_log,
+        witness_store=witness_store,
+    )
+
+    if sub == "preview":
+        params = json.loads(args.params_json or "{}")
+        if not isinstance(params, dict):
+            raise ValueError("--params-json must decode to a JSON object")
+        res = runner.preview(args.runbook, profile, args.target, params)
+        _emit(res, as_json=args.json, text_fallback=f"Previewed {args.runbook} planHash64={res['plan']['planHash64']}")
+        return 0
+
+    if sub == "commit":
+        override = None
+        if args.witness_override:
+            override = {"witnessId": args.witness_override, "reason": args.override_reason}
+        res = runner.commit(
+            args.preview_token,
+            args.confirm_text,
+            profile,
+            witness_override=override,
+        )
+        _emit(res, as_json=args.json, text_fallback=f"Committed {res['runbook']['runbookId']} verified={res['verified']}")
+        return 0
+
+    raise ValueError(f"Unsupported clickops subcommand: {sub!r}")
+
+
 def _cmd_f1(args: argparse.Namespace) -> int:
     try:
         params = json.loads(args.params_json or "{}")
@@ -659,6 +737,26 @@ def build_parser() -> argparse.ArgumentParser:
     p_utcm_drifts.add_argument("--cloud", choices=_CLOUD_IDS, default=None, help="Cloud override.")
     p_utcm_drifts.add_argument("--top", type=int, default=25, help="Maximum drift rows (1..25).")
 
+    p_clk = sub.add_parser("clickops", parents=[common], help="Inspect or run HITL-gated apiGap ClickOps runbooks.")
+    clk_sub = p_clk.add_subparsers(dest="clickops_cmd", required=True)
+    p_clk_list = clk_sub.add_parser("list", parents=[common], help="List cataloged apiGap ClickOps runbooks.")
+    p_clk_list.add_argument("--plane", choices=_PLANE_KEYS, default=None, help="Filter by plane.")
+    p_clk_list.add_argument("--cloud", choices=_CLOUD_IDS, default=None, help="Cloud profile for pinned origin.")
+    p_clk_ins = clk_sub.add_parser("inspect", parents=[common], help="Inspect a ClickOps runbook and manual fallback steps.")
+    p_clk_ins.add_argument("--runbook", required=True, help="ClickOps runbookId.")
+    p_clk_ins.add_argument("--cloud", choices=_CLOUD_IDS, default=None, help="Cloud profile for pinned origin.")
+    p_clk_pre = clk_sub.add_parser("preview", parents=[common], help="Run Stage 1 read-only ClickOps preview.")
+    p_clk_pre.add_argument("--runbook", required=True, help="ClickOps runbookId.")
+    p_clk_pre.add_argument("--target", required=True, help="Target opaque reference.")
+    p_clk_pre.add_argument("--params-json", default="{}", help="JSON object of runbook parameters.")
+    p_clk_pre.add_argument("--profile", default=None, help="Profile ID (defaults to active profile).")
+    p_clk_com = clk_sub.add_parser("commit", parents=[common], help="Run Stage 2 HITL-confirmed ClickOps commit.")
+    p_clk_com.add_argument("--preview-token", required=True, help="Single-use token from preview.")
+    p_clk_com.add_argument("--confirm-text", required=True, help="Exact typed confirmation target.")
+    p_clk_com.add_argument("--profile", default=None, help="Profile ID (defaults to active profile).")
+    p_clk_com.add_argument("--witness-override", default="", help="witnessId for explicit override.")
+    p_clk_com.add_argument("--override-reason", default="", help="Typed justification (>=8 chars).")
+
     p_audit = sub.add_parser("audit", parents=[common], help="Read owner-only JSONL audit entries.")
     p_audit.add_argument("--limit", type=int, default=50, help="Maximum trailing audit entries to show.")
 
@@ -692,6 +790,7 @@ def main(argv: list[str] | None = None) -> int:
         "witness": _cmd_witness,
         "federation": _cmd_federation,
         "utcm": _cmd_utcm,
+        "clickops": _cmd_clickops,
         "audit": _cmd_audit,
         "f1": _cmd_f1,
     }

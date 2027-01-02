@@ -2007,7 +2007,7 @@
     if (window.trustedTypes && typeof window.trustedTypes.createPolicy === "function") {
       try {
         const policy = window.trustedTypes.defaultPolicy || window.trustedTypes.createPolicy("default", {
-          createScriptURL: (url) => (url === "sw.js" ? url : "")
+          createScriptURL: (url) => (url === "sw.js" || url === "monitoring-card.js?v=2" || url === "clickops.js?v=1" ? url : "")
         });
         swUrl = policy.createScriptURL("sw.js");
       } catch (_err) {
