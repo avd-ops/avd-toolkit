@@ -2475,3 +2475,26 @@ dialog.wb-dialog::backdrop {
   color: var(--info);
   font: 600 0.72rem var(--body);
 }
+.wb-clickops-card {
+  margin-top: var(--space-1);
+}
+.wb-clickops-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
+}
+.wb-clickops-input {
+  flex: 1 1 10rem;
+  min-width: 0;
+  padding: 0.25rem 0.45rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-xs);
+  background: var(--surface);
+  color: var(--fg);
+  font: 400 0.78rem var(--body);
+}
+.wb-clickops-fallback {
+  margin-top: var(--space-1);
+  font: 400 0.76rem var(--body);
+}

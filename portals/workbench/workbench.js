@@ -355,7 +355,6 @@
       try {
         window.localStorage.setItem(ADOPTER_THEME_KEY, JSON.stringify(next));
       } catch (_err) {
-        // storage blocked
       }
     }
 
@@ -473,7 +472,6 @@
         if (active) activeProfile = active;
       }
     } catch (_err) {
-      // Keep default badge
     }
     renderProfileBadge();
     syncProfileSwitcher();
@@ -619,6 +617,22 @@
       for (const s of f.servers) ul.appendChild(el("li", "wb-art-row", s.serverId + " ==" + s.pinnedVersion + " · " + ((gov && s.requiresCommercialOptIn) ? "unsupported-cloud" : s.status)));
       root.appendChild(ul);
     }
+    const c = el("div", "wb-clickops-slot"); root.appendChild(c);
+    _lz("clickops.js?v=1", "AVD_WORKBENCH_CLICKOPS", "sha384-85zYuLdDvDhu7B9EMFJfllAzClqpuBrARg5FMvLYaV6xVJRSjdPQm+QzFTA0BqDC")
+      .then((m) => m && m.mount(c, { isLocalExecuteAllowed: isLocalExecuteAllowed(), cloud: cloudId || "commercial", getCsrfToken: () => localCsrfToken }));
+  }
+  const _lzC = {};
+  function _lz(src, g, sri) {
+    if (global[g]) return Promise.resolve(global[g]);
+    return _lzC[src] || (_lzC[src] = new Promise((r) => {
+      const s = typeof document !== "undefined" && document.head && document.createElement("script");
+      if (!s) return r(null);
+      s.src = src; s.defer = true;
+      if (sri) { s.crossOrigin = "anonymous"; s.integrity = sri; }
+      s.addEventListener("load", () => r(global[g] || null), { once: true });
+      s.addEventListener("error", () => { delete _lzC[src]; r(null); }, { once: true });
+      document.head.appendChild(s);
+    }));
   }
 
   function renderPosture(env) {
@@ -939,7 +953,6 @@
     const meta = el("p", "wb-art-meta", "Layer " + String(env && env.layer !== undefined ? env.layer : 1) + " · " + ((env && env.schemaVersion) || "mission-overview/v1") + " · read-only");
     root.appendChild(meta);
 
-    // Goal & progress
     const goal = p.goal || {};
     const threads = Array.isArray(p.threads) ? p.threads.slice() : [];
     const doneCount = threads.filter((t) => t && t.status === "done").length;
@@ -967,13 +980,11 @@
     overviewCard.appendChild(placeBadge);
     root.appendChild(overviewCard);
 
-    // Pure-SVG specialist flow strip
     const closeout = p.closeout || {};
     const claimCounts = closeout.claimCounts || {};
     root.appendChild(el("h3", "wb-art-h", "Execution flow"));
     root.appendChild(buildSpecialistFlowSvg(p.specialists, claimCounts));
 
-    // Mission-only attention notices
     const attention = Array.isArray(p.attention) ? p.attention : [];
     const missionNotes = attention.filter((a) => a && MISSION_ONLY_ATTENTION_CODES.has(a.reasonCode));
     const dropped = Number(p.droppedCount) || 0;
@@ -990,7 +1001,6 @@
       root.appendChild(noteCard);
     }
 
-    // Outcome-grouped thread cards ordered blocked -> active -> verifying -> done
     root.appendChild(el("h3", "wb-art-h", "Outcome threads (" + String(threads.length) + ")"));
     if (threads.length === 0) {
       root.appendChild(el("p", "wb-art-sub wb-mission-empty", "No outcome threads recorded for this mission."));
@@ -1021,7 +1031,6 @@
       root.appendChild(list);
     }
 
-    // Roster summary (zero peer messages)
     const specs = Array.isArray(p.specialists) ? p.specialists : [];
     root.appendChild(el("h3", "wb-art-h", "Specialist roster (" + String(specs.length) + ")"));
     if (specs.length === 0) {
@@ -1035,7 +1044,6 @@
       root.appendChild(roster);
     }
 
-    // Collapsible trace drawer
     const trace = Array.isArray(p.trace) ? p.trace : [];
     const drawer = el("details", "wb-trace-drawer");
     drawer.appendChild(el("summary", "wb-trace-summary", "Trace drawer (" + String(trace.length) + " events" + (dropped > 0 ? ", " + String(dropped) + " dropped" : "") + ")"));
@@ -1076,7 +1084,6 @@
     traceDrawerEl = drawer;
     root.appendChild(drawer);
 
-    // Closeout summary
     root.appendChild(el("h3", "wb-art-h", "Closeout summary"));
     const closeCard = el("div", "wb-art-card wb-mission-closeout");
     closeCard.appendChild(el("div", "wb-art-sub", "Status: " + String(closeout.status || "completed") + " · Cost: " + String(closeout.costStatus || "zero_deterministic")));
@@ -1413,7 +1420,6 @@
           return;
         }
       } catch (_err) {
-        // Fallback below if unavailable
       }
     }
     const fx = global.AVD_BUDDY_FIXTURES;
@@ -1689,7 +1695,6 @@
     }
     root.appendChild(preList);
 
-    // Before/After State Diff table bound strictly to fullPlanHash64
     if (p.stateDiff && typeof p.stateDiff === "object") {
       const diff = p.stateDiff;
       const diffHead = el("h3", "wb-art-h", "Before/After state diff");
@@ -1749,7 +1754,6 @@
       }
     }
 
-    // 7-factor L0-L3 oversight rubric
     if (p.oversight && typeof p.oversight === "object") {
       const ov = p.oversight;
       const ovHead = el("h3", "wb-art-h", "Oversight rubric (L0–L3)");
@@ -1828,18 +1832,9 @@
           const t = el("div"); s.appendChild(t); m.renderSessionTimelineCard(t, p.timelineCard);
         }
       };
-      if (global.AvdMonitoringCard) draw(global.AvdMonitoringCard);
-      else (_mcP = _mcP || new Promise((r) => {
-        const elS = typeof document !== "undefined" && document.head && document.createElement("script");
-        if (!elS) return r(null);
-        elS.src = "monitoring-card.js?v=2"; elS.defer = true;
-        elS.addEventListener("load", () => r(global.AvdMonitoringCard || null), { once: true });
-        elS.addEventListener("error", () => { _mcP = null; r(null); }, { once: true });
-        document.head.appendChild(elS);
-      })).then(draw);
+      _lz("monitoring-card.js?v=2", "AvdMonitoringCard").then(draw);
     }
   }
-  let _mcP = null;
 
   function renderDeploy(env) {
     const root = document.getElementById("wb-deploy-body");
@@ -2247,6 +2242,14 @@
         } catch (_err) { /* fall through */ }
       }
     }
+    if (kind === "posture" && !isLocalExecuteAllowed()) {
+      try {
+        const f = await fetch("/api/artifacts/five-plane-posture", { headers: { Accept: "application/json" }, cache: "no-store" });
+        if (f.status === 401) { isUnauthenticated = true; return; }
+        if (f.ok) { const d = await f.json(); if (d && d.schemaVersion === "five-plane-posture/v1") { renderer(d); applyPendingHighlight(kind); return; } }
+        if (f.status === 502 || f.status === 503) { const r = document.getElementById("wb-posture-body"); if (r) r.replaceChildren(el("p", "wb-art-meta", "Tier 2 posture unavailable (" + f.status + ").")); return; }
+      } catch (_e) {}
+    }
     const routeName = kind === "placement" ? "workload-placement" : kind;
     const focusParam = kind === "placement" && opts && opts.targetFocus ? "?focus=" + encodeURIComponent(String(opts.targetFocus)) : "";
     try {
@@ -2346,7 +2349,6 @@
           }
         }
       } catch (_err) {
-        // Handled by normal auth screen fallback
       }
     })();
     return localExchangePromise;
@@ -2490,7 +2492,6 @@
       });
     }
 
-    // Light-dismiss fallback for browsers lacking <dialog closedby="any">
     if (!("closedBy" in HTMLDialogElement.prototype)) {
       let pressedOutside = false;
       const outside = (e) => {
@@ -2579,7 +2580,6 @@
             loadArtifact(activeTab);
           }
         } catch (_err) {
-          // Ignore network errors
         }
       });
     }
@@ -2725,7 +2725,6 @@
         }
       }
     } catch (_err) {
-      // Static or offline fallback preserves relative links
     }
   }
 

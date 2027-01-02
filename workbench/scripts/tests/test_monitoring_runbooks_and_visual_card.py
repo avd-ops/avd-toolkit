@@ -539,14 +539,14 @@ class RunbookThreeLayerExecutionTests(unittest.TestCase):
 
 class VisualCardContractAndSecurityTests(unittest.TestCase):
     def test_frozen_counts_and_session_timeline_schema(self) -> None:
-        self.assertEqual(len(tools.FROZEN_TOOL_ALLOWLIST), 16)
+        self.assertEqual(len(tools.FROZEN_TOOL_ALLOWLIST), 17)
         self.assertEqual(len(tools.UI_RESOURCE_SPECS), 8)
         self.assertEqual(len(mcp_apps.SAMPLE_APP_SCHEMA_VERSIONS), 8)
         self.assertEqual(len(tools.RESOURCE_SPECS), 7)
         self.assertEqual(len(tools.PROMPT_SPECS), 9)
 
         reg = contracts.ArtifactSchemaRegistry(ROOT)
-        self.assertEqual(len(reg.envelope_schema["properties"]["schemaVersion"]["enum"]), 17)
+        self.assertEqual(len(reg.envelope_schema["properties"]["schemaVersion"]["enum"]), 18)
         mission_schema = json.loads((ROOT / "contracts/artifacts/mission-overview.v1.schema.json").read_text(encoding="utf-8"))
         self.assertEqual(mission_schema["properties"]["specialists"]["maxItems"], 7)
 

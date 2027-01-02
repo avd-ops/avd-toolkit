@@ -556,7 +556,7 @@ class R3McpServerAndUiXssTests(unittest.TestCase):
         self.assertIs(srv_env["payload"]["hybridIdleSpendWarning"], False)
 
     def test_tool_blueprint_draft_byo_and_hardened_azure_branches(self) -> None:
-        self.assertEqual(len(tools.FROZEN_TOOL_ALLOWLIST), 16)
+        self.assertEqual(len(tools.FROZEN_TOOL_ALLOWLIST), 17)
         for commit_name in ("approve_plan", "apply_plan", "commit_pr", "deploy_apply"):
             self.assertNotIn(commit_name, tools.FROZEN_TOOL_ALLOWLIST)
 

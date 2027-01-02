@@ -43,7 +43,7 @@
                                           ▼
          +------------------------------------------------------------------+
          | Shared Python Core (avd-swarm): zero Azure writes, zero L1       |
-         | • 16 frozen-allowlist tools  • 7 Resources  • 9 Prompts          |
+         | • 17 frozen-allowlist tools  • 7 Resources  • 9 Prompts          |
          | • gate/ (check_plan)  • spend_guard.py  • catalog/ (KQL/F1)      |
          | • Egress chokepoint: allowlist, HMAC, canary strip, nonce frame  |
          | • Optional ui:// MCP Apps views (zero-JS static Artifact UI)   |

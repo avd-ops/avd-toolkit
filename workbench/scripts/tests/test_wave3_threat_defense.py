@@ -83,7 +83,7 @@ class PinsAndMcpAllowlistInvariantTests(unittest.TestCase):
             self.assertIn(f"contracts/{rel}", pyproject_text)
 
     def test_mcp_allowlist_unchanged_at_12_zero_new_security_tools(self) -> None:
-        self.assertEqual(len(mcp_tools.FROZEN_TOOL_ALLOWLIST), 16)
+        self.assertEqual(len(mcp_tools.FROZEN_TOOL_ALLOWLIST), 17)
         self.assertEqual(set(mcp_tools.TOOL_SPECS.keys()), mcp_tools.FROZEN_TOOL_ALLOWLIST)
         for name in mcp_tools.FROZEN_TOOL_ALLOWLIST:
             self.assertNotIn("threat", name)
