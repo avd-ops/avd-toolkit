@@ -2,6 +2,7 @@ id: arc-servers-overview
 title: What is Azure Arc-enabled servers?
 url: https://learn.microsoft.com/azure/azure-arc/servers/overview
 pin: "Learn git_commit_id fff57502de0ce17a36606368322f03c2823ac046, updated_at 2026-07-27"
+archive: https://web.archive.org/web/20261223071115/https://learn.microsoft.com/en-us/azure/azure-arc/servers/overview
 read: 2026-12-28
 license: Microsoft Learn content (link only)
 areas: [collection, assessment]

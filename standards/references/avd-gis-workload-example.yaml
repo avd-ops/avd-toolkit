@@ -2,6 +2,7 @@ id: avd-gis-workload-example
 title: Azure Architecture Center, a GIS desktop app on Azure Virtual Desktop (example scenario)
 url: https://learn.microsoft.com/azure/architecture/example-scenario/data/esri-arcgis-azure-virtual-desktop
 pin: "Learn git_commit_id fce7dc954ab10936e5083de69677c9c046b86494, updated_at 2026-10-27"
+archive: https://web.archive.org/web/20260808071423/https://learn.microsoft.com/en-us/azure/architecture/example-scenario/data/esri-arcgis-azure-virtual-desktop
 read: 2026-10-29
 license: Microsoft Learn content (link only)
 areas: [benchmarks]

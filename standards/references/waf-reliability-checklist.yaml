@@ -2,6 +2,7 @@ id: waf-reliability-checklist
 title: Design review checklist for Reliability (Well-Architected Framework)
 url: https://learn.microsoft.com/azure/well-architected/reliability/checklist
 pin: "Learn git_commit_id 687e8febe6ddfa4646952220e057a50b1046a75a, updated_at 2026-05-29"
+archive: https://web.archive.org/web/20261005223327/https://learn.microsoft.com/en-us/azure/well-architected/reliability/checklist
 read: 2026-10-20
 license: Microsoft Learn content (link only)
 areas: [assessment, scoring]

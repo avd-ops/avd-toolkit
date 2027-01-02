@@ -1,13 +1,13 @@
 id: azure-federalavd
 title: Azure FederalAVD (AVD Landing Zone Accelerator reference templates)
 url: https://github.com/Azure/FederalAVD
-pin: https://github.com/Azure/FederalAVD/tree/c14ad92291c83b05949767d5864adcf1eaf47ebc
-read: 2026-12-26
+pin: https://github.com/Azure/FederalAVD/tree/83fd7b29e25311a0761f48c06b45209946de55cf
+read: 2027-01-01
 license: MIT (CLA required for contributions)
 areas: [collection, assessment, benchmarks]
 pillars: [governance, security-posture, networking-azure, identity]
 clouds: [commercial, usgov]
-notes: Pinned upstream Azure/FederalAVD ARM and Bicep reference templates used for zero-coupling subscription-scoped AVD deployments (avd-ops ADRs 0051 and 0064). Inspected at commit c14ad922 across Commercial, Government, Secret, and Top Secret paths; community-maintained MIT automation, not a separately supported Microsoft product.
+notes: Pinned upstream Azure/FederalAVD ARM and Bicep reference templates used for zero-coupling subscription-scoped AVD deployments (avd-ops ADRs 0051 and 0064). Inspected at commit 83fd7b29 across Commercial, Government, Secret, and Top Secret paths; community-maintained MIT automation, not a separately supported Microsoft product.
 claims:
   - id: poc-subscription-deploy
     says: deployments/hostpoolPoc/hostpoolPoc.json deploys a standalone subscription-scoped AVD PoC host pool, virtual network, NAT gateway, session host, and optional Log Analytics workspace into a dedicated resource group.

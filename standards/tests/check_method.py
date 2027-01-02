@@ -47,6 +47,13 @@ def load(path):
 
 
 pillars = {p.get("id") for p in (load(ROOT / "pillars.yaml").get("pillars") or [])}
+archive_allowlist_path = ROOT / "tests" / "archive-allowlist.txt"
+archive_allowlist = {
+    line.strip()
+    for line in archive_allowlist_path.read_text(encoding="utf-8").splitlines()
+    if line.strip() and not line.startswith("#")
+}
+seen_unarchived_non_gh = set()
 
 claims = set()
 for path in sorted((ROOT / "references").glob("*.yaml")):
@@ -67,6 +74,11 @@ for path in sorted((ROOT / "references").glob("*.yaml")):
             err(path, f"unknown pillar {pillar!r} (see pillars.yaml)")
     if "archive" in ref and not re.match(r"^https://(web\.archive\.org/web/\d{14}/|archive\.ph/)", str(ref["archive"])):
         err(path, "archive must be a web.archive.org snapshot with a 14-digit timestamp, or an archive.ph link")
+    is_non_gh = not str(ref.get("pin", "")).startswith("https://github.com/")
+    if not ref.get("deprecated") and is_non_gh and "archive" not in ref:
+        seen_unarchived_non_gh.add(rid)
+        if rid not in archive_allowlist:
+            err(path, "non-GitHub non-deprecated pin requires archive: (not in tests/archive-allowlist.txt)")
     claims.add(f"ref:{rid}")
     for c in ref.get("claims") or []:
         if not c.get("id") or not c.get("says"):
@@ -77,6 +89,8 @@ for path in sorted((ROOT / "references").glob("*.yaml")):
         if f"ref:{rid}#{c['id']}" in claims:
             err(path, f"claim {c['id']} is listed twice")
         claims.add(f"ref:{rid}#{c['id']}")
+for stale_id in sorted(archive_allowlist - seen_unarchived_non_gh):
+    err(archive_allowlist_path, f"stale entry {stale_id!r} is now archived, GitHub-pinned, deprecated, or removed")
 
 observations = set()
 observation_data = []
@@ -164,6 +178,8 @@ def validate(doc_path, schema_name):
 validate(ROOT / "index.json", "assess-index.schema.json")
 validate(ROOT / "map.json", "assess-map.schema.json")
 method = validate(ROOT / "method.json", "assess-method.schema.json")
+lz_doc = load(ROOT / "dimensions.yaml").get("landingZone") or {}
+lz_params = set(lz_doc.get("parameters") or [])
 register = json.loads((contracts / "fact-register.json").read_text(encoding="utf-8"))
 facts = {f["id"]: f for f in register["facts"]}
 decisions = {d["id"]: d for d in register["decisions"]}
@@ -198,12 +214,17 @@ for c in method.get("checks", []):
         if d not in decisions:
             err(mpath, f"{c['id']} informs {d}, which isn't a register decision")
     # Remediation hints (methods/remediation.md): every check says what would fix it, and a
-    # landing zone hint needs the commit it was read from.
+    # landing zone hint needs the commit it was read from. Every lz-parameter name must exist
+    # in dimensions.yaml landingZone.parameters.
     hint = c.get("remediation")
     if not hint:
         err(mpath, f"{c['id']} has no remediation hint (use kind manual with a code when nothing is known)")
     elif hint.get("kind", "manual") != "manual" and not method.get("landingZoneCommit"):
         err(mpath, f"{c['id']} names a landing zone {hint['kind']}, but method.json has no landingZoneCommit")
+    elif hint.get("kind") == "lz-parameter" and hint.get("name") not in lz_params:
+        err(mpath, f"{c['id']} lz-parameter {hint.get('name')!r} isn't in dimensions.yaml landingZone.parameters")
+if method.get("landingZoneCommit") != lz_doc.get("commit"):
+    err(mpath, f"landingZoneCommit {method.get('landingZoneCommit')!r} differs from dimensions.yaml landingZone.commit {lz_doc.get('commit')!r}")
 rows = [r["decision"] for r in method.get("readiness", [])]
 if sorted(rows) != sorted(decisions):
     err(mpath, "readiness needs exactly one row per register decision")

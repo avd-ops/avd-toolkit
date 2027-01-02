@@ -31,10 +31,8 @@ import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
 
-# Single pre-existing deprecated CAF citation scheduled for replacement in Phase 2 Fix 5.
-GRANDFATHERED_DEPRECATED_CLAIMS = frozenset({
-    ("questions", "q-pool-type", "ref:caf-avd-assess#persona-to-host-pool"),
-})
+# Phase 2 Fix 5 removed the final grandfathered CAF claim; zero deprecated pack claims allowed.
+GRANDFATHERED_DEPRECATED_CLAIMS = frozenset()
 
 # Core C19 fields explicitly handled outside VALID_SCOPE_FIELDS in build_intake_from_bundle().
 CORE_C19_NON_SCOPE_FIELDS = frozenset({

@@ -55,6 +55,9 @@ CHECKS = [
     ["tests/check_assess_query.py"],
     ["tests/check_preflight_evidence_learn.py"],
     ["tests/check_sme_replication.py"],
+    ["scripts/build_h22_manifest.py", "--check"],
+    ["tests/check_h22_manifest.py"],
+    ["tests/check_rule1_import_guard.py"],
 ]
 
 failed = []

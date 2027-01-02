@@ -2,6 +2,7 @@ id: avd-costs
 title: Understand and estimate costs for Azure Virtual Desktop
 url: https://learn.microsoft.com/azure/virtual-desktop/understand-estimate-costs
 pin: "Learn git_commit_id f640b92b872a8e86e4962296145928498fdaa50f, updated_at 2026-05-29"
+archive: https://web.archive.org/web/20260528063745/https://learn.microsoft.com/en-us/azure/virtual-desktop/understand-estimate-costs
 read: 2026-10-20
 license: Microsoft Learn content (link only)
 areas: [assessment, collection]

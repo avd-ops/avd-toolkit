@@ -2,6 +2,7 @@ id: defender-av-compatibility
 title: Microsoft Defender Antivirus compatibility with other security products
 url: https://learn.microsoft.com/defender-endpoint/microsoft-defender-antivirus-compatibility
 pin: "Learn git_commit_id c3a952da8627492c800d5688ad91d6bbb7bcba54, updated_at 2026-11-17"
+archive: https://web.archive.org/web/20261127005257/https://learn.microsoft.com/en-us/defender-endpoint/microsoft-defender-antivirus-compatibility
 read: 2026-12-22
 license: Microsoft Learn content (link only)
 areas: [collection, assessment]

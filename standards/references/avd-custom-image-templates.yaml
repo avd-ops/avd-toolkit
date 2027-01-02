@@ -2,6 +2,7 @@ id: avd-custom-image-templates
 title: Use custom image templates to create custom images in Azure Virtual Desktop
 url: https://learn.microsoft.com/azure/virtual-desktop/create-custom-image-templates
 pin: "Learn git_commit_id e068c70dd336a6d917cc4649ebe53f9a85ba4c37, updated_at 2025-06-21"
+archive: https://web.archive.org/web/20260415043902/https://learn.microsoft.com/en-us/azure/virtual-desktop/create-custom-image-templates
 read: 2026-10-21
 license: Microsoft Learn content (link only)
 areas: [assessment]

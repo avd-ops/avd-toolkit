@@ -2,6 +2,7 @@ id: files-backup-support
 title: Support matrix for Azure Files backup
 url: https://learn.microsoft.com/azure/backup/azure-file-share-support-matrix
 pin: "Learn git_commit_id c2168a7b2f9b381ce2c518a2271cf281f9f55071, updated_at 2026-11-09"
+archive: https://web.archive.org/web/20251014210943/https://learn.microsoft.com/en-us/azure/backup/azure-file-share-support-matrix
 read: 2026-11-09
 license: Microsoft Learn content (link only)
 areas: [assessment]

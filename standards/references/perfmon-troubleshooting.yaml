@@ -2,6 +2,7 @@ id: perfmon-troubleshooting
 title: Troubleshoot issues using Performance Monitor (Windows Server)
 url: https://learn.microsoft.com/troubleshoot/windows-server/support-tools/troubleshoot-issues-performance-monitor
 pin: "Learn git_commit_id 30a828869b7c22f58ceea4796a81b5597449a3f7, updated_at 2026-02-19"
+archive: https://web.archive.org/web/20261103144613/https://learn.microsoft.com/en-us/troubleshoot/windows-server/support-tools/troubleshoot-issues-performance-monitor
 read: 2026-10-20
 license: Microsoft Learn content (link only)
 areas: [benchmarks, collection]

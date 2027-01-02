@@ -32,7 +32,7 @@ entries:
         claims: [ref:session-host-sizing#workload-types, ref:session-host-sizing#estimates-only]
         standing: prior
       - sets: [desktop, apps.multiSession, trustBoundary]
-        claims: [ref:avd-azure-local-workload#multi-session-when, ref:avd-security-guide#trust-boundary, ref:caf-avd-poc#assumptions]
+        claims: [ref:avd-terminology#pooled-vs-personal, ref:avd-azure-local-workload#multi-session-when, ref:avd-security-guide#trust-boundary]
         standing: guidance
     risks:
       - risk: Everyone signs in at the start of the shift; hosts and profile storage need headroom for the storm, not only for steady state.
@@ -42,7 +42,7 @@ entries:
     breaks:
       - if: An app in the persona's set isn't multi-session compatible.
         to: legacy-app
-        claims: [ref:caf-avd-assess#application-questions]
+        claims: [ref:avd-azure-local-workload#single-session-when, ref:fasttrack-win365-app-assure#app-assure-avd-scope]
       - if: Measured per-user demand sits a class above light at peak.
         to: knowledge-worker
         claims: [obs:users-per-vcpu-adopted, gap:use-cases]
@@ -61,7 +61,7 @@ entries:
         claims: [ref:session-host-sizing#workload-types, ref:session-host-sizing#multisession-users-per-vcpu, ref:session-host-sizing#estimates-only]
         standing: prior
       - sets: [apps.m365]
-        claims: [ref:caf-avd-assess#application-questions, ref:review-checklists-avd#B01.10]
+        claims: [ref:avd-office-image#shared-computer-activation, ref:review-checklists-avd#B01.10]
         standing: guidance
     risks:
       - risk: Teams without media optimization runs calls and video on the host, which costs density and call quality.
@@ -187,13 +187,13 @@ entries:
     profile: medium
     why:
       - sets: [function]
-        claims: [ref:avd-surface-scenarios#business-conversations, ref:caf-avd-innovate#temporary-workers]
+        claims: [ref:avd-surface-scenarios#business-conversations, ref:avd-internal-external#external-identities]
         standing: guidance
       - sets: [workload]
         claims: [ref:session-host-sizing#workload-types, ref:session-host-sizing#estimates-only]
         standing: prior
       - sets: [dataControls]
-        claims: [ref:caf-avd-innovate#secure-environments, ref:screen-capture-protection#host-policy, ref:watermarking#needs-capture-protection, ref:avd-security-guide#device-redirection]
+        claims: [ref:zero-trust-avd#seven-steps, ref:screen-capture-protection#host-policy, ref:watermarking#needs-capture-protection, ref:avd-security-guide#device-redirection]
         standing: guidance
     risks:
       - risk: Contractors are internal users for licensing; each needs an eligible license in the organization's tenant, not per-user access pricing.
@@ -246,11 +246,11 @@ entries:
     starts: {apps.multiSession: "no", desktop: personal, dedicatedBecause: [app-compatibility], delivery: remoteapp}
     why:
       - sets: [apps.multiSession, desktop, dedicatedBecause]
-        claims: [ref:caf-avd-assess#application-questions, ref:caf-avd-deploy#legacy-apps-personal]
+        claims: [ref:avd-azure-local-workload#single-session-when, ref:avd-surface-scenarios#business-conversations]
         standing: guidance
     risks:
       - risk: An app that can't be remediated can hold its whole persona back until it is.
-        claims: [ref:caf-avd-deploy#app-remediation-blocks]
+        claims: [ref:fasttrack-win365-app-assure#app-assure-avd-scope]
       - risk: Publishing a RemoteApp and a full desktop to the same users from one host pool is advised against.
         claims: [ref:review-checklists-avd#C01.06]
     breaks:
@@ -267,17 +267,17 @@ entries:
     starts: {apps.backend: on-premises}
     why:
       - sets: [apps.backend]
-        claims: [ref:caf-avd-innovate#latency-sensitive-apps, ref:caf-avd-assess#application-questions]
+        claims: [ref:avd-prerequisites#rtt-under-150, ref:arch-avd-design-guide#platform-connectivity]
         standing: guidance
     risks:
       - risk: Placing hosts by the back end can put them far from users; check both legs, measured from the users' side.
-        claims: [ref:caf-avd-assess#region-test-from-users, ref:avd-prerequisites#rtt-under-150, obs:region-latency-from-the-user]
+        claims: [ref:avd-prerequisites#rtt-under-150, obs:region-latency-from-the-user]
       - risk: An on-premises back end makes the network design hybrid and part of the persona's experience.
-        claims: [ref:caf-avd-assess#application-questions]
+        claims: [ref:avd-entra-joined-hosts#on-premises-line-of-sight]
     breaks:
       - if: The back end is SaaS or moves to Azure.
         then: "apps.backend: saas or azure; choose the region by the users"
-        claims: [ref:caf-avd-assess#region-test-from-users]
+        claims: [ref:avd-prerequisites#rtt-under-150, obs:region-latency-from-the-user]
     decisions: [region, network]
     dimensions: [region, network.mode, perf.experience-targets]
 
@@ -288,7 +288,7 @@ entries:
     starts: {dataControls: [clipboard-restricted, drives-off, printing-restricted, screen-capture-protection, watermarking]}
     why:
       - sets: [dataControls]
-        claims: [ref:caf-avd-innovate#secure-environments, ref:avd-security-guide#device-redirection, ref:screen-capture-protection#host-policy, ref:watermarking#needs-capture-protection, ref:review-checklists-avd#G02.05]
+        claims: [ref:zero-trust-avd#seven-steps, ref:avd-security-guide#device-redirection, ref:screen-capture-protection#host-policy, ref:watermarking#needs-capture-protection, ref:review-checklists-avd#G02.05]
         standing: guidance
     risks:
       - risk: Each control taken away from users costs usability; record the ones kept and the reason, and expect review.
@@ -309,7 +309,7 @@ entries:
     pattern: {hours: seasonal}
     why:
       - sets: [pattern.hours]
-        claims: [ref:caf-avd-innovate#temporary-workers, ref:avd-surface-scenarios#business-conversations]
+        claims: [ref:avd-surface-scenarios#business-conversations, ref:avd-autoscale#scales-to-save-cost]
         standing: guidance
     risks:
       - risk: Capacity for a peak isn't guaranteed in a region unless reserved; check quota and availability early.
