@@ -18,7 +18,15 @@
       "pacCloud": "Public",
       "c26Cloud": "commercial",
       "logAnalyticsHost": "api.loganalytics.io",
-      "avdBrokerHost": "rdbroker.wvd.microsoft.com"
+      "avdBrokerHost": "rdbroker.wvd.microsoft.com",
+      "portalOrigins": {
+        "azure": "https://portal.azure.com",
+        "avd": "https://portal.azure.com",
+        "entra": "https://entra.microsoft.com",
+        "intune": "https://intune.microsoft.com",
+        "m365": "https://admin.microsoft.com",
+        "power-platform": "https://admin.powerplatform.microsoft.com"
+      }
     },
     "usgov-gcc": {
       "loginHost": "login.microsoftonline.com",
@@ -30,7 +38,15 @@
       "pacCloud": "UsGov",
       "c26Cloud": "usgov",
       "logAnalyticsHost": "api.loganalytics.io",
-      "avdBrokerHost": "rdbroker.wvd.microsoft.com"
+      "avdBrokerHost": "rdbroker.wvd.microsoft.com",
+      "portalOrigins": {
+        "azure": "https://portal.azure.com",
+        "avd": "https://portal.azure.com",
+        "entra": "https://entra.microsoft.com",
+        "intune": "https://intune.microsoft.com",
+        "m365": "https://admin.microsoft.com",
+        "power-platform": "https://gcc.admin.powerplatform.microsoft.us"
+      }
     },
     "usgov-gcchigh": {
       "loginHost": "login.microsoftonline.us",
@@ -42,7 +58,15 @@
       "pacCloud": "UsGovHigh",
       "c26Cloud": "usgov",
       "logAnalyticsHost": "api.loganalytics.us",
-      "avdBrokerHost": "rdbroker.wvd.azure.us"
+      "avdBrokerHost": "rdbroker.wvd.azure.us",
+      "portalOrigins": {
+        "azure": "https://portal.azure.us",
+        "avd": "https://portal.azure.us",
+        "entra": "https://entra.microsoft.us",
+        "intune": "https://intune.microsoft.us",
+        "m365": "https://portal.office365.us",
+        "power-platform": "https://high.admin.powerplatform.microsoft.us"
+      }
     },
     "usgov-dod": {
       "loginHost": "login.microsoftonline.us",
@@ -54,7 +78,15 @@
       "pacCloud": "UsGovDod",
       "c26Cloud": "usgov",
       "logAnalyticsHost": "api.loganalytics.us",
-      "avdBrokerHost": "rdbroker.wvd.azure.us"
+      "avdBrokerHost": "rdbroker.wvd.azure.us",
+      "portalOrigins": {
+        "azure": "https://portal.azure.us",
+        "avd": "https://portal.azure.us",
+        "entra": "https://entra.microsoft.us",
+        "intune": "https://intune.microsoft.us",
+        "m365": "https://portal.apps.mil",
+        "power-platform": "https://admin.appsplatform.us"
+      }
     }
   }
 }

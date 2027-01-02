@@ -111,9 +111,10 @@ class AvdSwarmMcpPhaseATests(unittest.TestCase):
             "avd_entity_360_get",
             "avd_witness_evaluate",
             "avd_utcm_drift_get",
+            "avd_clickops_runbook_get",
         }
         self.assertEqual(set(listed.keys()), expected_names)
-        self.assertEqual(len(listed), 16)
+        self.assertEqual(len(listed), 17)
 
         # Spot-check exact static annotations and sideEffects from spec section 4.
         self.assertEqual(listed["avd_posture_get"]["_meta"]["sideEffects"], "none")
@@ -553,7 +554,7 @@ class AvdSwarmMcpPhaseATests(unittest.TestCase):
             {"assess", "deploy", "triage", "benchmark", "optimize", "redteam", "cost", "why", "learn"},
         )
         self.assertNotIn("halt", prompts)
-        self.assertEqual(len(self.core.list_tools()), 16)
+        self.assertEqual(len(self.core.list_tools()), 17)
         with self.assertRaises(tools.ToolExecutionError):
             self.core.get_prompt("halt", {})
         with self.assertRaises(contracts.InputValidationError):

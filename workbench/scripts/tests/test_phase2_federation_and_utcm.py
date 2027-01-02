@@ -230,7 +230,7 @@ class UtcmDriftTests(unittest.TestCase):
 
 class Phase2McpAndCliParityTests(unittest.TestCase):
     def test_mcp_allowlist_16_and_new_tools(self) -> None:
-        self.assertEqual(len(mcp_tools.FROZEN_TOOL_ALLOWLIST), 16)
+        self.assertEqual(len(mcp_tools.FROZEN_TOOL_ALLOWLIST), 17)
         self.assertIn("avd_witness_evaluate", mcp_tools.FROZEN_TOOL_ALLOWLIST)
         self.assertIn("avd_utcm_drift_get", mcp_tools.FROZEN_TOOL_ALLOWLIST)
         for name in mcp_tools.FROZEN_TOOL_ALLOWLIST:

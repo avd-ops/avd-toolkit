@@ -248,6 +248,83 @@ class AuditLog:
         }
         return self._append_record(record)
 
+    def append_clickops_preview(
+        self,
+        *,
+        runbook_id: str,
+        runbook_sha256: str,
+        profile_id: str,
+        cloud: str,
+        tenant_hash: str,
+        operator: str,
+        target_ref: str,
+        stage: str,
+        raw_artifact_sha256: str,
+        redacted_artifact_sha256: str,
+        plan_hash64: str | None = None,
+        drift_reason: str | None = None,
+    ) -> dict[str, Any]:
+        """Append a ClickOps Stage 1 preview record storing only snapshot SHA-256 digests (never raw DOM/PII)."""
+        record: dict[str, Any] = {
+            "entryType": "clickops-preview",
+            "runbookId": runbook_id,
+            "runbookSha256": runbook_sha256,
+            "profileId": profile_id,
+            "cloud": cloud,
+            "tenantHash": tenant_hash,
+            "operator": operator,
+            "targetRef": target_ref,
+            "stage": stage,
+            "rawArtifactSha256": raw_artifact_sha256,
+            "redactedArtifactSha256": redacted_artifact_sha256,
+            "recordedAtUtc": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        }
+        if plan_hash64 is not None:
+            record["planHash64"] = plan_hash64
+        if drift_reason is not None:
+            record["driftReason"] = drift_reason
+        return self._append_record(record)
+
+    def append_clickops_commit(
+        self,
+        *,
+        runbook_id: str,
+        runbook_sha256: str,
+        profile_id: str,
+        cloud: str,
+        tenant_hash: str,
+        operator: str,
+        target_ref: str,
+        plan_hash64: str,
+        stage: str,
+        raw_artifact_sha256: str,
+        redacted_artifact_sha256: str,
+        witness_id: str,
+        override_used: bool = False,
+        drift_reason: str | None = None,
+    ) -> dict[str, Any]:
+        """Append a ClickOps Stage 2 commit/verify record storing only snapshot SHA-256 digests."""
+        record: dict[str, Any] = {
+            "entryType": "clickops-commit",
+            "runbookId": runbook_id,
+            "runbookSha256": runbook_sha256,
+            "profileId": profile_id,
+            "cloud": cloud,
+            "tenantHash": tenant_hash,
+            "operator": operator,
+            "targetRef": target_ref,
+            "planHash64": plan_hash64,
+            "stage": stage,
+            "rawArtifactSha256": raw_artifact_sha256,
+            "redactedArtifactSha256": redacted_artifact_sha256,
+            "witnessId": witness_id,
+            "overrideUsed": bool(override_used),
+            "recordedAtUtc": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        }
+        if drift_reason is not None:
+            record["driftReason"] = drift_reason
+        return self._append_record(record)
+
     def read_entries(self, *, limit: int = 100) -> list[dict[str, Any]]:
         with self._lock:
             _assert_no_ads_or_reparse(self.log_path)

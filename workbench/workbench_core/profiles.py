@@ -180,6 +180,28 @@ def resolve_c26_cloud(cloud: str, contracts_dir: Path | None = None) -> str:
     return str(mapped)
 
 
+def resolve_portal_origin(cloud: str, plane: str, contracts_dir: Path | None = None) -> str:
+    """Resolve the pinned HTTPS admin portal origin for a `(cloud, plane)` pair."""
+    profile = load_cloud_profile(cloud, contracts_dir=contracts_dir)
+    origins = profile.get("portalOrigins")
+    if not isinstance(origins, dict):
+        raise ProfileError(f"Cloud profile {cloud!r} missing portalOrigins map")
+    if not isinstance(plane, str) or plane not in origins:
+        raise ProfileError(f"Unsupported plane {plane!r} for cloud {cloud!r}; expected one of {sorted(origins)}")
+    origin = str(origins[plane]).rstrip("/")
+    if not origin.startswith("https://"):
+        raise ProfileError(f"Portal origin for ({cloud!r}, {plane!r}) must use https://")
+    return origin
+
+
+def allowed_portal_origins_by_cloud(plane: str, contracts_dir: Path | None = None) -> dict[str, list[str]]:
+    """Return cloud-pinned portal origin allowlists across all 4 clouds for a given admin plane."""
+    return {
+        cloud_id: [resolve_portal_origin(cloud_id, plane, contracts_dir=contracts_dir)]
+        for cloud_id in CLOUD_IDS
+    }
+
+
 def assert_runtime_byo_cloud_non_sticky(profile: dict[str, Any]) -> None:
     """Refuse `byo-cloud` or any secret/token field from being persisted in tenant-profile/v1."""
     if not isinstance(profile, dict):

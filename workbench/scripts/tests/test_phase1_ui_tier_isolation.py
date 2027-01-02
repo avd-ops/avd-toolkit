@@ -45,7 +45,7 @@ class Phase1UiGuardrailsTests(unittest.TestCase):
             self.assertIn(f'data-plane="{plane}"', html)
 
         sw_js = (APP_DIR / "sw.js").read_text(encoding="utf-8")
-        self.assertIn('const CACHE_NAME = "avd-workbench-shell-v20";', sw_js)
+        self.assertIn('const CACHE_NAME = "avd-workbench-shell-v21";', sw_js)
         self.assertIn("Community research project, not for production", sw_js)
 
         css = (APP_DIR / "app.css").read_text(encoding="utf-8")

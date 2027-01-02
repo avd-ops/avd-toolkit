@@ -2419,6 +2419,95 @@ async def workload_placement(request: Request) -> JSONResponse:
     )
 
 
+def _resolve_hosted_cloud_id(raw_cloud: str) -> str:
+    low = str(raw_cloud or "commercial").strip().lower()
+    if low == "commercial":
+        return "commercial"
+    if low in ("usgov-gcc", "usgovgcc", "gcc"):
+        return "usgov-gcc"
+    if low in ("usgov-dod", "usgovdod", "dod"):
+        return "usgov-dod"
+    if low in ("usgov", "usgov-gcchigh", "usgovgcchigh", "azureusgovernment", "gcchigh"):
+        return "usgov-gcchigh"
+    return "commercial"
+
+
+def _resolve_hosted_vault_dir() -> Path | None:
+    raw_vault = os.environ.get("AVD_VAULT_DIR", "").strip()
+    if not raw_vault:
+        return None
+    cand = Path(raw_vault)
+    if cand.exists() and cand.is_dir() and not cand.is_symlink():
+        return cand.resolve()
+    return None
+
+
+async def artifacts_posture(request: Request) -> JSONResponse:
+    """Layer 0 read-only estate posture endpoint proxied by Tier 2 buddy (ADR 0055/0075)."""
+    ks_resp = _check_mission_kill_switch(request)
+    if ks_resp is not None:
+        ks_resp.headers.update(_MONITORING_NO_STORE_HEADERS)
+        return ks_resp
+    core = AvdSwarmMcpCore(
+        repo_root=ROOT,
+        vault_dir=_resolve_hosted_vault_dir(),
+        switch_file=None,
+        egress_mode="redacted",
+    )
+    try:
+        result = core.call_tool("avd_posture_get", {"maxRows": 200})
+    except ToolExecutionError as exc:
+        status_code = 503 if exc.code == -32001 else 502
+        return JSONResponse(
+            {"error": "posture-unavailable", "detail": str(exc)},
+            status_code=status_code,
+            headers=_MONITORING_NO_STORE_HEADERS,
+        )
+    env = result.get("structuredContent")
+    if not isinstance(env, dict) or env.get("schemaVersion") != "estate-posture/v1" or env.get("redacted") is not True:
+        return JSONResponse(
+            {"error": "invalid-posture-envelope"},
+            status_code=502,
+            headers=_MONITORING_NO_STORE_HEADERS,
+        )
+    return JSONResponse(env, status_code=200, headers=_MONITORING_NO_STORE_HEADERS)
+
+
+async def artifacts_five_plane_posture(request: Request) -> JSONResponse:
+    """Layer 0 read-only five-plane + AVD posture endpoint proxied by Tier 2 buddy (ADR 0086 Phase 3)."""
+    ks_resp = _check_mission_kill_switch(request)
+    if ks_resp is not None:
+        ks_resp.headers.update(_MONITORING_NO_STORE_HEADERS)
+        return ks_resp
+    resolved_cloud = _resolve_hosted_cloud_id(CLOUD_ENVIRONMENT)
+    core = AvdSwarmMcpCore(
+        repo_root=ROOT,
+        vault_dir=_resolve_hosted_vault_dir(),
+        switch_file=None,
+        egress_mode="redacted",
+    )
+    try:
+        result = core.call_tool(
+            "avd_five_plane_posture_get",
+            {"profileId": "hosted-readonly", "cloud": resolved_cloud},
+        )
+    except ToolExecutionError as exc:
+        status_code = 503 if exc.code == -32001 else 502
+        return JSONResponse(
+            {"error": "five-plane-posture-unavailable", "detail": str(exc)},
+            status_code=status_code,
+            headers=_MONITORING_NO_STORE_HEADERS,
+        )
+    env = result.get("structuredContent")
+    if not isinstance(env, dict) or env.get("schemaVersion") != "five-plane-posture/v1" or env.get("redacted") is not True:
+        return JSONResponse(
+            {"error": "invalid-five-plane-posture-envelope"},
+            status_code=502,
+            headers=_MONITORING_NO_STORE_HEADERS,
+        )
+    return JSONResponse(env, status_code=200, headers=_MONITORING_NO_STORE_HEADERS)
+
+
 async def cost_status(request: Request) -> JSONResponse:
     """Authenticated caller-scoped remaining allowance and shared F0 budget status."""
     operator_hash = _operator_hash_from_request(request) or "operator"
@@ -2932,6 +3021,8 @@ app = Starlette(routes=[
     Route("/missions/export", guarded(missions_export, allow_buddy=True, require_assertion=True)),
     Route("/missions/{mission_id}", guarded(missions_get, allow_buddy=True, allow_mcp_missions=True, require_assertion=True)),
     Route("/missions/{mission_id}/feedback", guarded(missions_feedback, allow_buddy=True, require_assertion=True), methods=["POST"]),
+    Route("/api/artifacts/posture", guarded(artifacts_posture, allow_buddy=True, require_assertion=True, no_store=True)),
+    Route("/api/artifacts/five-plane-posture", guarded(artifacts_five_plane_posture, allow_buddy=True, require_assertion=True, no_store=True)),
     Route("/api/artifacts/workload-placement", guarded(workload_placement, allow_buddy=True, require_assertion=True, no_store=True)),
     Route("/monitoring/rehydrate", guarded(monitoring_rehydrate, allow_buddy=True, require_assertion=True, no_store=True), methods=["POST"]),
     Route("/monitoring/brief", guarded(monitoring_brief, allow_buddy=True, require_assertion=True, no_store=True)),

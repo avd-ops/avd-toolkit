@@ -652,3 +652,95 @@ test('Phase 2: Witness Verdict fail-closed dissent gating, non-overridable deter
   assert.match(css, /\.wb-subtitle\s*\{[^}]*max-width:\s*34rem/);
   assert.ok(!css.match(/\.wb-subtitle\s*\{[^}]*max-width:\s*24rem/));
 });
+
+test('Phase 3: lazy clickops.js Tier isolation, Trusted Types allowlist, and Hosted five-plane-posture fetch', () => {
+  const appJs = readWb('app.js');
+  assert.ok(appJs.includes('url === "clickops.js?v=1"'));
+  assert.ok(appJs.includes('url === "monitoring-card.js?v=2"'));
+  assert.ok(appJs.includes('url === "sw.js"'));
+
+  const wbJs = readWb('workbench.js');
+  assert.ok(wbJs.includes('/api/artifacts/five-plane-posture'));
+  assert.ok(wbJs.includes('clickops.js?v=1'));
+  assert.ok(wbJs.includes('sha384-'));
+
+  const clkJs = readWb('clickops.js');
+  const clkCode = clkJs.replace(/\/\*[\s\S]*?\*\//g, '');
+  assert.ok(!clkCode.includes('innerHTML'));
+  assert.ok(!clkCode.includes('eval('));
+  assert.ok(clkJs.includes('apiGap: true'));
+  assert.ok(clkJs.includes('Witness'));
+
+  const makeEl = (tag) => {
+    const node = {
+      tagName: String(tag).toUpperCase(),
+      className: '',
+      textContent: '',
+      hidden: false,
+      disabled: false,
+      value: '',
+      attrs: {},
+      children: [],
+      listeners: {},
+      setAttribute(k, v) { this.attrs[k] = String(v); },
+      appendChild(c) { this.children.push(c); return c; },
+      replaceChildren(...cs) { this.children = [...cs]; },
+      addEventListener(ev, fn) { (this.listeners[ev] ||= []).push(fn); }
+    };
+    return node;
+  };
+
+  const sandbox = {
+    window: null,
+    globalThis: null,
+    document: { createElement: makeEl },
+    fetch: async () => ({ ok: false, status: 404, json: async () => ({}) })
+  };
+  sandbox.window = sandbox;
+  sandbox.globalThis = sandbox;
+  vm.runInNewContext(clkJs, sandbox);
+
+  // Tier 0 / Tier 2 read-only: zero Commit or Preview buttons rendered.
+  const roRoot = makeEl('div');
+  sandbox.AVD_WORKBENCH_CLICKOPS.mount(roRoot, { isLocalExecuteAllowed: false, cloud: 'usgov-dod' });
+  const roBtns = findAll(roRoot, (n) => n.tagName === 'BUTTON');
+  assert.equal(roBtns.length, 0);
+  const roText = collectText(roRoot);
+  assert.ok(roText.includes('Read-only inspection'));
+  assert.ok(roText.includes('Manual fallback steps'));
+
+  // Tier 1 local: renders Preview, Witness, Commit (disabled), and typed confirmation input.
+  const rwRoot = makeEl('div');
+  sandbox.fetch = async (url) => {
+    if (String(url) === '/api/local/clickops/runbooks') {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          cloud: 'commercial',
+          runbooks: [{
+            runbookId: 'clickops.m365.service-health-alert-prefs',
+            title: 'M365 Service Health',
+            plane: 'm365',
+            riskTier: 'L2-Standard',
+            apiGap: true,
+            apiRecheckAfter: '2027-07-01',
+            pinnedOrigin: 'https://admin.microsoft.com',
+            runbookSha256: 'a'.repeat(64),
+            manualFallbackSteps: ['Open M365 Admin Center.']
+          }]
+        })
+      };
+    }
+    return { ok: false, status: 404, json: async () => ({}) };
+  };
+  sandbox.AVD_WORKBENCH_CLICKOPS.mount(rwRoot, { isLocalExecuteAllowed: true, cloud: 'commercial', getCsrfToken: () => 'csrf-t1' });
+  return new Promise((r) => setTimeout(r, 20)).then(() => {
+    const btns = findAll(rwRoot, (n) => n.tagName === 'BUTTON').map((n) => n.textContent);
+    assert.ok(btns.includes('Preview (read-only)'));
+    assert.ok(btns.includes('Witness'));
+    assert.ok(btns.includes('Commit'));
+    const commitBtn = findAll(rwRoot, (n) => n.tagName === 'BUTTON' && n.textContent === 'Commit')[0];
+    assert.equal(commitBtn.disabled, true);
+  });
+});

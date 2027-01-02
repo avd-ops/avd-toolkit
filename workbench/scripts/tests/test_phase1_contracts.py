@@ -238,6 +238,14 @@ class Phase1CloudProfilesTests(unittest.TestCase):
                 "c26Cloud": "commercial",
                 "logAnalyticsHost": "api.loganalytics.io",
                 "avdBrokerHost": "rdbroker.wvd.microsoft.com",
+                "portalOrigins": {
+                    "azure": "https://portal.azure.com",
+                    "avd": "https://portal.azure.com",
+                    "entra": "https://entra.microsoft.com",
+                    "intune": "https://intune.microsoft.com",
+                    "m365": "https://admin.microsoft.com",
+                    "power-platform": "https://admin.powerplatform.microsoft.com",
+                },
             },
             "usgov-gcc": {
                 "loginHost": "login.microsoftonline.com",
@@ -250,6 +258,14 @@ class Phase1CloudProfilesTests(unittest.TestCase):
                 "c26Cloud": "usgov",
                 "logAnalyticsHost": "api.loganalytics.io",
                 "avdBrokerHost": "rdbroker.wvd.microsoft.com",
+                "portalOrigins": {
+                    "azure": "https://portal.azure.com",
+                    "avd": "https://portal.azure.com",
+                    "entra": "https://entra.microsoft.com",
+                    "intune": "https://intune.microsoft.com",
+                    "m365": "https://admin.microsoft.com",
+                    "power-platform": "https://gcc.admin.powerplatform.microsoft.us",
+                },
             },
             "usgov-gcchigh": {
                 "loginHost": "login.microsoftonline.us",
@@ -262,6 +278,14 @@ class Phase1CloudProfilesTests(unittest.TestCase):
                 "c26Cloud": "usgov",
                 "logAnalyticsHost": "api.loganalytics.us",
                 "avdBrokerHost": "rdbroker.wvd.azure.us",
+                "portalOrigins": {
+                    "azure": "https://portal.azure.us",
+                    "avd": "https://portal.azure.us",
+                    "entra": "https://entra.microsoft.us",
+                    "intune": "https://intune.microsoft.us",
+                    "m365": "https://portal.office365.us",
+                    "power-platform": "https://high.admin.powerplatform.microsoft.us",
+                },
             },
             "usgov-dod": {
                 "loginHost": "login.microsoftonline.us",
@@ -274,6 +298,14 @@ class Phase1CloudProfilesTests(unittest.TestCase):
                 "c26Cloud": "usgov",
                 "logAnalyticsHost": "api.loganalytics.us",
                 "avdBrokerHost": "rdbroker.wvd.azure.us",
+                "portalOrigins": {
+                    "azure": "https://portal.azure.us",
+                    "avd": "https://portal.azure.us",
+                    "entra": "https://entra.microsoft.us",
+                    "intune": "https://intune.microsoft.us",
+                    "m365": "https://portal.apps.mil",
+                    "power-platform": "https://admin.appsplatform.us",
+                },
             },
         }
 
@@ -290,10 +322,10 @@ class Phase1ArtifactSchemaTests(unittest.TestCase):
     def setUp(self) -> None:
         self.registry = contracts.ArtifactSchemaRegistry(ROOT)
 
-    def test_envelope_registers_all_17_schemas(self) -> None:
+    def test_envelope_registers_all_18_schemas(self) -> None:
         enum_values = self.registry.envelope_schema["properties"]["schemaVersion"]["enum"]
-        self.assertEqual(len(enum_values), 17)
-        for schema_version in (*PHASE1_SCHEMA_VERSIONS, "witness-verdict/v1"):
+        self.assertEqual(len(enum_values), 18)
+        for schema_version in (*PHASE1_SCHEMA_VERSIONS, "witness-verdict/v1", "clickops-runbook/v1"):
             self.assertIn(schema_version, enum_values)
             self.assertIn(schema_version, self.registry.payload_schemas)
 
