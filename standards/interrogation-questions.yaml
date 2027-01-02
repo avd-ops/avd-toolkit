@@ -510,3 +510,358 @@ questions:
       - { id: alz-three-sub, label: "ALZ three-subscription split (Connectivity / Management / Landing-Zone)", sets: { subscriptionTopology: alz-three-sub }, epistemicMeta: confirmed, postureImpact: enhanced }
       - { id: undecided, label: "Subscription topology deferred", sets: { subscriptionTopology: null }, epistemicMeta: undecided }
     claims: [ref:avd-internal-external#subscription-per-suborganization]
+
+  - id: q-cloud
+    scope: est
+    tier: triage
+    loadBearing: true
+    binds: [cloud]
+    prompt: "Which Azure cloud partition will host this deployment?"
+    disambiguationNote: "Commercial and Azure US Government have separate endpoints, metadata locations, and Savings Plan/GPU availability."
+    guard: null
+    guidance:
+      minimum: "Explicitly declare commercial or usgov so region, metadata, and pricing rules resolve against the right partition."
+      microsoft: "Choose Azure US Government only when regulatory compliance requires GCC High or DoD IL5/IL6 sovereign boundaries."
+      recommended: "Select commercial unless mission/regulatory obligations mandate US Government cloud isolation."
+      whyDiffers: "US Government partitions restrict metadata regions, omit Windows 365 GPU/Flex Shared, and omit Azure Savings Plans."
+    changeImpact:
+      level: immutable
+      note: "Cloud partition cannot be changed after provisioning; moving between Commercial and US Government requires full redeployment."
+    options:
+      - { id: commercial, label: "Azure Commercial (public cloud)", sets: { cloud: commercial }, epistemicMeta: confirmed, postureImpact: baseline }
+      - { id: usgov, label: "Azure US Government (GCC High / DoD)", sets: { cloud: usgov }, epistemicMeta: confirmed, postureImpact: enhanced }
+      - { id: unknown, label: "Target cloud partition not yet confirmed", sets: { cloud: null }, epistemicMeta: unknown }
+    claims: [ref:azure-government-avd#usgov-regions, ref:avd-data-locations#usgov-metadata-regions]
+
+  - id: q-placement-target
+    scope: hp
+    tier: core
+    loadBearing: true
+    binds: [placementTarget]
+    prompt: "Which specific desktop or application placement offering is targeted for this cohort?"
+    disambiguationNote: "Dev Box (retiring 2028-09-18) and AVD Classic (retiring 2026-09-30) are blocked as new deployment targets."
+    guard: null
+    guidance:
+      minimum: "Active AVD (pooled, remoteapp, personal, azure-local, avd-hybrid) or Windows 365 offering."
+      microsoft: "Standardize new deployments on ARM-based AVD or Windows 365 rather than retiring Classic or Dev Box offerings."
+      recommended: "Use AVD Pooled for multi-session elastic cohorts, AVD Personal for dedicated admins, and Windows 365 for fixed single-session Cloud PCs."
+      whyDiffers: "Each placement target carries distinct identity, licensing, GPU, Private Link, and lifecycle constraints."
+    changeImpact:
+      level: immutable
+      note: "Switching between AVD, AVD Hybrid, Azure Local, and Windows 365 requires provisioning a new target environment and migrating users."
+    options:
+      - { id: avd-pooled, label: "AVD Pooled multi-session desktops", sets: { placementTarget: avd-pooled }, epistemicMeta: confirmed, postureImpact: baseline }
+      - { id: avd-remoteapp, label: "AVD RemoteApp streaming", sets: { placementTarget: avd-remoteapp }, epistemicMeta: confirmed, postureImpact: baseline }
+      - { id: avd-personal, label: "AVD Personal dedicated desktops", sets: { placementTarget: avd-personal }, epistemicMeta: confirmed, postureImpact: baseline }
+      - { id: azure-local, label: "AVD on Azure Local", sets: { placementTarget: azure-local }, epistemicMeta: confirmed, postureImpact: baseline }
+      - { id: avd-hybrid, label: "AVD Hybrid (Azure Arc non-Azure-Local hosts)", sets: { placementTarget: avd-hybrid }, epistemicMeta: confirmed, postureImpact: baseline }
+      - { id: win365-enterprise, label: "Windows 365 Enterprise", sets: { placementTarget: win365-enterprise }, epistemicMeta: confirmed, postureImpact: baseline }
+      - { id: win365-flex-dedicated, label: "Windows 365 Frontline (Dedicated)", sets: { placementTarget: win365-flex-dedicated }, epistemicMeta: confirmed, postureImpact: baseline }
+      - { id: win365-flex-shared, label: "Windows 365 Frontline (Shared)", sets: { placementTarget: win365-flex-shared }, epistemicMeta: confirmed, postureImpact: baseline }
+      - { id: win365-reserve, label: "Windows 365 Reserve", sets: { placementTarget: win365-reserve }, epistemicMeta: confirmed, postureImpact: baseline }
+      - { id: avd-classic, label: "AVD (classic) - retiring", sets: { placementTarget: avd-classic }, epistemicMeta: confirmed, postureImpact: reduced, disables: [avd-classic-retired-deployment-blocked] }
+      - { id: dev-box, label: "Microsoft Dev Box - retiring", sets: { placementTarget: dev-box }, epistemicMeta: confirmed, postureImpact: reduced, disables: [devbox-retiring-deployment-blocked] }
+      - { id: undecided, label: "Target placement offering deferred", sets: { placementTarget: null }, epistemicMeta: undecided }
+    claims: [ref:avd-terminology#pooled-vs-personal, ref:avd-azure-local#requires-azure-broker-not-standalone, ref:win365-enterprise-overview#single-session-client-os]
+
+  - id: q-needs-local-admin
+    scope: hp
+    tier: core
+    loadBearing: true
+    binds: [needsLocalAdmin]
+    prompt: "Do users in this cohort require local administrator privileges on their desktop?"
+    disambiguationNote: "Local administrator rights cannot be granted on shared pooled or RemoteApp hosts."
+    guard:
+      any:
+        - { field: poolType, op: eq, value: pooled }
+        - { field: placementTarget, op: in, value: [avd-pooled, avd-remoteapp] }
+    guidance:
+      minimum: "Standard non-admin user accounts on all pooled multi-session hosts."
+      microsoft: "Isolate workloads requiring local admin onto dedicated personal VMs or Endpoint Privilege Management."
+      recommended: "Deny local admin on pooled hosts and carve out a small personal pool only for verified admin-requiring roles."
+      whyDiffers: "Local admin on a shared host allows a single user to compromise sibling user sessions and host configuration."
+    changeImpact:
+      level: disruptive
+      note: "Granting local admin forces moving affected users from pooled multi-session to dedicated personal hosts."
+    options:
+      - { id: no-local-admin, label: "No - standard user privileges only", sets: { needsLocalAdmin: false }, epistemicMeta: confirmed, postureImpact: baseline }
+      - { id: requires-local-admin, label: "Yes - users require local administrator rights", sets: { needsLocalAdmin: true }, epistemicMeta: confirmed, postureImpact: reduced, disables: [pooled-multisession-admin-isolation] }
+      - { id: unknown, label: "Admin privilege requirement unverified", sets: { needsLocalAdmin: null }, epistemicMeta: unknown }
+    claims: [ref:avd-security-guide#tiered-admin, ref:avd-security-guide#trust-boundary]
+
+  - id: q-strict-1to1-isolation
+    scope: hp
+    tier: core
+    loadBearing: true
+    binds: [strict1to1Isolation]
+    prompt: "Does compliance or workload behavior require strict 1:1 dedicated compute isolation per user?"
+    disambiguationNote: "Strict 1:1 isolation rules out shared pooled or RemoteApp multi-session hosts."
+    guard:
+      any:
+        - { field: poolType, op: eq, value: pooled }
+        - { field: placementTarget, op: in, value: [avd-pooled, avd-remoteapp] }
+    guidance:
+      minimum: "Shared multi-session hosts for standard cohorts; personal 1:1 hosts when regulatory/workload isolation requires it."
+      microsoft: "Use personal host pools when users require dedicated compute or cannot share an OS kernel."
+      recommended: "Reserve strict 1:1 isolation for workloads with verified kernel, data-residency, or noisy-neighbor separation requirements."
+      whyDiffers: "1:1 isolation eliminates multi-session density savings and increases per-user OS disk and idle compute costs."
+    changeImpact:
+      level: immutable
+      note: "Switching between pooled and personal host pools requires deploying a separate host pool."
+    options:
+      - { id: shared-isolation, label: "No - shared multi-session isolation is acceptable", sets: { strict1to1Isolation: false }, epistemicMeta: confirmed, postureImpact: baseline }
+      - { id: strict-1to1, label: "Yes - strict 1:1 compute isolation required", sets: { strict1to1Isolation: true }, epistemicMeta: confirmed, postureImpact: enhanced }
+      - { id: unknown, label: "Isolation requirement not yet confirmed", sets: { strict1to1Isolation: null }, epistemicMeta: unknown }
+    claims: [ref:avd-terminology#pooled-vs-personal, ref:avd-security-guide#trust-boundary]
+
+  - id: q-host-vcpu
+    scope: hp
+    tier: deep
+    loadBearing: false
+    binds: [hostVcpu]
+    prompt: "What vCPU count per session host VM is planned for this pooled cohort?"
+    disambiguationNote: "Multi-session hosts above 32 vCPUs hit diminishing scaling returns and larger maintenance blast radius."
+    guard:
+      any:
+        - { field: poolType, op: eq, value: pooled }
+        - { field: placementTarget, op: in, value: [avd-pooled, avd-remoteapp] }
+    guidance:
+      minimum: "Size pooled session hosts between 4 and 32 vCPUs unless a specialized workload requires larger VMs."
+      microsoft: "Prefer more smaller VMs (up to 32 vCPUs) over very large VMs for multi-session scaling efficiency and patching resilience."
+      recommended: "Use 8-16 vCPU VMs (such as D8ads_v5 or D16as_v6) to balance user density, autoscale granularity, and drain blast radius."
+      whyDiffers: "VMs larger than 32 vCPUs concentrate too many concurrent sessions on one host during reboots or hardware faults."
+    changeImpact:
+      level: mutable
+      note: "Session host VM SKU size can be changed via rolling host replacement or new session host deployments."
+    options:
+      - { id: vcpu-8, label: "8 vCPUs per session host", sets: { hostVcpu: 8 }, epistemicMeta: confirmed, postureImpact: baseline }
+      - { id: vcpu-16, label: "16 vCPUs per session host", sets: { hostVcpu: 16 }, epistemicMeta: confirmed, postureImpact: baseline }
+      - { id: vcpu-32, label: "32 vCPUs per session host", sets: { hostVcpu: 32 }, epistemicMeta: confirmed, postureImpact: baseline }
+      - { id: vcpu-64, label: "Above 32 vCPUs (e.g., 64 vCPUs)", sets: { hostVcpu: 64 }, epistemicMeta: confirmed, postureImpact: reduced, disables: [multisession-32-vcpu-scaling-efficiency] }
+      - { id: undecided, label: "Session host vCPU size deferred", sets: { hostVcpu: null }, epistemicMeta: undecided }
+    claims: [ref:session-host-sizing#multisession-vcpu-range, ref:session-host-sizing#cpu-scaling-factor, ref:session-host-sizing#more-smaller-vms]
+
+  - id: q-disk-sku
+    scope: hp
+    tier: deep
+    loadBearing: false
+    binds: [diskSku]
+    prompt: "Which managed OS disk SKU will back Azure session host VMs?"
+    disambiguationNote: "Standard HDD (Standard_LRS) OS disks retire September 8, 2028 and auto-convert to Standard SSD."
+    guard: { field: hostPlacement, op: eq, value: azure }
+    guidance:
+      minimum: "StandardSSD_LRS (E10_LRS) for baseline session hosts or Premium_LRS (P10_LRS) for production interactive pools."
+      microsoft: "Avoid Standard_LRS HDD OS disks ahead of the September 8, 2028 retirement; select Standard SSD or Premium SSD."
+      recommended: "Use Premium_LRS for production multi-session responsiveness or StandardSSD_LRS for cost-optimized non-prod/ephemeral pools."
+      whyDiffers: "Standard_LRS incurs higher boot-storm latency and faces mandatory conversion to Standard SSD pricing."
+    changeImpact:
+      level: mutable
+      note: "OS disk SKU can be changed on deallocated VMs or during rolling image redeployments."
+    options:
+      - { id: standard-ssd-lrs, label: "Standard SSD (StandardSSD_LRS)", sets: { diskSku: StandardSSD_LRS }, epistemicMeta: confirmed, postureImpact: baseline }
+      - { id: premium-lrs, label: "Premium SSD (Premium_LRS)", sets: { diskSku: Premium_LRS }, epistemicMeta: confirmed, postureImpact: enhanced }
+      - { id: premium-v2-lrs, label: "Premium SSD v2 (PremiumV2_LRS)", sets: { diskSku: PremiumV2_LRS }, epistemicMeta: confirmed, postureImpact: enhanced }
+      - { id: standard-lrs, label: "Standard HDD (Standard_LRS - retiring)", sets: { diskSku: Standard_LRS }, epistemicMeta: confirmed, postureImpact: reduced, disables: [supported-ssd-os-disk-lifecycle] }
+      - { id: undecided, label: "OS disk SKU deferred", sets: { diskSku: null }, epistemicMeta: undecided }
+    claims: [ref:azure-hdd-os-disk-retirement#retirement-date, ref:azure-hdd-os-disk-retirement#recommended-target]
+
+  - id: q-metadata-scope
+    scope: sub
+    tier: core
+    loadBearing: true
+    binds: [metadataScope]
+    prompt: "Which AVD control-plane metadata storage scope is required for host pools in Commercial cloud?"
+    disambiguationNote: "Geographical vs. regional metadata storage support differs by Azure Commercial region."
+    guard:
+      all:
+        - { field: cloud, op: eq, value: commercial }
+        - { field: placementTarget, op: in, value: [avd-pooled, avd-remoteapp, avd-personal, avd-hybrid, azure-local] }
+    guidance:
+      minimum: "Select geographical or regional metadata residency matching your compliance boundary and target region."
+      microsoft: "Verify whether your chosen Azure Commercial region supports geographical or regional AVD service metadata storage."
+      recommended: "Use regional metadata storage where supported for strict single-region residency; otherwise confirm geographical support."
+      whyDiffers: "Certain Azure regions support only geographical or only regional AVD control-plane metadata storage."
+    changeImpact:
+      level: immutable
+      note: "Host pool metadata location cannot be changed after creation; changing it requires recreating the host pool."
+    options:
+      - { id: geographical, label: "Geographical metadata residency", sets: { metadataScope: geographical }, epistemicMeta: confirmed, postureImpact: baseline }
+      - { id: regional, label: "Regional single-region metadata residency", sets: { metadataScope: regional }, epistemicMeta: confirmed, postureImpact: enhanced }
+      - { id: undecided, label: "Metadata residency scope deferred", sets: { metadataScope: null }, epistemicMeta: undecided }
+    claims: [ref:avd-data-locations#geographical-supported-regions, ref:avd-data-locations#regional-supported-regions]
+
+  - id: q-metadata-location
+    scope: sub
+    tier: core
+    loadBearing: true
+    binds: [metadataLocation]
+    prompt: "Which Azure region will store the AVD host-pool control-plane metadata?"
+    disambiguationNote: "US Government metadata is supported only in usgovvirginia, usgovarizona, and usgovtexas."
+    guard: { field: placementTarget, op: in, value: [avd-pooled, avd-remoteapp, avd-personal, avd-hybrid, azure-local] }
+    guidance:
+      minimum: "An Azure region where AVD control-plane metadata storage is supported for the selected cloud and scope."
+      microsoft: "Host-pool metadata location is separate from session-host VM region and must match supported AVD data locations."
+      recommended: "Co-locate AVD host-pool metadata with the primary session-host region when supported for that cloud partition."
+      whyDiffers: "Selecting an unsupported metadata region fails host-pool creation or violates regional data-residency boundaries."
+    changeImpact:
+      level: immutable
+      note: "Changing AVD host-pool metadata location after creation requires deploying a new host pool."
+    options:
+      - { id: eastus2, label: "eastus2 (Commercial)", sets: { metadataLocation: eastus2 }, epistemicMeta: confirmed, postureImpact: baseline }
+      - { id: centralus, label: "centralus (Commercial)", sets: { metadataLocation: centralus }, epistemicMeta: confirmed, postureImpact: baseline }
+      - { id: eastus, label: "eastus (Commercial)", sets: { metadataLocation: eastus }, epistemicMeta: confirmed, postureImpact: baseline }
+      - { id: westus2, label: "westus2 (Commercial)", sets: { metadataLocation: westus2 }, epistemicMeta: confirmed, postureImpact: baseline }
+      - { id: westus3, label: "westus3 (Commercial)", sets: { metadataLocation: westus3 }, epistemicMeta: confirmed, postureImpact: baseline }
+      - { id: uksouth, label: "uksouth (Commercial)", sets: { metadataLocation: uksouth }, epistemicMeta: confirmed, postureImpact: baseline }
+      - { id: australiasoutheast, label: "australiasoutheast (Commercial)", sets: { metadataLocation: australiasoutheast }, epistemicMeta: confirmed, postureImpact: baseline }
+      - { id: westeurope, label: "westeurope (Commercial)", sets: { metadataLocation: westeurope }, epistemicMeta: confirmed, postureImpact: baseline }
+      - { id: canadacentral, label: "canadacentral (Commercial)", sets: { metadataLocation: canadacentral }, epistemicMeta: confirmed, postureImpact: baseline }
+      - { id: usgovvirginia, label: "usgovvirginia (US Government)", sets: { metadataLocation: usgovvirginia }, epistemicMeta: confirmed, postureImpact: enhanced }
+      - { id: usgovarizona, label: "usgovarizona (US Government)", sets: { metadataLocation: usgovarizona }, epistemicMeta: confirmed, postureImpact: enhanced }
+      - { id: usgovtexas, label: "usgovtexas (US Government)", sets: { metadataLocation: usgovtexas }, epistemicMeta: confirmed, postureImpact: enhanced }
+      - { id: undecided, label: "Metadata region deferred", sets: { metadataLocation: null }, epistemicMeta: undecided }
+    claims: [ref:avd-data-locations#geographical-supported-regions, ref:avd-data-locations#usgov-metadata-regions, ref:azure-government-avd#usgov-regions]
+
+  - id: q-os-family
+    scope: hp
+    tier: core
+    loadBearing: true
+    binds: [osFamily]
+    prompt: "Which operating system family will run on AVD Hybrid session hosts?"
+    disambiguationNote: "Windows 10/11 Enterprise multi-session is unsupported on AVD Hybrid; Windows Server requires AD DS or hybrid join."
+    guard:
+      any:
+        - { field: hostPlacement, op: eq, value: avd-hybrid }
+        - { field: placementTarget, op: eq, value: avd-hybrid }
+    guidance:
+      minimum: "Windows Server 2019/2022/2025 for pooled multi-session or Windows 10/11 Enterprise single-session."
+      microsoft: "Use Windows Server for multi-session AVD Hybrid pools and pair it with AD DS or Hybrid AD join for RDS licensing."
+      recommended: "Select Windows Server with Hybrid AD join for pooled AVD Hybrid, or move client multi-session workloads to Azure VMs or Azure Local."
+      whyDiffers: "Windows client multi-session OS images are not licensed or supported outside Azure VMs and Azure Local."
+    changeImpact:
+      level: immutable
+      note: "Changing OS family on AVD Hybrid requires rebuilding session hosts and host-pool identity configuration."
+    options:
+      - { id: windows-server, label: "Windows Server (RDS multi-session supported)", sets: { osFamily: windows-server }, epistemicMeta: confirmed, postureImpact: baseline }
+      - { id: windows-client, label: "Windows 10/11 Client OS", sets: { osFamily: windows-client }, epistemicMeta: confirmed, postureImpact: baseline }
+      - { id: unknown, label: "AVD Hybrid OS family not yet confirmed", sets: { osFamily: null }, epistemicMeta: unknown }
+    claims: [ref:avd-hybrid-overview#supported-os, ref:avd-hybrid-overview#no-client-multisession, ref:avd-hybrid-deploy#join-types-by-os]
+
+  - id: q-session-host-config
+    scope: hp
+    tier: core
+    loadBearing: true
+    binds: [sessionHostConfigEnabled]
+    prompt: "Will the host pool enable AVD session host configuration (native platform lifecycle management)?"
+    disambiguationNote: "AVD Hybrid hosts must join a standard host pool without session host configuration enabled."
+    guard:
+      any:
+        - { field: hostPlacement, op: eq, value: avd-hybrid }
+        - { field: placementTarget, op: eq, value: avd-hybrid }
+    guidance:
+      minimum: "Disable session host configuration on AVD Hybrid host pools and manage host lifecycle via your BYO process."
+      microsoft: "Create standard host pools without session host configuration for Azure Arc-enabled AVD Hybrid hosts."
+      recommended: "Keep sessionHostConfigEnabled=false for AVD Hybrid and manage updates via Azure Update Manager or golden-image pipelines."
+      whyDiffers: "Session host configuration requires Azure-managed VM provisioning and fails for Arc-registered hybrid servers."
+    changeImpact:
+      level: immutable
+      note: "Session host configuration mode is fixed at host-pool creation and cannot be toggled afterward."
+    options:
+      - { id: disabled, label: "No - standard host pool (session host configuration off)", sets: { sessionHostConfigEnabled: false }, epistemicMeta: confirmed, postureImpact: baseline }
+      - { id: enabled, label: "Yes - session host configuration enabled", sets: { sessionHostConfigEnabled: true }, epistemicMeta: confirmed, postureImpact: reduced, disables: [avd-hybrid-standard-hostpool-required] }
+      - { id: unknown, label: "Host pool lifecycle mode unverified", sets: { sessionHostConfigEnabled: null }, epistemicMeta: unknown }
+    claims: [ref:avd-hybrid-overview#no-platform-lifecycle, ref:avd-hybrid-deploy#cloud-device-extension]
+
+  - id: q-azure-local-build-supported
+    scope: hp
+    tier: core
+    loadBearing: true
+    binds: [azureLocalBuildSupported]
+    prompt: "Is the Azure Local cluster running a supported release within the N-6 support window (24H2 or newer)?"
+    disambiguationNote: "Azure Local 23H2 reached end of support in April 2026; older or out-of-window builds are blocked."
+    guard:
+      any:
+        - { field: hostPlacement, op: eq, value: azure-local }
+        - { field: placementTarget, op: eq, value: azure-local }
+    guidance:
+      minimum: "Azure Local cluster upgraded to a supported release inside the active N-6 lifecycle window."
+      microsoft: "Maintain Azure Local clusters on 24H2 or newer releases within N-6 before onboarding AVD workloads."
+      recommended: "Verify cluster solution version and Arc registration health prior to deploying AVD session hosts on Azure Local."
+      whyDiffers: "End-of-support 23H2 clusters lack security updates and AVD broker compatibility guarantees."
+    changeImpact:
+      level: disruptive
+      note: "Upgrading an unsupported Azure Local cluster requires a coordinated cluster OS and solution-extension upgrade window."
+    options:
+      - { id: supported, label: "Yes - supported build within N-6 window", sets: { azureLocalBuildSupported: true }, epistemicMeta: confirmed, postureImpact: baseline }
+      - { id: unsupported-eos, label: "No - 23H2 or outside N-6 support window", sets: { azureLocalBuildSupported: false }, epistemicMeta: confirmed, postureImpact: reduced, disables: [azure-local-n-minus-6-support-window] }
+      - { id: unknown, label: "Cluster build version not yet verified", sets: { azureLocalBuildSupported: null }, epistemicMeta: unknown }
+    claims: [ref:azure-local-releases#23h2-eos-april-2026]
+
+  - id: q-multisession-required
+    scope: hp
+    tier: core
+    loadBearing: true
+    binds: [multiSessionRequired]
+    prompt: "Does this cohort require concurrent multi-session Windows desktops on a shared host?"
+    disambiguationNote: "Windows 365 Cloud PCs support single-session client OS only; AVD Hybrid supports multi-session only on Windows Server."
+    guard: { field: placementTarget, op: in, value: [avd-hybrid, win365-enterprise, win365-flex-dedicated, win365-flex-shared, win365-reserve] }
+    guidance:
+      minimum: "Single-session only for Windows 365; Windows Server RDS for multi-session on AVD Hybrid."
+      microsoft: "Use Azure Virtual Desktop when concurrent multi-session hosts are required; reserve Windows 365 for single-session Cloud PCs."
+      recommended: "Confirm single-session fit before selecting Windows 365 or Windows client OS on AVD Hybrid."
+      whyDiffers: "Multi-session requirements immediately disqualify Windows 365 and Windows client OS on AVD Hybrid."
+    changeImpact:
+      level: immutable
+      note: "Changing between single-session Cloud PCs and multi-session pools requires migrating users to a different service."
+    options:
+      - { id: single-session, label: "No - single-session desktop per user", sets: { multiSessionRequired: false }, epistemicMeta: confirmed, postureImpact: baseline }
+      - { id: multi-session, label: "Yes - concurrent multi-session hosts required", sets: { multiSessionRequired: true }, epistemicMeta: confirmed, postureImpact: baseline }
+      - { id: unknown, label: "Session sharing requirement unverified", sets: { multiSessionRequired: null }, epistemicMeta: unknown }
+    claims: [ref:win365-enterprise-overview#single-session-client-os, ref:avd-hybrid-overview#no-client-multisession]
+
+  - id: q-gateway-privatelink-required
+    scope: sub
+    tier: core
+    loadBearing: true
+    binds: [gatewayPrivateLinkRequired]
+    prompt: "Does security policy mandate Azure Private Link on the desktop brokering/gateway control plane?"
+    disambiguationNote: "Windows 365 initial Direct Stream connectivity uses public Reverse Connect gateways without a Private Link sub-resource."
+    guard: { field: placementTarget, op: in, value: [win365-enterprise, win365-flex-dedicated, win365-flex-shared, win365-reserve] }
+    guidance:
+      minimum: "Verify whether Reverse Connect public gateways satisfy network policy or if Private Link gateway isolation is mandatory."
+      microsoft: "Use Azure Virtual Desktop Private Link if gateway traffic must stay entirely off public Reverse Connect endpoints."
+      recommended: "Use RDP Shortpath / Azure Network Connection controls with Windows 365, or select AVD when gateway Private Link is mandatory."
+      whyDiffers: "Windows 365 does not expose an Azure Private Link resource for initial gateway connection brokering."
+    changeImpact:
+      level: immutable
+      note: "Mandating gateway Private Link disqualifies Windows 365 and requires deploying AVD with Private Link."
+    options:
+      - { id: no-privatelink, label: "No - Reverse Connect gateway with TLS is acceptable", sets: { gatewayPrivateLinkRequired: false }, epistemicMeta: confirmed, postureImpact: baseline }
+      - { id: requires-privatelink, label: "Yes - Private Link required on gateway control plane", sets: { gatewayPrivateLinkRequired: true }, epistemicMeta: confirmed, postureImpact: enhanced }
+      - { id: unknown, label: "Gateway Private Link requirement unverified", sets: { gatewayPrivateLinkRequired: null }, epistemicMeta: unknown }
+    claims: [ref:win365-rdp-connectivity#no-gateway-private-link]
+
+  - id: q-gpu-required
+    scope: hp
+    tier: core
+    loadBearing: true
+    binds: [gpuRequired]
+    prompt: "Does this cohort require GPU-accelerated virtual desktops?"
+    disambiguationNote: "Windows 365 GPU Cloud PCs are published only for Commercial regions and are unavailable in US Government clouds."
+    guard:
+      all:
+        - { field: cloud, op: ne, value: commercial }
+        - { field: placementTarget, op: in, value: [win365-enterprise, win365-flex-dedicated, win365-flex-shared, win365-reserve] }
+    guidance:
+      minimum: "Select CPU-only Cloud PCs in US Government or route GPU workloads to Azure Virtual Desktop NV-series hosts."
+      microsoft: "Windows 365 GPU offerings are unavailable in US Government; deploy AVD GPU host pools for sovereign graphics workloads."
+      recommended: "Confirm GPU need before targeting Windows 365 in US Government clouds."
+      whyDiffers: "GPU Cloud PC SKUs are not published in US Government regions."
+    changeImpact:
+      level: immutable
+      note: "Requiring GPU in US Government forces switching placement from Windows 365 to AVD."
+    options:
+      - { id: cpu-only, label: "No - standard CPU virtual desktops suffice", sets: { gpuRequired: false }, epistemicMeta: confirmed, postureImpact: baseline }
+      - { id: gpu-required, label: "Yes - hardware GPU acceleration required", sets: { gpuRequired: true }, epistemicMeta: confirmed, postureImpact: enhanced }
+      - { id: unknown, label: "GPU requirement not yet confirmed", sets: { gpuRequired: null }, epistemicMeta: unknown }
+    claims: [ref:win365-gpu-cloud-pc#gpu-regions-exclude-usgov]

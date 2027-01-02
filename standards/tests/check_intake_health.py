@@ -29,14 +29,17 @@ def expect(cond: bool, msg: str) -> None:
         errors.append(msg)
 
 
-# 1. Live standards/ tree passes with zero deprecated pack claims (q-pool-type grandfathering removed).
+# 1. Live standards/ tree passes with zero deprecated pack claims, 32/32 bound fields, 0 unmapped C19 fields, and full persona parity.
 live = audit_intake_health.evaluate_intake_health(ROOT, today=date(2027, 1, 1))
 expect(live["ok"] is True, f"live intake health should pass, errors={live['errors']}")
 expect(live["deprecatedPackClaims"] == [], f"expected zero deprecatedPackClaims, got {live['deprecatedPackClaims']}")
 expect(live["grandfatheredResolved"] == [], f"expected empty grandfatheredResolved, got {live['grandfatheredResolved']}")
 expect(live["packHashMatchesSidecar"] is True, "live pack hash should match sidecar")
-expect(live["personaParity"]["inSync"] is True, "live persona parity should be inSync")
-expect(live["constraintFieldBinding"]["totalConstraintFields"] > 0, "expected constraint fields > 0")
+expect(live["personaParity"]["inSync"] is True, f"live persona parity should be inSync, got {live['personaParity']}")
+expect(live["personaParity"]["useCasePriorCount"] == live["personaParity"]["useCaseEntriesTotal"], "all use-cases.yaml entries must be in VALID_USE_CASE_PRIORS")
+expect(live["constraintFieldBinding"]["totalConstraintFields"] == 32, f"expected 32 constraint fields, got {live['constraintFieldBinding']}")
+expect(live["constraintFieldBinding"]["unboundCount"] == 0, f"expected 0 unbound constraint fields, got {live['constraintFieldBinding']}")
+expect(live["c19ScopeFieldCoverage"]["boundFieldsNotInC19ScopeMap"] == [], f"expected 0 unmapped C19 scope fields, got {live['c19ScopeFieldCoverage']['boundFieldsNotInC19ScopeMap']}")
 expect(live["intakeDimensionCoverage"]["intakeDimensionCount"] > 0, "expected intake dimensions > 0")
 
 # 2. Synthetic tree tests fail-closed invariants.
@@ -82,7 +85,10 @@ def _write_synthetic(tdir: Path, *, ref_deprecated=False, extra_claim=None, dup_
         yaml.safe_dump({"entries": [{"id": "task-worker", "kind": "persona"}]}),
         encoding="utf-8",
     )
-    (tdir / "tools" / "interrogate.py").write_text('VALID_SCOPE_FIELDS = ("poolType",)\n', encoding="utf-8")
+    (tdir / "tools" / "interrogate.py").write_text(
+        'VALID_SCOPE_FIELDS = ("poolType",)\nVALID_USE_CASE_PRIORS = {"task-worker": {}}\n',
+        encoding="utf-8",
+    )
     pack = {
         "packVersion": "1.0.0",
         "localRules": [{"id": "r1", "claims": claims}],
