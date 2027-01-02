@@ -41,6 +41,14 @@ CORE_C19_NON_SCOPE_FIELDS = frozenset({
     "hostAgent",
 })
 
+# Genuine solver-internal evaluation predicates that do not represent standalone C19 target-design
+# properties (represented in C19 via isolationClass='cleanroom', controlSubstitutes/waivers, or C11 telemetry).
+INTERNAL_SOLVER_NON_C19_FIELDS = frozenset({
+    "cloudOnlyServiceEnabled",
+    "sharesBoundaryWithStandard",
+    "sentinelGrantMisuseDetected",
+})
+
 
 def _load_yaml(path: Path) -> dict:
     return yaml.safe_load(path.read_text(encoding="utf-8")) or {}
@@ -100,6 +108,25 @@ def _extract_valid_scope_fields(interrogate_py: Path) -> set[str]:
                 if isinstance(tgt, ast.Name) and tgt.id == "VALID_SCOPE_FIELDS":
                     val = ast.literal_eval(node.value)
                     return {str(x) for x in val}
+        elif isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name) and node.target.id == "VALID_SCOPE_FIELDS" and node.value is not None:
+            val = ast.literal_eval(node.value)
+            return {str(x) for x in val}
+    return set()
+
+
+def _extract_valid_use_case_priors(interrogate_py: Path) -> set[str]:
+    if not interrogate_py.is_file():
+        return set()
+    tree = ast.parse(interrogate_py.read_text(encoding="utf-8"))
+    for node in tree.body:
+        if isinstance(node, ast.Assign):
+            for tgt in node.targets:
+                if isinstance(tgt, ast.Name) and tgt.id == "VALID_USE_CASE_PRIORS":
+                    val = ast.literal_eval(node.value)
+                    return {str(k) for k in val}
+        elif isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name) and node.target.id == "VALID_USE_CASE_PRIORS" and node.value is not None:
+            val = ast.literal_eval(node.value)
+            return {str(k) for k in val}
     return set()
 
 
@@ -223,16 +250,18 @@ def evaluate_intake_health(
 
     # 5. C19 avd-intake/v2 scope-field mapping coverage.
     scope_fields = _extract_valid_scope_fields(root / "tools" / "interrogate.py")
-    mapped_c19_fields = scope_fields | CORE_C19_NON_SCOPE_FIELDS
+    mapped_c19_fields = scope_fields | CORE_C19_NON_SCOPE_FIELDS | INTERNAL_SOLVER_NON_C19_FIELDS
     unmapped_bound_fields = sorted(bound_fields - mapped_c19_fields)
 
-    # 6. Persona parity between use-cases.yaml and interrogation-pack.json.
+    # 6. Persona & overlay parity between use-cases.yaml, interrogation-pack.json, and VALID_USE_CASE_PRIORS.
     uc_entries = [e for e in (uc_doc.get("entries") or []) if isinstance(e, dict)]
     uc_personas = sorted(str(e.get("id")) for e in uc_entries if e.get("kind") == "persona")
+    uc_all_ids = sorted(str(e.get("id")) for e in uc_entries if e.get("id"))
     pack_personas = sorted(
         str(p.get("id") if isinstance(p, dict) else p)
         for p in (pack_doc.get("personas") or [])
     )
+    prior_ids = sorted(_extract_valid_use_case_priors(root / "tools" / "interrogate.py"))
 
     # 7. retailRateSnapshot freshness.
     rate_snap = agg_doc.get("retailRateSnapshot") or {}
@@ -277,13 +306,16 @@ def evaluate_intake_health(
         "c19ScopeFieldCoverage": {
             "validScopeFields": sorted(scope_fields),
             "coreNonScopeFields": sorted(CORE_C19_NON_SCOPE_FIELDS),
+            "internalSolverNonC19Fields": sorted(INTERNAL_SOLVER_NON_C19_FIELDS),
             "boundFieldsNotInC19ScopeMap": unmapped_bound_fields,
         },
         "personaParity": {
             "useCaseEntriesTotal": len(uc_entries),
             "useCasePersonaCount": len(uc_personas),
             "packPersonaCount": len(pack_personas),
-            "inSync": uc_personas == pack_personas,
+            "useCasePriorCount": len(prior_ids),
+            "missingUseCasePriors": sorted(set(uc_all_ids) - set(prior_ids)),
+            "inSync": (uc_personas == pack_personas) and (uc_all_ids == prior_ids),
         },
         "retailRateSnapshot": {
             "snapshotId": rate_snap.get("snapshotId"),

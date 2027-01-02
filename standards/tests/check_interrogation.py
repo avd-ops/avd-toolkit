@@ -364,14 +364,16 @@ check(ist == ig.UNSAT and imcs == [("hostAgent", "sse-ztna-client")], "Gate 10: 
 # Gate 11: Missing/stale retail rates -> costGuardOutcome == 'unknown'
 # ---------------------------------------------------------------------------
 snap = pack["retailRateSnapshot"]
-cg_v1, dc1, ds1 = ig.evaluate_cost_guard(snap, "2026-12-23", "pooled-to-pooled", 7, 9, 0, "v1-premium", 200, [195, 5])
+cg_v1, dc1, ds1 = ig.evaluate_cost_guard(snap, "2026-12-29", "pooled-to-pooled", 7, 9, 0, "v1-premium", 200, [195, 5])
 check(cg_v1 == "positive" and dc1 == 205.04 and ds1 == 0.0, f"Gate 11: v1 split got {(cg_v1, dc1, ds1)}")
-cg_v1_tiny, dc2, ds2 = ig.evaluate_cost_guard(snap, "2026-12-23", "pooled-to-pooled", 7, 9, 0, "v1-premium", 200, [198, 2])
+cg_v1_tiny, dc2, ds2 = ig.evaluate_cost_guard(snap, "2026-12-29", "pooled-to-pooled", 7, 9, 0, "v1-premium", 200, [198, 2])
 check(cg_v1_tiny == "positive" and dc2 == 205.04 and ds2 == 4.52, f"Gate 11: u_sub=2 floor got {(cg_v1_tiny, dc2, ds2)}")
-cg_missing, _, _ = ig.evaluate_cost_guard(snap, "2026-12-23", "pooled-to-pooled", 7, 9, 0, "v2-ssd", 200, [195, 5])
+cg_missing, _, _ = ig.evaluate_cost_guard(snap, "2026-12-29", "pooled-to-pooled", 7, 9, 0, "v2-ssd", 200, [195, 5])
 check(cg_missing == "unknown", f"Gate 11: missing v2 rates must return unknown, got {cg_missing}")
 cg_stale, _, _ = ig.evaluate_cost_guard(snap, "2027-06-01", "pooled-to-pooled", 7, 9, 0, "v1-premium", 200, [195, 5])
 check(cg_stale == "unknown", f"Gate 11: stale snapshot must return unknown, got {cg_stale}")
+cg_skew, _, _ = ig.evaluate_cost_guard(snap, "2026-12-27", "pooled-to-pooled", 7, 9, 0, "v1-premium", 200, [195, 5])
+check(cg_skew == "unknown", f"Gate 11: pre-snapshot clock skew must return unknown, got {cg_skew}")
 
 # ---------------------------------------------------------------------------
 # Gate 12: wave-00 small-cohort boundaries & LLM proposal validator
@@ -833,9 +835,9 @@ split_self_skip = ig.run_interrogation_session(
     preflight=ig.evaluate_preflight("commercial", "standard", offline=True),
     cohort_id="hp-00000002",
     cohort_users=200,
-    answers={**t1_in["answers"], "q-app-multisession-compat": "subset-incompatible"},
+    answers={**t1_in["answers"], "q-cloud": "commercial", "q-app-multisession-compat": "subset-incompatible"},
     subset_splits={"q-app-multisession-compat": 25},
-    now_iso="2026-12-24",
+    now_iso="2026-12-29",
 )
 split_self_ids = [c["cohortId"] for c in split_self_skip["bundle"]["cohorts"]]
 check(split_self_ids == ["hp-00000002", "hp-00000003"], f"Gate 14: breakProbe must skip existing cohortId hp-00000002, got {split_self_ids}")
@@ -864,12 +866,55 @@ split_c11_skip = ig.run_interrogation_session(
     c11_snapshot=c11_multi_hp,
     answers={**t1_in["answers"], "q-app-multisession-compat": "subset-incompatible"},
     subset_splits={"q-app-multisession-compat": 25},
-    now_iso="2026-12-24",
+    now_iso="2026-12-29",
 )
 split_c11_ids = [c["cohortId"] for c in split_c11_skip["bundle"]["cohorts"]]
 check(split_c11_ids == ["hp-00000001", "hp-00000003"], f"Gate 14: breakProbe must skip C11 preloaded hp-00000002, got {split_c11_ids}")
 
+# ---------------------------------------------------------------------------
+# Gate 15: End-to-end C11 -> C19 v2 golden scenarios (Commercial, US Gov RI-only, Hybrid BYO)
+# ---------------------------------------------------------------------------
+golden_doc = json.loads((ROOT / "tests" / "fixtures" / "interrogation" / "golden-c11-c19-scenarios.json").read_text(encoding="utf-8"))
+check(golden_doc["packSha256"] == f"sha256:{pack_sha}", "Gate 15 golden scenarios packSha256 mismatch")
+golden_scenarios = golden_doc.get("scenarios") or []
+check(len(golden_scenarios) == 3, f"Gate 15 expected 3 golden scenarios, got {len(golden_scenarios)}")
+for sc in golden_scenarios:
+    sid = sc["id"]
+    pf = ig.evaluate_preflight(sc["preflight"]["cloud"], sc["preflight"]["isolation"], sc["preflight"]["offline"])
+    out = ig.run_interrogation_session(
+        pack=pack,
+        pack_sha256=pack_sha,
+        preflight=pf,
+        estate_id=sc["estateId"],
+        cohort_id=sc["cohortId"],
+        stamp_id=sc["stampId"],
+        cohort_users=sc["cohortUsers"],
+        persona_ids=sc["personaIds"],
+        c11_snapshot=sc["c11Snapshot"],
+        answers=sc["answers"],
+        now_iso=sc["nowIso"],
+    )
+    check(out["bundle"]["status"] == "aligned", f"Gate 15 {sid} status={out['bundle']['status']}")
+    check(ig.jcs_dumps(out["bundle"]) == ig.jcs_dumps(sc["expectedBundle"]), f"Gate 15 {sid} bundle mismatch")
+    check(b2_val.is_valid(out["bundle"]), f"Gate 15 {sid} bundle schema invalid")
+    check(ig.lint_export_redaction(out["bundle"]) == [], f"Gate 15 {sid} bundle redaction leak")
+    g_intake = ig.build_intake_from_bundle(
+        out["bundle"],
+        estate=sc["estateId"],
+        answered_on=sc["nowIso"],
+        version="v2",
+        residency_required=sc["residencyRequired"],
+        residency_regions=sc["residencyRegions"],
+        preferred_regions=sc["preferredRegions"],
+        existing_hub=sc["existingHub"],
+        use_cases=sc["personaIds"],
+        cloud=sc["preflight"]["cloud"],
+    )
+    check(ig.jcs_dumps(g_intake) == ig.jcs_dumps(sc["expectedIntake"]), f"Gate 15 {sid} intake mismatch")
+    check(i2_val.is_valid(g_intake), f"Gate 15 {sid} intake schema invalid")
+    check(ig.lint_export_redaction(g_intake) == [], f"Gate 15 {sid} intake redaction leak")
+
 if errors:
     print("\n".join(f"RESULT FAIL {e}" for e in errors))
     sys.exit(1)
-print("RESULT PASS interrogation core (Gates 1-14, 20 adversarial cases, RFC 8785 JCS parity clean)")
+print("RESULT PASS interrogation core (Gates 1-15, 20 adversarial cases, 3 C11->C19 v2 golden scenarios, RFC 8785 JCS parity clean)")

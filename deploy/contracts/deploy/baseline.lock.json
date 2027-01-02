@@ -105,12 +105,12 @@
     },
     "retail-catalog.snapshot.json": {
       "sourcePath": "data/pricing/retail-catalog.snapshot.json",
-      "sha256": "de0b315f71cc8f07a250cec6534339ec63eaa51d3442852ad09b7509e478bfb1",
+      "sha256": "d1922d1f7a0adadec09c692ad9471318a6c5aa8c334d6d09644a5c8cc2ec394c",
       "bytes": 211761
     },
     "retail-catalog.lock.json": {
       "sourcePath": "data/pricing/retail-catalog.lock.json",
-      "sha256": "1928edb8f525e7a51ddb606b6ade8b83893856d13c529117b698d60e566f8ac2",
+      "sha256": "18e65c976e0a9354c77c2ddf8ff1555693553bed8dd06242e759124c0bac1199",
       "bytes": 289
     },
     "probe-contract.json": {

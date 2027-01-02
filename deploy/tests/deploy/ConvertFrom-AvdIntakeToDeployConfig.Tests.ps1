@@ -1154,4 +1154,34 @@ Describe 'Wave 2A: ConvertFrom-AvdIntakeToDeployConfig -ContractRoot Dual-Layout
                 -NowUtc $script:FixedNow -IdentitySolution 'EntraKerberos-CloudOnly' -ContractRoot $flatBadCat
         } | Should -Throw '*E_CATALOG_INTEGRITY*'
     }
+
+    It 'compiles avd-intake/v2 carrying promoted Track B scope fields (connectivity, placementTarget, diskSku, metadataLocation, metadataScope, subscriptionTopology) cleanly' {
+        $dir = New-HardenedDirectory -Path (Join-Path $script:TestTempRoot 'promoted-c19-fields')
+        $intake = New-ValidIntakeV2 -IdentityConstraints 'entra-only' -InfraPosture 'enterprise' -SampleBand '26-100'
+        $intake['connectivity'] = 'connected'
+        $intake['hostPlacement'] = 'azure'
+        $intake['placementTarget'] = 'avd-pooled'
+        $intake['poolType'] = 'pooled'
+        $intake['subscriptionTopology'] = 'alz-three-sub'
+        $intake['endpointPosture'] = 'managed'
+        $intake['gpuVendor'] = 'none'
+        $intake['maxSessionLimit'] = 10
+        $intake['mediaTier'] = 'ssd'
+        $intake['diskSku'] = 'Premium_LRS'
+        $intake['metadataLocation'] = 'eastus2'
+        $intake['metadataScope'] = 'regional'
+        $intake['needsLocalAdmin'] = $false
+        $intake['strict1to1Isolation'] = $false
+        $intake['hostVcpu'] = 16
+        $intakePath = Write-IntakeJsonFile -Directory $dir -FileName 'promoted-v2.json' -Intake $intake
+
+        $cfg = & $script:ConverterScriptPath -Path $intakePath -TenantId $script:TenantId `
+            -TargetSubscriptionId $script:SubId -ApprovedSubscriptions @($script:SubId) `
+            -Location 'eastus2' -Identifier 'avdtrk' -VirtualMachineNamePrefix 'avdtrk' `
+            -TeardownDeadlineUtc '2027-01-03T04:00:00Z' -FederalAvdRef $script:PinnedSha40 `
+            -LabRunId 'lab-20261229-trk' -NowUtc $script:FixedNow `
+            -IdentitySolution 'EntraKerberos-CloudOnly' -RepoRoot $script:RepoRoot
+        (Test-DeployJsonSchema -Data $cfg -Schema (Get-DeployContract -RepoRoot $script:RepoRoot).ConfigSchema -ThrowOnError).Valid | Should -BeTrue
+        $cfg['schema'] | Should -Be 'deploy-config/v2'
+    }
 }
