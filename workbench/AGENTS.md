@@ -16,5 +16,5 @@ Component-specific addendum to root [`../AGENTS.md`](../AGENTS.md). Read root `A
 - **KB & handoffs:** Record operational lessons in `avd-ops/avd-ops` `docs/knowledge/` and link `KB: <link>` or `No KB entry: <reason>` in PR bodies. Check open `handoff` issues before starting work.
 - **Sandbox workflow:** When work involves a lab sandbox run, follow the [sandbox skill](.claude/skills/sandbox/SKILL.md) ([`docs/sandbox-skill.md`](docs/sandbox-skill.md)).
 - **Consolidated UI:** The AVD Workbench browser portal lives in [`../portals/workbench/`](../portals/workbench/index.html) (`https://workbench.avd-ops.app/`).
-- **Releases:** Unsigned GitHub SLSA-attested releases under `workbench-v*` tags via `avd-ops/avd-ops` `cut-release.yml` on explicit owner approval.
+- **Releases:** V2 component SemVer tags (`workbench/v*`) via `.github/workflows/release-workbench.yml` and `avd-ops/avd-ops` `cut-release.yml` on explicit owner approval; artifacts ship with `.sha256` checksums and a CycloneDX SBOM (zero `id-token: write` per `W1`).
 - **Community research project. Use at your own risk. No warranty.** Keep the notices intact. American English.
