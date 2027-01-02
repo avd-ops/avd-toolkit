@@ -3,24 +3,8 @@ name: CodeQL
 on:
   push:
     branches: [main]
-    paths:
-      - 'standards/**'
-      - 'deploy/**'
-      - 'benchmark/**'
-      - 'workbench/**'
-      - 'portals/**'
-      - '.github/workflows/**'
-      - '.github/codeql/**'
   pull_request:
     branches: [main]
-    paths:
-      - 'standards/**'
-      - 'deploy/**'
-      - 'benchmark/**'
-      - 'workbench/**'
-      - 'portals/**'
-      - '.github/workflows/**'
-      - '.github/codeql/**'
   schedule:
     - cron: '27 6 * * 1'
 
