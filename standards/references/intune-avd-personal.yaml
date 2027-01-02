@@ -2,6 +2,7 @@ id: intune-avd-personal
 title: Using Azure Virtual Desktop with Microsoft Intune (single session)
 url: https://learn.microsoft.com/intune/solutions/azure-virtual-desktop
 pin: "Learn git_commit_id 9bae8e203a6b8787f4ec1e3575c1c01c406b3ef6, updated_at 2026-12-04"
+archive: https://web.archive.org/web/20261102222135/https://learn.microsoft.com/en-us/intune/solutions/azure-virtual-desktop
 read: 2026-12-22
 license: Microsoft Learn content (link only)
 areas: [assessment]

@@ -29,9 +29,11 @@ def expect(cond: bool, msg: str) -> None:
         errors.append(msg)
 
 
-# 1. Live standards/ tree passes with grandfathered q-pool-type reported.
+# 1. Live standards/ tree passes with zero deprecated pack claims (q-pool-type grandfathering removed).
 live = audit_intake_health.evaluate_intake_health(ROOT, today=date(2027, 1, 1))
 expect(live["ok"] is True, f"live intake health should pass, errors={live['errors']}")
+expect(live["deprecatedPackClaims"] == [], f"expected zero deprecatedPackClaims, got {live['deprecatedPackClaims']}")
+expect(live["grandfatheredResolved"] == [], f"expected empty grandfatheredResolved, got {live['grandfatheredResolved']}")
 expect(live["packHashMatchesSidecar"] is True, "live pack hash should match sidecar")
 expect(live["personaParity"]["inSync"] is True, "live persona parity should be inSync")
 expect(live["constraintFieldBinding"]["totalConstraintFields"] > 0, "expected constraint fields > 0")

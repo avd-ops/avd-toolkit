@@ -95,7 +95,7 @@ questions:
       - { id: pooled, label: "Shared multi-session desktop pool", sets: { poolType: pooled }, epistemicMeta: confirmed, postureImpact: baseline }
       - { id: personal, label: "Dedicated single-session desktop per user", sets: { poolType: personal }, epistemicMeta: confirmed, postureImpact: enhanced }
       - { id: undecided, label: "Pool model deferred", sets: { poolType: null }, epistemicMeta: undecided }
-    claims: [ref:caf-avd-assess#persona-to-host-pool, ref:avd-azure-local-workload#multi-session-when]
+    claims: [ref:avd-terminology#pooled-vs-personal, ref:review-checklists-avd#C01.01, ref:avd-azure-local-workload#single-session-when, ref:avd-azure-local-workload#multi-session-when]
 
   - id: q-identity-lane
     scope: hp

@@ -2,6 +2,7 @@ id: avd-scheduled-agent-updates
 title: Scheduled Agent Updates for Azure Virtual Desktop host pools
 url: https://learn.microsoft.com/azure/virtual-desktop/scheduled-agent-updates
 pin: "Learn git_commit_id 4dcb5ff3082014aa907a3d4327649e7705d8fba5, updated_at 2025-06-25"
+archive: https://web.archive.org/web/20260612150525/https://learn.microsoft.com/en-us/azure/virtual-desktop/scheduled-agent-updates
 read: 2026-10-21
 license: Microsoft Learn content (link only)
 areas: [assessment]

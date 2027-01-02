@@ -2,6 +2,7 @@ id: intune-device-actions
 title: Device actions in Microsoft Intune
 url: https://learn.microsoft.com/intune/device-management/actions/
 pin: "Learn git_commit_id d8eea94d91f477f6919985fd61dbdc9207f9ae10, updated_at 2026-12-08"
+archive: https://web.archive.org/web/20261125065425/https://learn.microsoft.com/en-us/intune/device-management/actions/
 read: 2026-12-22
 license: Microsoft Learn content (link only)
 areas: [assessment]

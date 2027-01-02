@@ -2,6 +2,7 @@ id: entra-ds-compare
 title: Compare self-managed AD DS, Microsoft Entra ID and managed Microsoft Entra Domain Services
 url: https://learn.microsoft.com/entra/identity/domain-services/compare-identity-solutions
 pin: "Learn git_commit_id a3426c07f689ba04846e8a3e6ce2d546b1fda515, updated_at 2026-02-19"
+archive: https://web.archive.org/web/20260823040442/https://learn.microsoft.com/en-us/entra/identity/domain-services/compare-identity-solutions
 read: 2026-10-21
 license: Microsoft Learn content (link only)
 areas: [assessment]

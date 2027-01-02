@@ -2,6 +2,7 @@ id: avd-advisor
 title: How to resolve Azure Advisor recommendations for Azure Virtual Desktop
 url: https://learn.microsoft.com/azure/virtual-desktop/azure-advisor-recommendations
 pin: "Learn git_commit_id 6d2a9179f453f9b31c9795e5c9e84e5c13b1099a, updated_at 2026-05-25"
+archive: https://web.archive.org/web/20260124025709/https://learn.microsoft.com/en-us/azure/virtual-desktop/azure-advisor-recommendations
 read: 2026-10-21
 license: Microsoft Learn content (link only)
 areas: [assessment, collection]

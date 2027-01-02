@@ -2,6 +2,7 @@ id: avd-validation-pool
 title: Configure a host pool as a validation environment
 url: https://learn.microsoft.com/azure/virtual-desktop/create-validation-host-pool
 pin: "Learn git_commit_id d1e9580817ae2fbb7313885c84b01ba1911e4234, updated_at 2025-06-21"
+archive: https://web.archive.org/web/20230211203111/https://learn.microsoft.com/en-us/azure/virtual-desktop/create-validation-host-pool
 read: 2026-10-21
 license: Microsoft Learn content (link only)
 areas: [assessment]

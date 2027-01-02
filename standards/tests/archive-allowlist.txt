@@ -1,0 +1,25 @@
+# Non-GitHub non-deprecated references/*.yaml without an existing Wayback snapshot
+# as of the ADR 0087 Phase 2 Track A archive backfill (277 backfilled, 22 allowlisted).
+# Any newly added or updated non-GitHub reference must provide archive:.
+aca-auth-configs
+aca-mcp-authentication
+autoscale-insights
+avd-auto-reconnect
+avd-update-methods
+azure-files-vdi
+azure-local-oem-license
+caf-migration-execution
+caf-migration-roadmap
+contact-center-voice-avd
+defender-cloud-edr-detection
+devbox-retirement
+graph-device-management-settings
+graph-intune-managed-device
+hostpool-api-changelog
+m365-frontline-plans
+troubleshoot-autoscale
+troubleshoot-sso-conditional-access
+win365-operations-guide
+win365-rdp-connectivity
+wvdconnectiongraphicsdata-table
+wvdconnectionnetworkdata-table

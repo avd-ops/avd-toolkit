@@ -2,6 +2,7 @@ id: troubleshoot-rdp-shortpath
 title: Troubleshoot RDP Shortpath for public networks
 url: https://learn.microsoft.com/azure/virtual-desktop/troubleshoot-rdp-shortpath
 pin: "Learn git_commit_id 1b8057d59ce64d13aa08a4793922b88a9bec9cc2, updated_at 2025-10-02"
+archive: https://web.archive.org/web/20240926134922/https://learn.microsoft.com/en-us/azure/virtual-desktop/troubleshoot-rdp-shortpath
 read: 2026-10-21
 license: Microsoft Learn content (link only)
 areas: [collection, assessment]

@@ -2,6 +2,7 @@ id: avd-insights-use-cases
 title: Use cases for Azure Virtual Desktop Insights
 url: https://learn.microsoft.com/azure/virtual-desktop/insights-use-cases
 pin: "Learn git_commit_id ec0c680142f45947b0691d842131822e8708beac, updated_at 2025-06-25"
+archive: https://web.archive.org/web/20260721031422/https://learn.microsoft.com/en-us/azure/virtual-desktop/insights-use-cases
 read: 2026-10-20
 license: Microsoft Learn content (link only)
 areas: [benchmarks, collection]
