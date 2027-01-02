@@ -493,13 +493,66 @@ function Assert-AvdModule {
   }
 }
 
+function Get-AvdOpsAzModuleList {
+  <# Reads ops-helper and core Az modules from contracts/az-modules.json (with safe fallback if standalone). #>
+  param(
+    [string] $AzModulesPath = (Join-Path $PSScriptRoot '../../contracts/az-modules.json')
+  )
+  $fallback = @('Az.Accounts', 'Az.Resources', 'Az.Compute', 'Az.Storage')
+  if ([string]::IsNullOrWhiteSpace($AzModulesPath) -or -not (Test-Path -LiteralPath $AzModulesPath)) {
+    return $fallback
+  }
+  $contractsDir = Split-Path -Parent $AzModulesPath
+  if (Test-Path -LiteralPath $contractsDir) {
+    $dirItem = Get-Item -LiteralPath $contractsDir -Force -ErrorAction Stop
+    if (($dirItem.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0) {
+      throw "Refusing symlink/reparse point contracts directory: '$contractsDir'."
+    }
+  }
+  if (-not (Test-Path -LiteralPath $AzModulesPath -PathType Leaf)) {
+    throw "Az modules manifest path is not a regular file: '$AzModulesPath'."
+  }
+  $item = Get-Item -LiteralPath $AzModulesPath -Force -ErrorAction Stop
+  if (($item.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0) {
+    throw "Refusing symlink/reparse point Az modules manifest: '$AzModulesPath'."
+  }
+  $manifest = Get-Content -LiteralPath $AzModulesPath -Raw -Encoding utf8 | ConvertFrom-Json -Depth 12
+  if ([string]$manifest.schema -cne 'avd-deploy-az-modules/v1') {
+    throw "Unsupported Az modules manifest schema '$($manifest.schema)' at '$AzModulesPath'."
+  }
+  if ($null -eq $manifest.excludedModules -or ($manifest.excludedModules -is [string]) -or ($manifest.excludedModules -is [System.Collections.IDictionary]) -or ($manifest.excludedModules -isnot [System.Collections.IEnumerable])) {
+    throw "Az modules manifest '$AzModulesPath' must define an 'excludedModules' array."
+  }
+  $excluded = @($manifest.excludedModules | ForEach-Object { [string]$_ })
+  $modProps = @($manifest.modules.PSObject.Properties)
+  if ($modProps | Where-Object { $_.Name -ieq 'Az.ResourceGraph' }) {
+    throw "Disallowed module 'Az.ResourceGraph' present in '$AzModulesPath'."
+  }
+  if ($excluded -notcontains 'Az.ResourceGraph') {
+    throw "Az modules manifest '$AzModulesPath' must explicitly exclude 'Az.ResourceGraph'."
+  }
+  $coreOpsNames = @('Az.Accounts', 'Az.Resources', 'Az.Compute', 'Az.Storage')
+  $selected = [System.Collections.Generic.List[string]]::new()
+  foreach ($prop in $modProps) {
+    $m = $prop.Value
+    if ([string]$m.deploy -eq 'ops-helper' -or $prop.Name -in $coreOpsNames) {
+      $selected.Add($prop.Name)
+    }
+  }
+  if ($selected.Count -eq 0) {
+    return $fallback
+  }
+  return @($selected.ToArray())
+}
+
 function Initialize-AvdAzContext {
   param(
     [string] $SubscriptionId,
     [ValidateSet('commercial', 'usgov')][string] $Cloud = $(if ($env:AVD_CLOUD -in @('commercial', 'usgov')) { $env:AVD_CLOUD } else { 'commercial' }),
     [switch] $Fix
   )
-  Assert-AvdModule -Names @('Az.Accounts', 'Az.Resources', 'Az.Compute', 'Az.Storage') -Fix:$Fix -Hint 'PowerShell module {0} is required (preinstalled in Azure Cloud Shell; pass -Fix or run Install-Module {0} -Scope CurrentUser).'
+  $azModules = Get-AvdOpsAzModuleList
+  Assert-AvdModule -Names $azModules -Fix:$Fix -Hint 'PowerShell module {0} is required (preinstalled in Azure Cloud Shell; pass -Fix or run Install-Module {0} -Scope CurrentUser).'
   $ctx = Get-AzContext
   if (-not $ctx) { throw 'Not signed in to Azure. Run Connect-AzAccount (Cloud Shell does this for you).' }
   if (($PSBoundParameters.ContainsKey('Cloud') -or $env:AVD_CLOUD) -and $ctx.Environment -and $ctx.Environment.Name) {
