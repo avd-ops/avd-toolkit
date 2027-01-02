@@ -133,7 +133,7 @@ DEFAULT_FIXTURE_PLAN = {
         {"gate": "Live re-read", "outcome": "pass", "text": "Pass: 0 active sessions verified before proposal"},
         {"gate": "Kill switch", "outcome": "pass", "text": "Pass: switch position is run"},
     ],
-    "rollback": "az desktopvirtualization sessionhost update -g rg-contoso-prod-avd --host-pool-name hp-contoso-prod -n sh-pooled-03 --allow-new-session true",
+    "rollback": "Update-AzWvdSessionHost -ResourceGroupName rg-contoso-prod-avd -HostPoolName hp-contoso-prod -Name sh-pooled-03 -AllowNewSession:$true",
     "expiry": "2026-11-08T21:30:00Z (expires in 30m)",
     "approveUrl": "https://github.com/avd-ops/avd-swarm/actions",
 }

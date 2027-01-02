@@ -822,7 +822,7 @@ class Mcp2026HardeningTests(unittest.TestCase):
     # ---------- [#4, #27, E-MED-10] ext-apps 2026-01-26 & all 12 tools ui:// ----------
     def test_ext_apps_all_11_tools_and_ui_resources_stdio_and_http(self) -> None:
         listed_tools = self.core.list_tools()
-        self.assertEqual(len(listed_tools), 14)
+        self.assertEqual(len(listed_tools), 16)
         expected_uris = {
             "avd_posture_get": "ui://avd-workbench/posture",
             "avd_status_get": "ui://avd-workbench/posture",
@@ -838,6 +838,8 @@ class Mcp2026HardeningTests(unittest.TestCase):
             "avd_workload_model": "ui://avd-workbench/placement",
             "avd_five_plane_posture_get": "ui://avd-workbench/posture",
             "avd_entity_360_get": "ui://avd-workbench/posture",
+            "avd_witness_evaluate": "ui://avd-workbench/plan",
+            "avd_utcm_drift_get": "ui://avd-workbench/posture",
         }
         for t in listed_tools:
             self.assertEqual(t["_meta"]["ui"]["resourceUri"], expected_uris[t["name"]], t["name"])

@@ -204,7 +204,7 @@ class KillSwitchAndToolsSecurityTests(unittest.TestCase):
 
     def test_avd_monitoring_triage_zero_blocks_monitoring_but_keeps_legacy_reads(self) -> None:
         core = tools.AvdSwarmMcpCore(repo_root=ROOT, switch_file=self.switch_file)
-        self.assertEqual(len(tools.FROZEN_TOOL_ALLOWLIST), 14)
+        self.assertEqual(len(tools.FROZEN_TOOL_ALLOWLIST), 16)
         with mock.patch.dict(os.environ, {"AVD_MONITORING_TRIAGE": "0"}):
             with self.assertRaises(tools.ToolExecutionError) as ctx:
                 core.call_tool("avd_evidence_query", {"queryId": "wvd-host-input-delay-24h"})

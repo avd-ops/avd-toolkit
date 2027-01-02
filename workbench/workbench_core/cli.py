@@ -105,6 +105,8 @@ def _executor_for_state(
     from . import executor as executor_mod
 
     audit_log = audit_mod.AuditLog(state_dir / "audit.jsonl")
+    from . import witness as witness_mod
+
     sig = inspect.signature(executor_mod.LocalL2Executor.__init__)
     kwargs: dict[str, Any] = {
         "profile_store": store,
@@ -115,6 +117,10 @@ def _executor_for_state(
         p.kind == inspect.Parameter.VAR_KEYWORD for p in sig.parameters.values()
     ):
         kwargs["state_dir"] = state_dir
+    if "witness_store" in sig.parameters or any(
+        p.kind == inspect.Parameter.VAR_KEYWORD for p in sig.parameters.values()
+    ):
+        kwargs["witness_store"] = witness_mod.WitnessStore(state_dir)
     return executor_mod.LocalL2Executor(fabric, audit_log, **kwargs)
 
 
@@ -410,12 +416,20 @@ def _cmd_execute(args: argparse.Namespace) -> int:
         raise ValueError(f"Plan jti {jti!r} has already been used (replay refused)")
 
     confirm_val = args.confirm_text if args.confirm_text else None
+    witness_override = None
+    if getattr(args, "witness_override", ""):
+        witness_override = {
+            "witnessId": str(args.witness_override).strip(),
+            "planHash64": plan_hash,
+            "reason": str(getattr(args, "override_reason", "") or "").strip(),
+        }
     result = executor.execute_plan(
         plan,
         active_profile=profile,
         confirm_input=confirm_val,
         operator_confirmed=True,
         expected_plan_hash64=plan_hash,
+        witness_override=witness_override,
     )
     if jti and not hasattr(executor, "_jti_store_path"):
         _record_consumed_jti(args.state_dir, jti)
@@ -433,6 +447,94 @@ def _cmd_audit(args: argparse.Namespace) -> int:
         for e in entries
     ]
     _emit({"entries": entries, "count": len(entries)}, as_json=args.json, text_fallback="\n".join(lines) if lines else "No audit entries.")
+    return 0
+
+
+def _cmd_witness(args: argparse.Namespace) -> int:
+    from . import audit as audit_mod
+    from . import profiles as profiles_mod
+    from . import witness as witness_mod
+
+    plan_hash = str(args.plan_hash or "").strip().lower()
+    if not _HEX64_RE.fullmatch(plan_hash):
+        _emit_error("planHash64 must be exactly 64 lowercase hexadecimal characters", as_json=args.json, code="invalid-hash")
+        return 2
+    plan_path = args.plan_file if args.plan_file is not None else (args.state_dir / "plans" / f"{plan_hash}.json")
+    if not plan_path.is_file():
+        _emit_error(f"Plan file not found for hash {plan_hash}: {plan_path}", as_json=args.json, code="plan-not-found")
+        return 1
+    plan = json.loads(plan_path.read_text(encoding="utf-8"))
+    store = profiles_mod.ProfileStore(args.state_dir, contracts_dir=args.contracts_dir)
+    profile = store.get_active_profile()
+    provider = str(args.provider or "deterministic").strip().lower()
+    adapter: Any = None
+    if provider == "local-ollama":
+        adapter = witness_mod.LocalOllamaWitnessAdapter(args.ollama_url, args.model or "llama3.1")
+    elif provider == "byo-cloud":
+        adapter = witness_mod.ByoCloudWitnessAdapter(
+            args.endpoint_url or "",
+            args.model or "cross-family-witness",
+            session_opt_in=bool(args.byo_opt_in),
+            cloud=str(profile["cloud"]) if profile else "commercial",
+        )
+    elif provider == "external-cli":
+        if not args.cli_bin:
+            raise ValueError("--cli-bin is required when --provider external-cli")
+        adapter = witness_mod.ExternalCliWitnessAdapter([args.cli_bin], args.model or "external-cli")
+    gate = witness_mod.WitnessGate(adapter=adapter, contracts_dir=args.contracts_dir)
+    verdict = gate.evaluate_plan(
+        plan,
+        active_profile=profile,
+        proposer_model_family=args.proposer_model or None,
+    )
+    if profile is not None:
+        wstore = witness_mod.WitnessStore(args.state_dir)
+        wstore.save_verdict(str(profile["profileId"]), verdict)
+    audit_log = audit_mod.AuditLog(args.state_dir / "audit.jsonl")
+    audit_log.append_witness_verdict(verdict)
+    _emit(verdict, as_json=args.json, text_fallback=f"{verdict['verdict']} ({verdict['modelFamily']}) {verdict['witnessId']}")
+    return 0 if verdict["verdict"] in ("approve", "warn") else 2
+
+
+def _cmd_federation(args: argparse.Namespace) -> int:
+    from . import mcp_federation as fed_mod
+    from . import profiles as profiles_mod
+
+    store = profiles_mod.ProfileStore(args.state_dir, contracts_dir=args.contracts_dir)
+    profile = store.get_active_profile()
+    cloud = args.cloud or (str(profile["cloud"]) if profile else "commercial")
+    opt_in = bool(profile.get("itAdminsMcpOptIn")) if profile else False
+    enabled = bool(profile.get("federationEnabled")) if profile else False
+    gw = fed_mod.UpstreamMcpGateway(enabled=enabled)
+    if args.fed_cmd == "check":
+        if not args.server:
+            raise ValueError("--server is required for federation check")
+        spec = gw.catalog.get(args.server)
+        if spec is None:
+            raise ValueError(f"Unknown upstream MCP server: {args.server!r}")
+        ver = args.version or spec.pinned_version
+        fed_mod.validate_pinned_version(spec, ver)
+        out = {"ok": True, "serverId": spec.server_id, "pinnedVersion": ver, "cloudSupported": cloud in spec.clouds}
+        _emit(out, as_json=args.json, text_fallback=f"{spec.server_id}=={ver} cloudSupported={cloud in spec.clouds}")
+        return 0
+    catalog = gw.describe_catalog(cloud, it_admins_opt_in=opt_in)
+    lines = [f"{s['serverId']}\t{s['pinnedVersion']}\t{s['status']}\t{','.join(s['planes'])}" for s in catalog["servers"]]
+    _emit(catalog, as_json=args.json, text_fallback="\n".join(lines))
+    return 0
+
+
+def _cmd_utcm(args: argparse.Namespace) -> int:
+    from . import profiles as profiles_mod
+
+    store = profiles_mod.ProfileStore(args.state_dir, contracts_dir=args.contracts_dir)
+    profile = _resolve_profile(store, args.profile) if args.profile else store.get_active_profile()
+    if profile is None:
+        profile = {"profileId": "ad-hoc", "cloud": args.cloud or "commercial"}
+    elif args.cloud:
+        profile = {**profile, "cloud": args.cloud}
+    fabric = _build_fabric(store, args.contracts_dir)
+    res = fabric.collect_utcm_drifts(profile, top=int(args.top))
+    _emit(res, as_json=args.json, text_fallback=f"UTCM ({res['cloud']}): status={res['status']} activeCount={res['activeCount']}")
     return 0
 
 
@@ -527,6 +629,35 @@ def build_parser() -> argparse.ArgumentParser:
     p_exec.add_argument("--plan-hash", required=True, help="Full 64-character lowercase SHA-256 planHash64.")
     p_exec.add_argument("--plan-file", type=Path, default=None, help="Path to plan JSON file.")
     p_exec.add_argument("--confirm-text", default="", help="Typed confirmation text for L2-Standard actions.")
+    p_exec.add_argument("--witness-override", default="", help="witnessId to explicitly override a non-deterministic dissent/error.")
+    p_exec.add_argument("--override-reason", default="", help="Typed justification (>=8 chars) required with --witness-override.")
+
+    p_wit = sub.add_parser("witness", parents=[common], help="Run cold Cross-Family Witness Gate on a plan.")
+    p_wit.add_argument("--plan-hash", required=True, help="Full 64-character lowercase SHA-256 planHash64.")
+    p_wit.add_argument("--plan-file", type=Path, default=None, help="Path to plan JSON file.")
+    p_wit.add_argument("--provider", choices=("deterministic", "local-ollama", "byo-cloud", "external-cli"), default="deterministic")
+    p_wit.add_argument("--model", default="", help="Witness model family name.")
+    p_wit.add_argument("--proposer-model", default="", help="Proposer model family name (enforces cross-family).")
+    p_wit.add_argument("--ollama-url", default="http://127.0.0.1:11434", help="Loopback Ollama URL.")
+    p_wit.add_argument("--endpoint-url", default="", help="BYO cloud witness HTTPS endpoint.")
+    p_wit.add_argument("--byo-opt-in", action="store_true", help="Explicit per-session BYO cloud witness opt-in.")
+    p_wit.add_argument("--cli-bin", default="", help="Allowlisted external CLI witness binary.")
+
+    p_fed = sub.add_parser("federation", parents=[common], help="Inspect pinned read-only upstream MCP federation catalog.")
+    fed_sub = p_fed.add_subparsers(dest="fed_cmd", required=True)
+    p_fed_list = fed_sub.add_parser("list", parents=[common], help="List pinned upstream MCP servers.")
+    p_fed_list.add_argument("--cloud", choices=_CLOUD_IDS, default=None, help="Cloud profile filter.")
+    p_fed_chk = fed_sub.add_parser("check", parents=[common], help="Validate exact version pin for an upstream MCP server.")
+    p_fed_chk.add_argument("--server", required=True, help="Upstream MCP server ID.")
+    p_fed_chk.add_argument("--version", default="", help="Configured version string to verify.")
+    p_fed_chk.add_argument("--cloud", choices=_CLOUD_IDS, default=None, help="Cloud profile filter.")
+
+    p_utcm = sub.add_parser("utcm", parents=[common], help="Read Commercial Graph UTCM configuration drifts.")
+    utcm_sub = p_utcm.add_subparsers(dest="utcm_cmd", required=True)
+    p_utcm_drifts = utcm_sub.add_parser("drifts", parents=[common], help="List active UTCM configuration drifts.")
+    p_utcm_drifts.add_argument("--profile", default=None, help="Profile ID.")
+    p_utcm_drifts.add_argument("--cloud", choices=_CLOUD_IDS, default=None, help="Cloud override.")
+    p_utcm_drifts.add_argument("--top", type=int, default=25, help="Maximum drift rows (1..25).")
 
     p_audit = sub.add_parser("audit", parents=[common], help="Read owner-only JSONL audit entries.")
     p_audit.add_argument("--limit", type=int, default=50, help="Maximum trailing audit entries to show.")
@@ -558,6 +689,9 @@ def main(argv: list[str] | None = None) -> int:
         "entity": _cmd_entity,
         "propose": _cmd_propose,
         "execute": _cmd_execute,
+        "witness": _cmd_witness,
+        "federation": _cmd_federation,
+        "utcm": _cmd_utcm,
         "audit": _cmd_audit,
         "f1": _cmd_f1,
     }
