@@ -380,3 +380,159 @@ Describe 'End-to-End T6 -> T2 -> T1 $0 Offline Capstone Pipeline' {
         [string]$writtenEst['estimateDigest'] | Should -Match '^[0-9a-f]{64}$'
     }
 }
+
+Describe 'ADR 0087 Golden C11 -> C19 v2 -> C21 / deploy-config/v2 Scenarios' {
+    It 'executes Commercial Pooled Enterprise, US Gov ITAR RI-only, and Hybrid BYO Handoff deterministically from C11 through C19 v2 and C21' {
+        $dir = New-HardenedDirectory -Path (Join-Path $script:CapTempRoot 'adr0087-golden')
+        $fixturePath = Join-Path $PSScriptRoot 'fixtures/golden-c11-c19-scenarios.json'
+        $goldenDoc = Read-DeployJsonSafe -Path $fixturePath
+        $scenarios = @($goldenDoc['scenarios'])
+        $scenarios.Count | Should -Be 3
+
+        $stdInterrogate = [System.IO.Path]::GetFullPath((Join-Path $script:RepoRoot '../standards/tools/interrogate.py'))
+        $stdPack = [System.IO.Path]::GetFullPath((Join-Path $script:RepoRoot '../standards/interrogation-pack.json'))
+        $stdPackSha = [System.IO.Path]::GetFullPath((Join-Path $script:RepoRoot '../standards/interrogation-pack.sha256'))
+        $hasStdTools = (Test-Path -LiteralPath $stdInterrogate -PathType Leaf) -and (Test-Path -LiteralPath $stdPack -PathType Leaf)
+        $byoSchema = (Get-DeployContract -RepoRoot $script:RepoRoot).ByoHandoffSchema
+        $goldenNow = [DateTimeOffset]::Parse('2026-12-29T04:00:00Z')
+        $goldenDeadline = '2027-01-05T04:00:00Z'
+
+        foreach ($sc in $scenarios) {
+            $sid = [string]$sc['id']
+            $scDir = New-HardenedDirectory -Path (Join-Path $dir $sid)
+            $intakePath = Join-Path $scDir 'intake-v2.json'
+
+            if ($hasStdTools) {
+                $c11Path = Join-Path $scDir 'c11.json'
+                $ansPath = Join-Path $scDir 'answers.json'
+                $cliOutDir = New-HardenedDirectory -Path (Join-Path $scDir 'cli-out')
+                [void](Write-AtomicHardenedFile -Path $c11Path -Content (($sc['c11Snapshot'] | ConvertTo-Json -Depth 15) + "`n") -BaseDirectory $scDir)
+                [void](Write-AtomicHardenedFile -Path $ansPath -Content (($sc['answers'] | ConvertTo-Json -Depth 10) + "`n") -BaseDirectory $scDir)
+                $cliArgs = @(
+                    $stdInterrogate,
+                    '--pack', $stdPack,
+                    '--pack-sha256', $stdPackSha,
+                    '--cloud', [string]$sc['preflight']['cloud'],
+                    '--isolation', [string]$sc['preflight']['isolation'],
+                    '--offline',
+                    '--c11-snapshot', $c11Path,
+                    '--estate', [string]$sc['estateId'],
+                    '--cohort-id', [string]$sc['cohortId'],
+                    '--stamp-id', [string]$sc['stampId'],
+                    '--cohort-users', [string]$sc['cohortUsers'],
+                    '--answers', $ansPath,
+                    '--now', [string]$sc['nowIso'],
+                    '--out-dir', $cliOutDir
+                )
+                foreach ($personaId in @($sc['personaIds'])) {
+                    $cliArgs += @('--persona', [string]$personaId)
+                }
+                Invoke-PythonTool -ToolArgs $cliArgs
+                $liveBundle = Read-DeployJsonSafe -Path (Join-Path $cliOutDir 'interrogation-bundle.json')
+                (Get-AvdJcsSha256 -InputObject $liveBundle) | Should -BeExactly (Get-AvdJcsSha256 -InputObject $sc['expectedBundle'])
+            }
+
+            [void](Write-AtomicHardenedFile -Path $intakePath -Content (($sc['expectedIntake'] | ConvertTo-Json -Depth 15) + "`n") -BaseDirectory $scDir)
+
+            if ($sid -eq 'golden-commercial-pooled-enterprise') {
+                $subnetId = "/subscriptions/$($script:SubIdA)/resourceGroups/rg-net/providers/Microsoft.Network/virtualNetworks/vnet-hub/subnets/snet-avd"
+                $cfgPath = Join-Path $scDir 'deploy-config.json'
+                $estDir = New-HardenedDirectory -Path (Join-Path $scDir 'est')
+                $cfg = & $script:PsCompilerScript -Path $intakePath `
+                    -TenantId $script:TenantId -TargetSubscriptionId $script:SubIdA `
+                    -ApprovedSubscriptions @($script:SubIdA) -Location 'eastus2' `
+                    -Identifier 'avdcomm' -VirtualMachineNamePrefix 'avdcomm' `
+                    -TeardownDeadlineUtc $goldenDeadline -FederalAvdRef $script:PinnedSha40 `
+                    -LabRunId 'lab-20261229-g1' -NowUtc $goldenNow `
+                    -IdentitySolution 'EntraKerberos-CloudOnly' -ExistingSubnetResourceId $subnetId `
+                    -AcknowledgeCostGuardTension -OutputPath $cfgPath
+                (Test-DeployJsonSchema -Data $cfg -Schema $script:ConfigSchema -ThrowOnError).Valid | Should -BeTrue
+                $cfg['path'] | Should -Be 'standard'
+                $cfg['cloud'] | Should -Be 'commercial'
+                $cfg['sessionHostCount'] | Should -Be 8
+                $cfg['enableMonitoring'] | Should -BeTrue
+
+                $null = & pwsh -NoProfile -NonInteractive -File $script:DeployScript -ConfigFile $cfgPath -EstimateOnly -NowUtc $goldenNow -OutputPath $estDir 2>&1
+                $LASTEXITCODE | Should -Be 0
+                $est = Read-DeployJsonSafe -Path (Join-Path $estDir 'written-cost-estimate.json')
+                $est['schema'] | Should -Be 'written-cost-estimate/v2'
+                [decimal]$est['totalCeilingUsd'] | Should -BeGreaterThan 0
+                [decimal]$est['activeMonthlyUsd'] | Should -BeGreaterThan 0
+            }
+            elseif ($sid -eq 'golden-usgov-itar-ri-only') {
+                $cfgPath = Join-Path $scDir 'deploy-config.json'
+                $estDir = New-HardenedDirectory -Path (Join-Path $scDir 'est')
+                $cfg = & $script:PsCompilerScript -Path $intakePath `
+                    -TenantId $script:TenantId -TargetSubscriptionId $script:SubIdA `
+                    -ApprovedSubscriptions @($script:SubIdA) -Location 'usgovvirginia' `
+                    -Identifier 'avdgov' -VirtualMachineNamePrefix 'avdgov' `
+                    -TeardownDeadlineUtc $goldenDeadline -FederalAvdRef $script:PinnedSha40 `
+                    -LabRunId 'lab-20261229-g2' -NowUtc $goldenNow `
+                    -IdentitySolution 'EntraKerberos-Hybrid' `
+                    -AcknowledgeCostGuardTension -OutputPath $cfgPath
+                (Test-DeployJsonSchema -Data $cfg -Schema $script:ConfigSchema -ThrowOnError).Valid | Should -BeTrue
+                $cfg['cloud'] | Should -Be 'usgov'
+                $cfg['location'] | Should -Be 'usgovvirginia'
+                $cfg['virtualMachineSize'] | Should -Be 'Standard_D4ads_v5'
+                $cfg['keyManagementDisks'] | Should -Be 'CustomerManagedHSM'
+
+                $null = & pwsh -NoProfile -NonInteractive -File $script:DeployScript -ConfigFile $cfgPath -EstimateOnly -NowUtc $goldenNow -OutputPath $estDir 2>&1
+                $LASTEXITCODE | Should -Be 0
+                $est = Read-DeployJsonSafe -Path (Join-Path $estDir 'written-cost-estimate.json')
+                $est['schema'] | Should -Be 'written-cost-estimate/v2'
+                [decimal]$est['totalCeilingUsd'] | Should -BeGreaterThan 0
+
+                # Verify US Gov RI-only pricing invariants (1Y/3Y RI present, no Savings Plans, 744 ceiling / 730 annualized)
+                $govPrices = Get-DeployPrices -Config $cfg -NowUtc $goldenNow -RepoRoot $script:RepoRoot
+                $d4Rate = $govPrices.RawItems | Where-Object { $_['meterKey'] -eq 'vm:Standard_D4ads_v5' -and $_['region'] -eq 'usgovvirginia' } | Select-Object -First 1
+                $null -ne $d4Rate | Should -BeTrue
+                $d4Rate['region'] | Should -Be 'usgovvirginia'
+                [decimal]$d4Rate['commitmentRates']['ri1yHourly'] | Should -Be 0.154566d
+                [decimal]$d4Rate['commitmentRates']['ri3yHourly'] | Should -Be 0.099543d
+                $d4Rate['commitmentRates'].Contains('sp1yHourly') | Should -BeFalse
+                $d4Rate['commitmentRates'].Contains('sp3yHourly') | Should -BeFalse
+            }
+            elseif ($sid -eq 'golden-hybrid-byo-handoff') {
+                $staleOut = Join-Path $scDir 'stale-deploy-config.json'
+                $staleSentinel = '{"stale":true}' + "`n"
+                [void](Write-AtomicHardenedFile -Path $staleOut -Content $staleSentinel -BaseDirectory $scDir)
+                $hoffPath = Join-Path $scDir 'byo-handoff.json'
+
+                $psi = [System.Diagnostics.ProcessStartInfo]::new('pwsh')
+                foreach ($a in @('-NoProfile', '-NonInteractive', '-File', $script:PsCompilerScript, '-Path', $intakePath, '-NowUtc', '2026-12-29T04:00:00Z', '-AcknowledgeCostGuardTension', '-OutputPath', $staleOut, '-HandoffOutputPath', $hoffPath)) {
+                    $psi.ArgumentList.Add($a)
+                }
+                $psi.RedirectStandardOutput = $true
+                $psi.RedirectStandardError = $true
+                $psi.UseShellExecute = $false
+                $p = [System.Diagnostics.Process]::Start($psi)
+                $null = $p.StandardOutput.ReadToEnd()
+                $err = $p.StandardError.ReadToEnd()
+                $p.WaitForExit()
+                $p.ExitCode | Should -Be 3 -Because "Hybrid BYO handoff must default to exit 3 (stderr: $err)"
+                [System.IO.File]::ReadAllText($staleOut) | Should -BeExactly $staleSentinel
+
+                $hoff = Read-DeployJsonSafe -Path $hoffPath
+                (Test-DeployJsonSchema -Data $hoff -Schema $byoSchema -ThrowOnError).Valid | Should -BeTrue
+                $hoff['deployerContract'] | Should -Be 'none'
+                $hoff['hostPlacement'] | Should -Be 'avd-hybrid'
+                $hoff['redactionStatus'] | Should -Be 'public-redacted'
+
+                $psi0 = [System.Diagnostics.ProcessStartInfo]::new('pwsh')
+                foreach ($a in @('-NoProfile', '-NonInteractive', '-File', $script:PsCompilerScript, '-Path', $intakePath, '-NowUtc', '2026-12-29T04:00:00Z', '-AcknowledgeCostGuardTension', '-AllowByoHandoff')) {
+                    $psi0.ArgumentList.Add($a)
+                }
+                $psi0.RedirectStandardOutput = $true
+                $psi0.RedirectStandardError = $true
+                $psi0.UseShellExecute = $false
+                $p0 = [System.Diagnostics.Process]::Start($psi0)
+                $out0 = $p0.StandardOutput.ReadToEnd()
+                $null = $p0.StandardError.ReadToEnd()
+                $p0.WaitForExit()
+                $p0.ExitCode | Should -Be 0
+                $parsed0 = Read-DeployJsonSafe -RawText $out0
+                (Test-DeployJsonSchema -Data $parsed0 -Schema $byoSchema -ThrowOnError).Valid | Should -BeTrue
+            }
+        }
+    }
+}

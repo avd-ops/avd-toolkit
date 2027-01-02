@@ -54,6 +54,52 @@
     "licenseSku": {
       "enum": ["m365-f1", "m365-f3", "m365-business-premium", "m365-e3", "m365-e5", "m365-e7", "windows-enterprise-or-vda", "rds-cal-sa", "per-user-access", "mixed", "unknown"]
     },
+    "connectivity": {
+      "enum": ["connected", "intermittent", "disconnected", "undecided"]
+    },
+    "hostPlacement": {
+      "enum": ["azure", "azure-local", "avd-hybrid", "mixed"]
+    },
+    "poolType": {
+      "enum": ["pooled", "personal", "undecided"]
+    },
+    "placementTarget": {
+      "enum": ["avd-pooled", "avd-remoteapp", "avd-personal", "avd-classic", "avd-hybrid", "azure-local", "dev-box", "win365-enterprise", "win365-flex-dedicated", "win365-flex-shared", "win365-reserve"]
+    },
+    "subscriptionTopology": {
+      "enum": ["single-sub", "alz-three-sub", "undecided"]
+    },
+    "endpointPosture": {
+      "enum": ["managed", "byod", "undecided"]
+    },
+    "gpuVendor": {
+      "enum": ["none", "nvidia", "other"]
+    },
+    "maxSessionLimit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9999
+    },
+    "mediaTier": {
+      "enum": ["ssd", "hdd", "undecided"]
+    },
+    "diskSku": {
+      "enum": ["Standard_LRS", "StandardSSD_LRS", "Premium_LRS", "PremiumV2_LRS"]
+    },
+    "osFamily": {
+      "enum": ["windows-client", "windows-server"]
+    },
+    "metadataScope": {
+      "enum": ["geographical", "regional"]
+    },
+    "hostVcpu": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 512
+    },
+    "appMultiSessionCompat": {
+      "enum": ["compatible", "incompatible"]
+    },
     "thirdPartySubstituteList": {
       "type": "array",
       "minItems": 1,
@@ -344,7 +390,99 @@
     },
     "hostPlacement": {
       "description": "Fact intake.hostPlacement (optional). Target session host placement model (default azure). avd-hybrid covers non-Azure-Local Arc session hosts; azure-local, avd-hybrid, mixed, and local-smb route to a BYO Deployer Handoff rather than IaaS template compilation.",
-      "enum": ["azure", "azure-local", "avd-hybrid", "mixed"]
+      "$ref": "#/$defs/hostPlacement"
+    },
+    "connectivity": {
+      "description": "Fact intake.connectivity (optional). Outbound control-plane connectivity mode for Azure Local / hybrid deployments.",
+      "$ref": "#/$defs/connectivity"
+    },
+    "placementTarget": {
+      "description": "Promoted cohort placement target offering.",
+      "$ref": "#/$defs/placementTarget"
+    },
+    "poolType": {
+      "description": "Promoted host pool sharing model (pooled vs personal).",
+      "$ref": "#/$defs/poolType"
+    },
+    "subscriptionTopology": {
+      "description": "Promoted subscription topology (single-sub vs alz-three-sub).",
+      "$ref": "#/$defs/subscriptionTopology"
+    },
+    "endpointPosture": {
+      "description": "Promoted client endpoint management posture (managed vs byod).",
+      "$ref": "#/$defs/endpointPosture"
+    },
+    "gpuVendor": {
+      "description": "Promoted session host GPU vendor.",
+      "$ref": "#/$defs/gpuVendor"
+    },
+    "maxSessionLimit": {
+      "description": "Promoted maximum concurrent sessions per session host.",
+      "$ref": "#/$defs/maxSessionLimit"
+    },
+    "mediaTier": {
+      "description": "Promoted Azure Files Provisioned v2 storage media tier.",
+      "$ref": "#/$defs/mediaTier"
+    },
+    "diskSku": {
+      "description": "Promoted managed OS disk SKU.",
+      "$ref": "#/$defs/diskSku"
+    },
+    "osFamily": {
+      "description": "Promoted session host OS family for AVD Hybrid.",
+      "$ref": "#/$defs/osFamily"
+    },
+    "metadataLocation": {
+      "description": "Promoted AVD host-pool control-plane metadata Azure region.",
+      "$ref": "#/$defs/region"
+    },
+    "metadataScope": {
+      "description": "Promoted AVD host-pool control-plane metadata residency scope.",
+      "$ref": "#/$defs/metadataScope"
+    },
+    "gatewayPrivateLinkRequired": {
+      "description": "Whether Private Link is mandatory on the desktop brokering gateway control plane.",
+      "type": "boolean"
+    },
+    "gpuRequired": {
+      "description": "Whether hardware GPU acceleration is required for the cohort.",
+      "type": "boolean"
+    },
+    "hostVcpu": {
+      "description": "Promoted vCPU count per session host VM.",
+      "$ref": "#/$defs/hostVcpu"
+    },
+    "multiSessionRequired": {
+      "description": "Whether concurrent multi-session desktop sharing is required.",
+      "type": "boolean"
+    },
+    "needsLocalAdmin": {
+      "description": "Whether cohort users require local administrator privileges.",
+      "type": "boolean"
+    },
+    "strict1to1Isolation": {
+      "description": "Whether strict 1:1 dedicated compute isolation per user is required.",
+      "type": "boolean"
+    },
+    "azureLocalBuildSupported": {
+      "description": "Whether the target Azure Local cluster build is within the active N-6 support window.",
+      "type": "boolean"
+    },
+    "sessionHostConfigEnabled": {
+      "description": "Whether AVD session host configuration (native platform lifecycle management) is enabled.",
+      "type": "boolean"
+    },
+    "appMultiSessionCompat": {
+      "description": "Promoted application multi-session compatibility result.",
+      "$ref": "#/$defs/appMultiSessionCompat"
+    },
+    "desktopOfficeDeployed": {
+      "description": "Whether Microsoft 365 Apps for enterprise (desktop) is deployed inside sessions.",
+      "type": "boolean"
+    },
+    "hasWindowsClientAddOn": {
+      "description": "Whether M365 F1 users hold a separate Windows Enterprise / VDA / RDS CAL+SA add-on.",
+      "type": "boolean"
     },
     "profileStorageType": {
       "description": "Fact intake.profileStorageType (optional).",
@@ -387,6 +525,30 @@
           "infraPosture": { "$ref": "#/$defs/infraPosture" },
           "licenseTier": { "$ref": "#/$defs/licenseTier" },
           "licenseSku": { "$ref": "#/$defs/licenseSku" },
+          "connectivity": { "$ref": "#/$defs/connectivity" },
+          "hostPlacement": { "$ref": "#/$defs/hostPlacement" },
+          "placementTarget": { "$ref": "#/$defs/placementTarget" },
+          "poolType": { "$ref": "#/$defs/poolType" },
+          "subscriptionTopology": { "$ref": "#/$defs/subscriptionTopology" },
+          "endpointPosture": { "$ref": "#/$defs/endpointPosture" },
+          "gpuVendor": { "$ref": "#/$defs/gpuVendor" },
+          "maxSessionLimit": { "$ref": "#/$defs/maxSessionLimit" },
+          "mediaTier": { "$ref": "#/$defs/mediaTier" },
+          "diskSku": { "$ref": "#/$defs/diskSku" },
+          "osFamily": { "$ref": "#/$defs/osFamily" },
+          "metadataLocation": { "$ref": "#/$defs/region" },
+          "metadataScope": { "$ref": "#/$defs/metadataScope" },
+          "gatewayPrivateLinkRequired": { "type": "boolean" },
+          "gpuRequired": { "type": "boolean" },
+          "hostVcpu": { "$ref": "#/$defs/hostVcpu" },
+          "multiSessionRequired": { "type": "boolean" },
+          "needsLocalAdmin": { "type": "boolean" },
+          "strict1to1Isolation": { "type": "boolean" },
+          "azureLocalBuildSupported": { "type": "boolean" },
+          "sessionHostConfigEnabled": { "type": "boolean" },
+          "appMultiSessionCompat": { "$ref": "#/$defs/appMultiSessionCompat" },
+          "desktopOfficeDeployed": { "type": "boolean" },
+          "hasWindowsClientAddOn": { "type": "boolean" },
           "thirdPartySubstitutes": { "$ref": "#/$defs/thirdPartySubstituteList" },
           "useCases": {
             "type": "array",

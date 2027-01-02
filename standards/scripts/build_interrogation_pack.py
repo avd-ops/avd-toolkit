@@ -70,6 +70,7 @@ def _validate_inputs(
     constraints_doc: dict[str, Any],
     agg_doc: dict[str, Any],
     q_doc: dict[str, Any],
+    uc_doc: dict[str, Any],
     known_claims: set[str],
 ) -> None:
     errors: list[str] = []
@@ -132,6 +133,20 @@ def _validate_inputs(
     if visited != len(adj):
         errors.append("cycle detected in directed guard -> bind dependency graph")
 
+    uc_entry_ids = {
+        str(e["id"])
+        for e in (uc_doc.get("entries") or uc_doc.get("personas") or [])
+        if isinstance(e, dict) and e.get("id")
+    }
+    prior_ids = set(interrogate.VALID_USE_CASE_PRIORS.keys())
+    if uc_entry_ids != prior_ids:
+        missing_priors = sorted(uc_entry_ids - prior_ids)
+        extra_priors = sorted(prior_ids - uc_entry_ids)
+        errors.append(
+            f"use-cases.yaml entries out of sync with interrogate.VALID_USE_CASE_PRIORS "
+            f"(missing={missing_priors}, extra={extra_priors})"
+        )
+
     if errors:
         raise SystemExit("\n".join(f"RESULT FAIL {e}" for e in errors))
 
@@ -142,7 +157,7 @@ def build_pack() -> tuple[str, str]:
     q_doc = _load_yaml(ROOT / "interrogation-questions.yaml")
     uc_doc = _load_yaml(ROOT / "use-cases.yaml")
 
-    _validate_inputs(constraints_doc, agg_doc, q_doc, _known_claims())
+    _validate_inputs(constraints_doc, agg_doc, q_doc, uc_doc, _known_claims())
 
     # Collect persona IDs cleanly from use-cases.yaml
     personas = sorted(

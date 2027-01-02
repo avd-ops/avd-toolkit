@@ -162,8 +162,17 @@ v1_val = _schema("intake.schema.json")
 v2_val = _schema("intake-v2.schema.json")
 
 good_answers = {
+    "q-cloud": "commercial",
     "q-isolation-class": "standard",
     "q-host-placement": "azure",
+    "q-pool-type": "pooled",
+    "q-placement-target": "avd-pooled",
+    "q-needs-local-admin": "no-local-admin",
+    "q-strict-1to1-isolation": "shared-isolation",
+    "q-host-vcpu": "vcpu-16",
+    "q-disk-sku": "standard-ssd-lrs",
+    "q-metadata-scope": "regional",
+    "q-metadata-location": "eastus2",
     "q-identity-lane": "entra-only",
     "q-legacy-auth-required": "none",
     "q-license-sku": "m365-e5",
@@ -172,6 +181,7 @@ good_answers = {
     "q-availability-class": "standard-business",
     "q-host-agent-gsa": "no-gsa",
     "q-sentinel-grant-misuse": "no-misuse",
+    "q-gpu-vendor": "none",
     "q-app-multisession-compat": "compatible",
     "q-endpoint-posture": "managed",
     "q-storage-media-tier": "ssd",
@@ -228,10 +238,14 @@ with tempfile.TemporaryDirectory() as tmp:
     check(fields_by_leaf["mediaTier"]["field"] == "sub.mediaTier", f"expected sub.mediaTier, got {fields_by_leaf['mediaTier']['field']}")
     check(fields_by_leaf["poolType"]["field"] == "hp.poolType", f"expected hp.poolType, got {fields_by_leaf['poolType']['field']}")
 
-    # Verify scope declarations map est.* -> estateId
+    # Verify scope declarations map est.* -> estateId, sub.* -> stampId, hp.* -> cohortId
     scope_decls = {sd["scopeId"]: sd for sd in intake_v2.get("scopeDeclarations") or []}
     check("est-0a1b2c3d" in scope_decls and scope_decls["est-0a1b2c3d"].get("licenseTier") == "e5", f"expected est-0a1b2c3d in scopeDeclarations, got {scope_decls}")
-    check("hp-0a1b2c3d" not in scope_decls, f"est.* fields must not attach to hp-0a1b2c3d: {scope_decls}")
+    est_only_keys = {"licenseTier", "licenseSku", "desktopOfficeDeployed", "availabilityClass", "infraPosture", "isolationClass", "legacyAuthRequired"}
+    hp_decl = scope_decls.get("hp-0a1b2c3d") or {}
+    check(not (est_only_keys & set(hp_decl.keys())), f"est.* fields must not attach to hp-0a1b2c3d: {hp_decl}")
+    check(hp_decl.get("poolType") == "pooled" and hp_decl.get("placementTarget") == "avd-pooled", f"expected hp.* fields on hp-0a1b2c3d: {hp_decl}")
+    check((scope_decls.get("sub-1a2b3c4d") or {}).get("endpointPosture") == "managed", f"expected sub.* fields on sub-1a2b3c4d: {scope_decls}")
 
     # --waivers CLI flag: active waiver enters designFingerprint, approverRole/approvedOn stripped from intake.json
     waivers_path = tdir / "waivers.json"
@@ -359,6 +373,10 @@ with tempfile.TemporaryDirectory() as tmp:
     hybrid_answers = {
         **good_answers,
         "q-host-placement": "avd-hybrid",
+        "q-placement-target": "avd-hybrid",
+        "q-os-family": "windows-server",
+        "q-session-host-config": "disabled",
+        "q-multisession-required": "multi-session",
         "q-identity-lane": "hybrid-ad",
         "q-legacy-auth-required": "none",
     }
@@ -409,7 +427,7 @@ conflict_res = ig.run_interrogation_session(
     ],
     answers={**good_answers, "q-pool-type": "pooled", "q-gpu-vendor": "none", "q-app-multisession-compat": "subset-incompatible"},
     subset_splits={"q-app-multisession-compat": 20},
-    now_iso="2026-12-24",
+    now_iso="2026-12-29",
 )
 check(len(conflict_res["bundle"]["conflicts"]) >= 1, "expected conflict repair log for f3 + desktop office")
 check(conflict_res["session"]["loopCounters"]["repairCount"] >= 1, "expected repairCount >= 1")
@@ -443,7 +461,7 @@ small_split = ig.run_interrogation_session(
     cohort_users=200,
     answers={**good_answers, "q-app-multisession-compat": "subset-incompatible"},
     subset_splits={"q-app-multisession-compat": 5},
-    now_iso="2026-12-24",
+    now_iso="2026-12-29",
 )
 check(small_split["bundle"]["hasSuppressedSmallCohorts"] is True, "expected hasSuppressedSmallCohorts=True")
 check(small_split["bundle"]["cohorts"] == [], "complementary single-remaining-cell must withhold cohorts")
@@ -467,7 +485,7 @@ large_split = ig.run_interrogation_session(
     cohort_users=200,
     answers={**good_answers, "q-app-multisession-compat": "subset-incompatible"},
     subset_splits={"q-app-multisession-compat": 25},
-    now_iso="2026-12-24",
+    now_iso="2026-12-29",
 )
 check(large_split["bundle"]["hasSuppressedSmallCohorts"] is False, "25-user cohort should not be suppressed")
 check(len(large_split["bundle"]["cohorts"]) == 2, f"expected 2 exported cohorts after split, got {len(large_split['bundle']['cohorts'])}")
