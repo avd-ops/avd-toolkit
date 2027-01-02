@@ -149,3 +149,56 @@ Configuring ACLs for Entra identities depends on your identity type (hybrid vs c
 3. Remove the `avdlz-*` policy assignments and their role assignments, the budget, and set Defender plans back to Free if you want.
 4. Delete the session hosts' device objects from Entra ID and Intune, and purge the storage app (`[Storage Account] <account>.file.core.windows.net`) from Entra's deleted applications. The next deployment reuses the storage account name.
 5. Key Vault is soft-deleted with purge protection, and its name stays reserved for 90 days. To redeploy with the same prefix, the pre-deployment preflight with `-Fix` recovers it. See [gotchas](gotchas.md#key-vault-name-after-teardown).
+
+## 9. Offline delivery bundle (Phase 3 & Phase 4)
+
+Community research project. Use at your own risk. No warranty. For networks that block GitHub or PowerShell Gallery (see the Phase 1 walkthrough in [`avd-ops` offline-delivery.md](https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/getting-started/offline-delivery.md)), stage a single SHA-256-verified bundle on a connected workstation using `scripts/deploy/New-AvdOfflineDeliveryBundle.ps1`, record the printed `ManifestSha256` out-of-band, and verify the transferred folder with `Test-AvdOfflineDeliveryBundle.ps1` before running `deploy/` with `-OfflineOnly`.
+
+### Connected-side staging (`New-AvdOfflineDeliveryBundle.ps1`)
+
+Run from `deploy/` with PowerShell 7+ and `git` (plus `gh >= 2.50` when using `-IncludeSigstoreAttestations`):
+
+```powershell
+# Stages unsigned, SLSA-attested avd-inspect and avd-toolkit release ZIPs, pinned FederalAVD + MissionLZ
+# git bundles, pinned Az modules from contracts/az-modules.json (excluding Az.ResourceGraph),
+# Test-AvdOfflineDeliveryBundle.ps1, and manifest.sha256.json.
+./scripts/deploy/New-AvdOfflineDeliveryBundle.ps1 `
+  -OutputPath C:\staging\avd-offline-bundle `
+  -AzModulesScope All `
+  -IncludeOfflinePortalZip `
+  -IncludeSigstoreAttestations
+```
+
+- **Pin sources:** Git commit SHAs and repository URLs come from `contracts/deploy/deploy-contract.json` (`Azure/FederalAVD`) and `contracts/deploy/missionlz-contract.json` (`Azure/missionlz`); pass `-SkipMissionLz` for spoke-only bundles or `-FullHistory` instead of shallow/single-commit git bundles.
+- **Az modules:** Module pins come from `contracts/az-modules.json` (`-AzModulesScope All` stages all 14 modules: 12 required deploy modules plus `Az.Storage` and `Az.Monitor`; `Deploy` stages the 12 required deploy modules; `Validator` stages the 9 `avd_deployment_validator.ps1` modules; `Az.ResourceGraph` is excluded from all scopes). Every individual file under `az-modules/` is hashed in `manifest.sha256.json`.
+- **Optional artifacts:** `-IncludeOfflinePortalZip` stages `portal/federalavd-deploy-offline.zip`; `-IncludeSigstoreAttestations` stages `attestations/trusted_root.jsonl` (UTF-8 without BOM) and `<asset>.intoto.jsonl` bundles for offline provenance verification. Active releases ship unsigned with SLSA build-provenance attestations (`$0/mo`); enterprises enforcing `AllSigned` or App Control re-sign verified payloads with their internal certificate after checking provenance.
+- **Out-of-band digest:** Record the printed `ManifestSha256` separately in your transfer ticket or log before moving the bundle across domains.
+
+### Disconnected-side verification & Phase 3 `-OfflineOnly` integration
+
+On the disconnected host, verify `manifest.sha256.json` **first** using built-in PowerShell (`Get-FileHash`) or `sha256sum` against the out-of-band `ManifestSha256` before trusting or running the bundled `Test-AvdOfflineDeliveryBundle.ps1` (or run a trusted local copy from your `avd-toolkit` checkout). `Test-AvdOfflineDeliveryBundle.ps1` uses only built-in PowerShell 7.2+ .NET APIs, exempts `manifest.sha256.json` itself from the unlisted-file scan (since it is hashed first), and fails closed on any single-byte edit, missing file, unlisted file, or symlink/reparse point. Run verification **before** any enterprise `AllSigned` / App Control re-signing:
+
+```powershell
+# 1. Verify manifest.sha256.json out-of-band using built-in Get-FileHash (before executing any script from the bundle)
+(Get-FileHash -Algorithm SHA256 -LiteralPath C:\transfer\avd-offline-bundle\manifest.sha256.json).Hash.ToLowerInvariant()
+# Compare against the 64-char hex recorded out-of-band, then run full bundle verification:
+pwsh -NoProfile -File C:\transfer\avd-offline-bundle\Test-AvdOfflineDeliveryBundle.ps1 `
+  -BundlePath C:\transfer\avd-offline-bundle `
+  -ExpectedManifestSha256 "<64-char-hex-recorded-out-of-band>" `
+  -VerifySigstore `
+  -PassThru
+```
+
+Then unpack the verified bundles and run Phase 3 `-OfflineOnly` (or `-ApprovedMirrorUrl <exact-https-mirror-url>` when using an approved enterprise Git mirror instead of local bundles; omit the MissionLZ lines if the bundle was built with `-SkipMissionLz`):
+
+```powershell
+$env:PSModulePath = "C:\transfer\avd-offline-bundle\az-modules$([IO.Path]::PathSeparator)$env:PSModulePath"
+git clone C:\transfer\avd-offline-bundle\repos\federalavd-<shortSha8>.bundle .\FederalAVD
+git clone C:\transfer\avd-offline-bundle\repos\missionlz-<shortSha8>.bundle .\missionlz
+
+# Zero-network git/pricing estimate and preflight:
+./scripts/deploy/Invoke-FederalAvdDeploy.ps1 -ConfigFile ./deploy-config.json -FederalAvdPath .\FederalAVD -OfflineOnly -EstimateOnly
+./scripts/deploy/Invoke-MissionLzDeploy.ps1 -ConfigFile ./missionlz-config.json -MissionLzPath .\missionlz -OfflineOnly -EstimateOnly
+```
+
+For `avd-inspect`, extract the verified `releases/avd-inspect/avd-inspect-<tag>.zip` and run `avd_deployment_validator.ps1` without `-AutoInstallModules` (keeping Azure ARM connectivity available for read-only discovery).

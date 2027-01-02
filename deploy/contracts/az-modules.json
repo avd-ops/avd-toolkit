@@ -1,0 +1,310 @@
+{
+  "schema": "avd-deploy-az-modules/v1",
+  "excludedModules": [
+    "Az.ResourceGraph"
+  ],
+  "modules": {
+    "Az.Accounts": {
+      "pinnedVersion": "5.5.5",
+      "minVersion": "2.12.0",
+      "maxVersion": "5.99.99",
+      "deploy": "required",
+      "avdInspectValidator": "required",
+      "commands": [
+        "Disable-AzContextAutosave",
+        "Connect-AzAccount",
+        "Set-AzContext",
+        "Get-AzContext",
+        "Get-AzTenant",
+        "Get-AzSubscription",
+        "Invoke-AzRestMethod"
+      ]
+    },
+    "Az.Resources": {
+      "pinnedVersion": "10.2.3",
+      "minVersion": "6.0.0",
+      "maxVersion": "10.99.99",
+      "deploy": "required",
+      "avdInspectValidator": "required",
+      "commands": [
+        "New-AzSubscriptionDeployment",
+        "Get-AzSubscriptionDeploymentWhatIfResult",
+        "Get-AzSubscriptionDeployment",
+        "Get-AzSubscriptionDeploymentOperation",
+        "Get-AzResourceGroupDeploymentOperation",
+        "Get-AzResourceGroup",
+        "Remove-AzResourceGroup",
+        "Get-AzResource",
+        "Get-AzResourceProvider",
+        "Update-AzTag",
+        "Get-AzResourceLock",
+        "Remove-AzResourceLock",
+        "Remove-AzPolicyAssignment",
+        "Remove-AzPolicyDefinition",
+        "Remove-AzRoleAssignment",
+        "Get-AzRoleAssignment",
+        "Remove-AzRoleDefinition"
+      ]
+    },
+    "Az.Compute": {
+      "pinnedVersion": "11.12.0",
+      "minVersion": "5.0.0",
+      "maxVersion": "11.99.99",
+      "deploy": "required",
+      "avdInspectValidator": "required",
+      "commands": [
+        "Get-AzVMUsage",
+        "Get-AzComputeResourceSku",
+        "Get-AzVM",
+        "Get-AzDisk",
+        "Remove-AzVM",
+        "Remove-AzDisk"
+      ]
+    },
+    "Az.Network": {
+      "pinnedVersion": "8.6.0",
+      "minVersion": "5.0.0",
+      "maxVersion": "8.99.99",
+      "deploy": "required",
+      "avdInspectValidator": "required",
+      "commands": [
+        "Get-AzVirtualNetwork",
+        "Get-AzNetworkInterface",
+        "Remove-AzNetworkInterface",
+        "Remove-AzPublicIpAddress",
+        "Remove-AzNatGateway",
+        "Remove-AzPrivateEndpoint"
+      ]
+    },
+    "Az.Storage": {
+      "pinnedVersion": "9.8.0",
+      "minVersion": "5.0.0",
+      "maxVersion": "9.99.99",
+      "deploy": "ops-helper",
+      "avdInspectValidator": "required",
+      "commands": []
+    },
+    "Az.DesktopVirtualization": {
+      "pinnedVersion": "6.0.0",
+      "minVersion": "3.0.0",
+      "maxVersion": "6.99.99",
+      "deploy": "required",
+      "avdInspectValidator": "required",
+      "commands": [
+        "Remove-AzWvdHostPool",
+        "Remove-AzWvdApplicationGroup",
+        "Remove-AzWvdScalingPlan"
+      ]
+    },
+    "Az.OperationalInsights": {
+      "pinnedVersion": "3.4.1",
+      "minVersion": "3.0.0",
+      "maxVersion": "3.99.99",
+      "deploy": "required",
+      "avdInspectValidator": "optional",
+      "commands": [
+        "Get-AzOperationalInsightsWorkspace",
+        "Remove-AzOperationalInsightsWorkspace"
+      ]
+    },
+    "Az.Monitor": {
+      "pinnedVersion": "7.0.0",
+      "minVersion": "4.0.0",
+      "maxVersion": "7.99.99",
+      "deploy": "none",
+      "avdInspectValidator": "optional",
+      "commands": []
+    },
+    "Az.RecoveryServices": {
+      "pinnedVersion": "7.17.0",
+      "minVersion": "6.0.0",
+      "maxVersion": "7.99.99",
+      "deploy": "required",
+      "avdInspectValidator": "optional",
+      "commands": [
+        "Get-AzRecoveryServicesVault",
+        "Get-AzRecoveryServicesBackupContainer",
+        "Get-AzRecoveryServicesBackupItem",
+        "Disable-AzRecoveryServicesBackupProtection",
+        "Remove-AzRecoveryServicesVault"
+      ]
+    },
+    "Az.MarketplaceOrdering": {
+      "pinnedVersion": "2.2.0",
+      "minVersion": "2.0.0",
+      "maxVersion": "2.99.99",
+      "deploy": "required",
+      "avdInspectValidator": "none",
+      "commands": [
+        "Get-AzMarketplaceTerms"
+      ]
+    },
+    "Az.PrivateDns": {
+      "pinnedVersion": "1.3.0",
+      "minVersion": "1.0.0",
+      "maxVersion": "1.99.99",
+      "deploy": "required",
+      "avdInspectValidator": "none",
+      "commands": [
+        "Remove-AzPrivateDnsVirtualNetworkLink"
+      ]
+    },
+    "Az.KeyVault": {
+      "pinnedVersion": "6.6.2",
+      "minVersion": "6.0.0",
+      "maxVersion": "6.99.99",
+      "deploy": "required",
+      "avdInspectValidator": "none",
+      "commands": [
+        "Get-AzKeyVault",
+        "Get-AzKeyVaultSecret",
+        "Remove-AzKeyVault"
+      ]
+    },
+    "Az.DataProtection": {
+      "pinnedVersion": "3.1.1",
+      "minVersion": "2.0.0",
+      "maxVersion": "3.99.99",
+      "deploy": "required",
+      "avdInspectValidator": "none",
+      "commands": [
+        "Get-AzDataProtectionBackupVault",
+        "Remove-AzDataProtectionBackupInstance",
+        "Remove-AzDataProtectionBackupVault"
+      ]
+    },
+    "Az.NetAppFiles": {
+      "pinnedVersion": "2.1.0",
+      "minVersion": "1.0.0",
+      "maxVersion": "2.99.99",
+      "deploy": "required",
+      "avdInspectValidator": "none",
+      "commands": [
+        "Get-AzNetAppFilesAccount",
+        "Remove-AzNetAppFilesVolume",
+        "Remove-AzNetAppFilesPool",
+        "Remove-AzNetAppFilesAccount"
+      ]
+    }
+  },
+  "deployModes": {
+    "Tier1Preflight": {
+      "Az.Accounts": [
+        "Disable-AzContextAutosave",
+        "Connect-AzAccount",
+        "Set-AzContext",
+        "Get-AzContext",
+        "Get-AzTenant",
+        "Get-AzSubscription",
+        "Invoke-AzRestMethod"
+      ],
+      "Az.Resources": [
+        "Get-AzResourceGroup",
+        "Get-AzResource",
+        "Get-AzResourceProvider",
+        "Get-AzRoleAssignment"
+      ],
+      "Az.Compute": [
+        "Get-AzVMUsage",
+        "Get-AzComputeResourceSku"
+      ],
+      "Az.MarketplaceOrdering": [
+        "Get-AzMarketplaceTerms"
+      ],
+      "Az.Network": [
+        "Get-AzVirtualNetwork",
+        "Get-AzNetworkSecurityGroup",
+        "Get-AzRouteTable"
+      ],
+      "Az.PrivateDns": [
+        "Get-AzPrivateDnsVirtualNetworkLink"
+      ],
+      "Az.KeyVault": [
+        "Get-AzKeyVault"
+      ]
+    },
+    "Tier2Probe": {
+      "Az.Accounts": [
+        "Disable-AzContextAutosave",
+        "Connect-AzAccount",
+        "Set-AzContext",
+        "Get-AzContext",
+        "Get-AzTenant",
+        "Get-AzSubscription",
+        "Invoke-AzRestMethod"
+      ],
+      "Az.Resources": [
+        "Get-AzResourceGroup",
+        "Get-AzResource",
+        "Get-AzResourceProvider",
+        "Get-AzRoleAssignment",
+        "Update-AzTag"
+      ],
+      "Az.Compute": [
+        "Get-AzVMUsage",
+        "Get-AzComputeResourceSku",
+        "Get-AzVMImage",
+        "Get-AzVM",
+        "New-AzVM",
+        "Remove-AzVM",
+        "Invoke-AzVMRunCommand",
+        "Get-AzDisk",
+        "Remove-AzDisk"
+      ],
+      "Az.MarketplaceOrdering": [
+        "Get-AzMarketplaceTerms"
+      ],
+      "Az.Network": [
+        "Get-AzVirtualNetwork",
+        "Get-AzNetworkSecurityGroup",
+        "Get-AzRouteTable",
+        "Get-AzNetworkInterface",
+        "New-AzNetworkInterface",
+        "Remove-AzNetworkInterface"
+      ],
+      "Az.PrivateDns": [
+        "Get-AzPrivateDnsVirtualNetworkLink"
+      ],
+      "Az.KeyVault": [
+        "Get-AzKeyVault"
+      ]
+    },
+    "Lifecycle": {
+      "Az.Accounts": [
+        "Disable-AzContextAutosave",
+        "Connect-AzAccount",
+        "Set-AzContext",
+        "Get-AzContext",
+        "Get-AzTenant",
+        "Get-AzSubscription",
+        "Invoke-AzRestMethod"
+      ],
+      "Az.Resources": [
+        "Get-AzSubscriptionDeploymentOperation",
+        "Get-AzResourceGroupDeploymentOperation",
+        "Get-AzResourceGroup",
+        "Get-AzResource"
+      ],
+      "Az.Compute": [
+        "Get-AzVM",
+        "Stop-AzVM",
+        "Start-AzVM"
+      ],
+      "Az.Network": [
+        "Get-AzFirewall",
+        "Set-AzFirewall",
+        "Get-AzVirtualNetwork",
+        "Get-AzVirtualNetworkPeering",
+        "Get-AzPublicIpAddress",
+        "Get-AzFirewallPolicy"
+      ],
+      "Az.DesktopVirtualization": [
+        "Get-AzWvdSessionHost",
+        "Update-AzWvdSessionHost",
+        "Get-AzWvdUserSession",
+        "Get-AzWvdScalingPlan",
+        "Update-AzWvdScalingPlan"
+      ]
+    }
+  }
+}
