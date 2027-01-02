@@ -62,7 +62,9 @@ EXCLUDED_OUT_OF_BAND_ACTIONS: tuple[str, ...] = (
     "pac.env.delete",
 )
 
-ALL_F1_ACTIONS: frozenset[str] = frozenset(FLAGSHIP_ACTIONS + EXCLUDED_OUT_OF_BAND_ACTIONS)
+READ_ONLY_BACKUP_ACTIONS: tuple[str, ...] = ("utcm.drifts.list",)
+
+ALL_F1_ACTIONS: frozenset[str] = frozenset(FLAGSHIP_ACTIONS + EXCLUDED_OUT_OF_BAND_ACTIONS + READ_ONLY_BACKUP_ACTIONS)
 
 _UUID_RE = re.compile(
     r"\A[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\Z"
@@ -181,6 +183,10 @@ F1_TEMPLATES: dict[str, str] = {
         "Invoke-MgGraphRequest -Method PATCH -Uri {graph_endpoint}/v1.0/organization/{tenant_id}"
     ),
     "pac.env.delete": "pac auth create --cloud {pac_cloud}; pac admin delete --environment {env_id}",
+    "utcm.drifts.list": (
+        "Connect-MgGraph -Environment {mg_env} -Scopes ConfigurationMonitoring.Read.All; "
+        "Get-MgAdminConfigurationManagementConfigurationDrift"
+    ),
 }
 
 
@@ -453,6 +459,11 @@ def build_f1_backup(
         if not _UUID_RE.match(env_raw) and "environmentId" in p:
             env_raw = str(p["environmentId"])
         fmt_kwargs["env_id"] = _validate_uuid(env_raw, field="target_ref")
+
+    elif action_id == "utcm.drifts.list":
+        if cloud != "commercial":
+            raise ValueError(f"utcm.drifts.list is supported only on 'commercial' cloud, got {cloud!r}")
+        template_key = action_id
 
     else:  # pragma: no cover - guarded by ALL_F1_ACTIONS check above
         raise ValueError(f"Unsupported F1 actionId: {action_id!r}")

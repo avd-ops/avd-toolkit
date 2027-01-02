@@ -93,7 +93,7 @@ def _mock_client(handler):
 
 class Win365GraphReadHandlersTests(unittest.TestCase):
     def test_frozen_tool_allowlist_invariant_unchanged(self):
-        self.assertEqual(len(FROZEN_TOOL_ALLOWLIST), 14)
+        self.assertEqual(len(FROZEN_TOOL_ALLOWLIST), 16)
 
     def test_all_five_handlers_commercial_and_usgov(self):
         for cloud_env, expected_host in (

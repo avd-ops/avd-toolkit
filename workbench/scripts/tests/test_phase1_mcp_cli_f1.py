@@ -263,8 +263,8 @@ class Phase1McpParityTests(unittest.TestCase):
         )
         assert resp is not None
         listed = resp["result"]["tools"]
-        self.assertEqual(len(listed), 14)
-        self.assertEqual(len(tools.FROZEN_TOOL_ALLOWLIST), 14)
+        self.assertEqual(len(listed), 16)
+        self.assertEqual(len(tools.FROZEN_TOOL_ALLOWLIST), 16)
         names = {t["name"] for t in listed}
         self.assertIn("avd_five_plane_posture_get", names)
         self.assertIn("avd_entity_360_get", names)
