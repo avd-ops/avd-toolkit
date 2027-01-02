@@ -12,7 +12,7 @@ An agent-assisted Desktop DevOps operations workbench for Azure Virtual Desktop 
 
 **Build order** ([spec §9a](docs/spec.md#9a-build-order-proposed-2026-10-19-after-the-second-red-team)): 1. the S1a spike on its own token and cost cap; 2. the Python gateway and governance gate against synthetic fixtures; 3. the action catalog and `catalog/kql/` allowlist; 4. the read-only Bicep templates and workflows.
 
-The write path never runs in this public repository: adopters run approved execution plans only from a private environment synced from a release tag ([spec §5b](docs/spec.md#5b-where-the-write-path-runs-private-environment)).
+Tier 2 Hosted and public CI stay strictly zero-write; under ADR 0086 Phase 1, Tier 1 local loopback executes only the 7 allowlisted zero-spend L2 actions after explicit human confirmation, while `L3`, `runCommand`, and spend-bearing execution plans run only out-of-band in a private environment synced from a release tag ([spec §5b](docs/spec.md#5b-where-the-write-path-runs-private-environment)).
 
 ## Consolidation notice (ADR 0084)
 

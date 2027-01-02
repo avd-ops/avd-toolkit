@@ -24,6 +24,7 @@ COPY workbench/catalog/ /app/workbench/catalog/
 COPY workbench/contracts/ /app/workbench/contracts/
 COPY workbench/gate/ /app/workbench/gate/
 COPY workbench/mcp_server/ /app/workbench/mcp_server/
+COPY workbench/workbench_core/ /app/workbench/workbench_core/
 COPY workbench/gateway/avd_gateway/__init__.py /app/workbench/gateway/avd_gateway/__init__.py
 COPY workbench/gateway/avd_gateway/prices.py /app/workbench/gateway/avd_gateway/prices.py
 COPY workbench/gateway/avd_gateway/operator_assertion.py /app/workbench/gateway/avd_gateway/operator_assertion.py

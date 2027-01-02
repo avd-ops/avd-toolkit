@@ -2256,3 +2256,180 @@ dialog.wb-dialog::backdrop {
   }
 }
 
+/* Phase 1 Multi-Plane Workbench: Subtitle, Profile/Cloud Badge, Plane Filter Pills, 6-Plane Posture, Entity 360 & Tier 1 Gate */
+.wb-subtitle {
+  font: 400 0.74rem var(--body);
+  color: var(--shell-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 24rem;
+}
+@media (max-width: 1199px) {
+  .wb-subtitle {
+    display: none;
+  }
+}
+
+.wb-scope-pill[data-cloud="usgov-gcc"] {
+  background: var(--info-soft);
+  color: var(--info);
+  border-color: var(--info);
+}
+.wb-scope-pill[data-cloud="usgov-gcchigh"],
+.wb-scope-pill[data-cloud="usgov-dod"] {
+  background: var(--caution-soft);
+  color: var(--caution);
+  border-color: var(--caution);
+}
+
+.wb-profile-select {
+  height: 2rem;
+  min-height: 2rem;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--shell-line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--fg);
+  font: 400 0.76rem var(--mono);
+  max-width: 12rem;
+}
+.wb-profile-select[hidden] {
+  display: none;
+}
+
+.wb-plane-pill {
+  min-height: 2rem;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--pill);
+  background: var(--surface);
+  color: var(--fg);
+  font: 600 0.74rem var(--body);
+  cursor: pointer;
+}
+.wb-plane-pill:hover {
+  border-color: var(--accent);
+}
+.wb-plane-pill[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: var(--accent);
+}
+@media (max-width: 767px) {
+  .wb-plane-pill {
+    min-height: var(--tap);
+  }
+}
+
+.wb-plane-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+@media (max-width: 390px) {
+  .wb-plane-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.wb-plane-card {
+  padding: var(--space-2);
+  background: var(--sunken);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+}
+.wb-plane-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1);
+}
+.wb-plane-status {
+  padding: 0.05rem var(--space-1);
+  border-radius: var(--pill);
+  border: 1px solid var(--line-strong);
+  font: 600 0.66rem var(--mono);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.wb-plane-status--ok {
+  background: var(--good-soft);
+  color: var(--good);
+  border-color: var(--good);
+}
+.wb-plane-status--degraded,
+.wb-plane-status--missing-scope,
+.wb-plane-status--missing-license {
+  background: var(--caution-soft);
+  color: var(--caution);
+  border-color: var(--caution);
+}
+.wb-plane-status--unsupported-cloud,
+.wb-plane-status--timeout {
+  background: var(--bad-soft);
+  color: var(--bad);
+  border-color: var(--bad);
+}
+.wb-plane-status--disabled {
+  background: var(--bg);
+  color: var(--muted);
+}
+
+.wb-action-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
+}
+
+.wb-l2-gate {
+  margin-top: var(--space-2);
+  padding: var(--space-3);
+  background: var(--sunken);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.wb-l2-confirm-input,
+.wb-l2-verb-select {
+  width: 100%;
+  min-height: var(--tap);
+  padding: 0 var(--space-2);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--fg);
+  font: 400 0.84rem var(--mono);
+}
+.wb-l2-exec-btn {
+  min-height: var(--tap);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-sm);
+  background: var(--accent);
+  color: var(--on-accent);
+  font: 600 0.86rem var(--body);
+  cursor: pointer;
+}
+.wb-l2-exec-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.wb-l2-cli-box {
+  margin: 0;
+  padding: var(--space-2);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-xs);
+  font: 400 0.74rem var(--mono);
+  overflow-x: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+}

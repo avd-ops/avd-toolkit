@@ -8,18 +8,21 @@
   const DEMO_INBOX_ITEMS = [
     {
       kind: "plan",
+      plane: "avd",
       title: "1 plan awaiting out-of-band approval",
       detail: "plan-20261108-01 · hosts.drain-and-restart-agent",
       artifactTab: "plan"
     },
     {
       kind: "posture",
+      plane: "intune",
       title: "1 active L1 hold (read-only)",
       detail: "sh-pooled-05 alert-only observer",
       artifactTab: "posture"
     },
     {
       kind: "evidence",
+      plane: "azure",
       title: "Basic/Aux LA cap: 0 GB prepaid",
       detail: "Analytics daily quota 0.05 GB",
       artifactTab: "evidence"
@@ -291,7 +294,7 @@
       { gate: "Live re-read", outcome: "pass", text: "Pass: 0 active sessions verified before proposal" },
       { gate: "Kill switch", outcome: "pass", text: "Pass: switch position is run" }
     ],
-    rollback: "az desktopvirtualization sessionhost update -g rg-contoso-prod-avd --host-pool-name hp-contoso-prod -n sh-pooled-03 --allow-new-session true",
+    rollback: "Update-AzWvdSessionHost -ResourceGroupName rg-contoso-prod-avd -HostPoolName hp-contoso-prod -Name sh-pooled-03 -AllowNewSession:$true",
     expiry: "2026-11-08T21:30:00Z (expires in 30m)",
     approveUrl: "https://github.com/avd-ops/avd-toolkit/actions"
   };
@@ -595,6 +598,187 @@
     }
   };
 
+  const CLOUD_PROFILES = {
+    "commercial": { label: "Commercial", badgeColorToken: "commercial" },
+    "usgov-gcc": { label: "US Gov GCC", badgeColorToken: "usgov-gcc" },
+    "usgov-gcchigh": { label: "US Gov GCC High", badgeColorToken: "usgov-gcchigh" },
+    "usgov-dod": { label: "US Gov DoD", badgeColorToken: "usgov-dod" }
+  };
+
+  const DEMO_PROFILES = [
+    {
+      profileId: "demo-commercial",
+      label: "Contoso Commercial",
+      cloud: "commercial",
+      badgeColorToken: "commercial",
+      authMode: "cli-broker",
+      enabledPlanes: ["azure", "avd", "entra", "intune", "m365", "power-platform"],
+      aiMode: "deterministic",
+      tenantHash: "sha256:0123456789abcdef0123456789abcdef",
+      active: true
+    },
+    {
+      profileId: "demo-gcc",
+      label: "Contoso GCC",
+      cloud: "usgov-gcc",
+      badgeColorToken: "usgov-gcc",
+      authMode: "cli-broker",
+      enabledPlanes: ["azure", "avd", "entra", "intune", "m365", "power-platform"],
+      aiMode: "deterministic",
+      tenantHash: "sha256:abcdef0123456789abcdef0123456789",
+      active: false
+    }
+  ];
+
+  const DEMO_FIVE_PLANE_POSTURE = {
+    profileId: "demo-commercial",
+    cloud: "commercial",
+    tenantHash: "sha256:0123456789abcdef0123456789abcdef",
+    collectedAtUtc: "2026-12-28T12:00:00Z",
+    planes: {
+      "azure": { status: "ok", collectedAtUtc: "2026-12-28T12:00:00Z", gapCount: 1, degradedReason: null, summaryCounters: { vmsRunning: 4, deallocated: 2 } },
+      "avd": { status: "ok", collectedAtUtc: "2026-12-28T12:00:00Z", gapCount: 1, degradedReason: null, summaryCounters: { hostPools: 1, activeSessions: 18 } },
+      "entra": { status: "ok", collectedAtUtc: "2026-12-28T12:00:00Z", gapCount: 0, degradedReason: null, summaryCounters: { users: 142, groups: 18 } },
+      "intune": { status: "degraded", collectedAtUtc: "2026-12-28T12:00:00Z", gapCount: 1, degradedReason: "1 device stale sync > 24h", summaryCounters: { managedDevices: 96, staleSync: 1 } },
+      "m365": { status: "ok", collectedAtUtc: "2026-12-28T12:00:00Z", gapCount: 0, degradedReason: null, summaryCounters: { spareSeats: 12 } },
+      "power-platform": { status: "ok", collectedAtUtc: "2026-12-28T12:00:00Z", gapCount: 0, degradedReason: null, summaryCounters: { environments: 3, adminMode: 0 } }
+    }
+  };
+
+  const DEMO_ENTITY_360 = {
+    "user-alex-01": {
+      profileId: "demo-commercial",
+      cloud: "commercial",
+      tenantHash: "sha256:0123456789abcdef0123456789abcdef",
+      collectedAtUtc: "2026-12-28T12:00:00Z",
+      entityType: "user",
+      opaqueRef: "user-alex-01",
+      displayLabel: "Alex Contoso (alex@contoso.com)",
+      planeSections: {
+        "entra": { status: "ok", collectedAtUtc: "2026-12-28T12:00:00Z", summary: { upn: "alex@contoso.com", accountEnabled: true, mfaRegistered: true }, reason: null },
+        "intune": { status: "ok", collectedAtUtc: "2026-12-28T12:00:00Z", summary: { devicesAssigned: 1, compliance: "compliant" }, reason: null },
+        "m365": { status: "ok", collectedAtUtc: "2026-12-28T12:00:00Z", summary: { assignedSkus: 2, usageLocation: "US" }, reason: null },
+        "avd": { status: "ok", collectedAtUtc: "2026-12-28T12:00:00Z", summary: { activeSession: "hp-pooled-01" }, reason: null }
+      },
+      availableActions: ["entra.user.revoke-sessions", "m365.user.license-change"]
+    },
+    "device-win11-01": {
+      profileId: "demo-commercial",
+      cloud: "commercial",
+      tenantHash: "sha256:0123456789abcdef0123456789abcdef",
+      collectedAtUtc: "2026-12-28T12:00:00Z",
+      entityType: "device",
+      opaqueRef: "device-win11-01",
+      displayLabel: "cpc-alex-win11 (Intune Managed)",
+      planeSections: {
+        "intune": { status: "ok", collectedAtUtc: "2026-12-28T12:00:00Z", summary: { os: "Windows 11", complianceState: "compliant", lastSync: "2h ago" }, reason: null },
+        "entra": { status: "ok", collectedAtUtc: "2026-12-28T12:00:00Z", summary: { trustType: "AzureAdJoined" }, reason: null },
+        "avd": { status: "missing-license", collectedAtUtc: "2026-12-28T12:00:00Z", summary: { hostRole: "client-endpoint" }, reason: "Client endpoint only" }
+      },
+      availableActions: ["intune.device.sync"]
+    },
+    "group-avd-users-01": {
+      profileId: "demo-commercial",
+      cloud: "commercial",
+      tenantHash: "sha256:0123456789abcdef0123456789abcdef",
+      collectedAtUtc: "2026-12-28T12:00:00Z",
+      entityType: "group",
+      opaqueRef: "group-avd-users-01",
+      displayLabel: "sg-avd-pooled-users",
+      planeSections: {
+        "entra": { status: "ok", collectedAtUtc: "2026-12-28T12:00:00Z", summary: { membershipType: "Assigned", memberCount: 42, isAssignableToRole: false }, reason: null },
+        "m365": { status: "missing-scope", collectedAtUtc: "2026-12-28T12:00:00Z", summary: { groupBasedLicense: false }, reason: "Group.Read.All optional" }
+      },
+      availableActions: ["entra.group.member-change"]
+    },
+    "vm-avd-host-01": {
+      profileId: "demo-commercial",
+      cloud: "commercial",
+      tenantHash: "sha256:0123456789abcdef0123456789abcdef",
+      collectedAtUtc: "2026-12-28T12:00:00Z",
+      entityType: "azure-resource",
+      opaqueRef: "vm-avd-host-01",
+      displayLabel: "sh-pooled-03 (rg-contoso-prod-avd)",
+      planeSections: {
+        "azure": { status: "ok", collectedAtUtc: "2026-12-28T12:00:00Z", summary: { vmSize: "Standard_D4s_v5", powerState: "VM running" }, reason: null },
+        "avd": { status: "ok", collectedAtUtc: "2026-12-28T12:00:00Z", summary: { hostPool: "hp-contoso-prod", allowNewSession: true, sessions: 0 }, reason: null }
+      },
+      availableActions: ["avd.host.toggle-drain", "azure.vm.deallocate"]
+    },
+    "env-pac-prod-01": {
+      profileId: "demo-commercial",
+      cloud: "commercial",
+      tenantHash: "sha256:0123456789abcdef0123456789abcdef",
+      collectedAtUtc: "2026-12-28T12:00:00Z",
+      entityType: "pac-environment",
+      opaqueRef: "env-pac-prod-01",
+      displayLabel: "Contoso Production PAC",
+      planeSections: {
+        "power-platform": { status: "ok", collectedAtUtc: "2026-12-28T12:00:00Z", summary: { runtimeState: "Enabled", region: "unitedstates" }, reason: null },
+        "entra": { status: "ok", collectedAtUtc: "2026-12-28T12:00:00Z", summary: { securityGroup: "sg-pac-admins" }, reason: null }
+      },
+      availableActions: ["pac.env.toggle-admin-mode"]
+    }
+  };
+
+  const DEMO_ENTITIES = [
+    { entityType: "user", opaqueRef: "user-alex-01", displayLabel: "Alex Contoso (alex@contoso.com)", planes: ["entra", "intune", "m365", "avd"] },
+    { entityType: "device", opaqueRef: "device-win11-01", displayLabel: "cpc-alex-win11 (Intune Managed)", planes: ["intune", "entra", "avd"] },
+    { entityType: "group", opaqueRef: "group-avd-users-01", displayLabel: "sg-avd-pooled-users", planes: ["entra", "m365"] },
+    { entityType: "azure-resource", opaqueRef: "vm-avd-host-01", displayLabel: "sh-pooled-03 (rg-contoso-prod-avd)", planes: ["azure", "avd"] },
+    { entityType: "pac-environment", opaqueRef: "env-pac-prod-01", displayLabel: "Contoso Production PAC", planes: ["power-platform", "entra"] }
+  ];
+
+  const ACTION_META = {
+    "entra.user.revoke-sessions": { plane: "entra", riskTier: "L2-Standard", cli: "Invoke-MgRevokeUserSignInSession -UserId user-alex-01" },
+    "entra.group.member-change": { plane: "entra", riskTier: "L2-Standard", cli: "New-MgGroupMember -GroupId group-avd-users-01 -DirectoryObjectId user-alex-01" },
+    "intune.device.sync": { plane: "intune", riskTier: "L2-Light", cli: "Invoke-MgSyncDeviceManagementManagedDevice -ManagedDeviceId device-win11-01" },
+    "m365.user.license-change": { plane: "m365", riskTier: "L2-Standard", cli: "Set-MgUserLicense -UserId user-alex-01 -AddLicenses @{SkuId=sku-demo-01} -RemoveLicenses @()" },
+    "avd.host.toggle-drain": { plane: "avd", riskTier: "L2-Light", cli: "Update-AzWvdSessionHost -ResourceGroupName rg-contoso-prod-avd -HostPoolName hp-contoso-prod -Name sh-pooled-03 -AllowNewSession:$false" },
+    "azure.vm.deallocate": { plane: "azure", riskTier: "L2-Standard", cli: "az vm deallocate -g rg-contoso-prod-avd -n sh-pooled-03" },
+    "pac.env.toggle-admin-mode": { plane: "power-platform", riskTier: "L2-Standard", cli: "pac admin set-runtime-state --environment env-pac-prod-01 --runtime-state AdminMode" }
+  };
+
+  function buildDemoL2Plan(actionId, entity) {
+    const meta = ACTION_META[actionId] || ACTION_META["avd.host.toggle-drain"];
+    const e = entity || DEMO_ENTITY_360["vm-avd-host-01"];
+    const hash64 = "9a4f1c2e8b1034d567e890ab12cd34ef567890abcdef1234567890abcdef1234";
+    return {
+      planId: "l2p-demo-" + actionId.replace(/[^a-z0-9]/g, "-").slice(0, 32),
+      planHash64: hash64,
+      profileId: e.profileId || "demo-commercial",
+      cloud: e.cloud || "commercial",
+      tenantHash: e.tenantHash || "sha256:0123456789abcdef0123456789abcdef",
+      operator: "operator@contoso.com",
+      catalogHash: "a".repeat(64),
+      actionId: actionId,
+      riskTier: meta.riskTier,
+      targetRef: {
+        entityType: e.entityType || "azure-resource",
+        opaqueRef: e.opaqueRef || "vm-avd-host-01",
+        displayLabel: e.displayLabel || e.opaqueRef || "sh-pooled-03"
+      },
+      params: {},
+      beforeState: { target: e.opaqueRef || "vm-avd-host-01", status: "observed-ready" },
+      preconditions: [
+        { name: "targetResolved", status: "pass", blocking: true, detail: "Simulated target present" },
+        { name: "noCanaryHold", status: "pass", blocking: true, detail: "No avd-security-canary or quarantine hold" }
+      ],
+      cliBackup: {
+        templateSha256: "b".repeat(64),
+        renderedSha256: "c".repeat(64),
+        command: meta.cli
+      },
+      handoff: {
+        loopbackUrl: "http://127.0.0.1:0/#plan/" + hash64,
+        cliConfirmCommand: "avd-workbench execute --plan-hash " + hash64
+      },
+      expiresAtUtc: "2026-12-28T12:15:00Z",
+      jti: "jti_demo_0000000000000001",
+      approvable: false
+    };
+  }
+
   global.AVD_BUDDY_FIXTURES = {
     INITIAL_STATUS: INITIAL_STATUS,
     SWITCH_MEANINGS: SWITCH_MEANINGS,
@@ -608,6 +792,13 @@
     DEMO_MISSION_OVERVIEW: DEMO_MISSION_OVERVIEW,
     DEMO_WORKLOAD_PLACEMENT: DEMO_WORKLOAD_PLACEMENT,
     DEMO_ARTIFACTS: { placement: DEMO_WORKLOAD_PLACEMENT },
+    CLOUD_PROFILES: CLOUD_PROFILES,
+    DEMO_PROFILES: DEMO_PROFILES,
+    DEMO_FIVE_PLANE_POSTURE: DEMO_FIVE_PLANE_POSTURE,
+    DEMO_ENTITIES: DEMO_ENTITIES,
+    DEMO_ENTITY_360: DEMO_ENTITY_360,
+    ACTION_META: ACTION_META,
+    buildDemoL2Plan: buildDemoL2Plan,
     inboxItems: DEMO_INBOX_ITEMS,
     missionOverview: DEMO_MISSION_OVERVIEW,
     workloadPlacement: DEMO_WORKLOAD_PLACEMENT,

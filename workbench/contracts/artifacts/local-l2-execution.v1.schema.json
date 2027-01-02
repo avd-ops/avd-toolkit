@@ -1,0 +1,149 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://avd-ops.dev/schemas/artifacts/local-l2-execution.v1.schema.json",
+  "title": "local-l2-execution/v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "executionId",
+    "jti",
+    "profileId",
+    "cloud",
+    "tenantHash",
+    "operator",
+    "planHash64",
+    "actionId",
+    "riskTier",
+    "targetRef",
+    "preconditionStatus",
+    "beforeSummary",
+    "afterSummary",
+    "verifyStatus",
+    "rollbackRef",
+    "executedAtUtc"
+  ],
+  "properties": {
+    "executionId": {
+      "type": "string",
+      "pattern": "^l2e-[a-z0-9-]{8,64}$"
+    },
+    "jti": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9_-]{16,128}$"
+    },
+    "profileId": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,62}$"
+    },
+    "cloud": {
+      "type": "string",
+      "enum": ["commercial", "usgov-gcc", "usgov-gcchigh", "usgov-dod"]
+    },
+    "tenantHash": {
+      "type": "string",
+      "pattern": "^(sha256:)?[0-9a-f]{16,64}$"
+    },
+    "operator": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "planHash64": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "actionId": {
+      "type": "string",
+      "enum": [
+        "entra.user.revoke-sessions",
+        "entra.group.member-change",
+        "intune.device.sync",
+        "m365.user.license-change",
+        "avd.host.toggle-drain",
+        "azure.vm.deallocate",
+        "pac.env.toggle-admin-mode"
+      ]
+    },
+    "riskTier": {
+      "type": "string",
+      "enum": ["L2-Light", "L2-Standard"]
+    },
+    "targetRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["entityType", "opaqueRef"],
+      "properties": {
+        "entityType": {
+          "type": "string",
+          "enum": ["user", "device", "group", "azure-resource", "pac-environment"]
+        },
+        "opaqueRef": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "displayLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "resourcePath": {
+          "type": ["string", "null"],
+          "maxLength": 512
+        }
+      }
+    },
+    "preconditionStatus": {
+      "type": "string",
+      "enum": ["passed", "blocked", "conflict"]
+    },
+    "beforeSummary": {
+      "type": "object",
+      "maxProperties": 32,
+      "x-maxDepth": 6
+    },
+    "afterSummary": {
+      "type": ["object", "null"],
+      "maxProperties": 32,
+      "x-maxDepth": 6
+    },
+    "verifyStatus": {
+      "type": "string",
+      "enum": ["verified", "mismatch", "pending", "timed-out", "unknown", "failed"]
+    },
+    "rollbackRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["manualHint"],
+      "properties": {
+        "actionId": {
+          "type": ["string", "null"],
+          "enum": [
+            "entra.user.revoke-sessions",
+            "entra.group.member-change",
+            "intune.device.sync",
+            "m365.user.license-change",
+            "avd.host.toggle-drain",
+            "azure.vm.deallocate",
+            "pac.env.toggle-admin-mode",
+            null
+          ]
+        },
+        "params": {
+          "type": ["object", "null"],
+          "maxProperties": 24,
+          "x-maxDepth": 4
+        },
+        "manualHint": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1024
+        }
+      }
+    },
+    "executedAtUtc": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$"
+    }
+  }
+}

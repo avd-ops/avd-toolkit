@@ -427,8 +427,8 @@ def _run_wave3_scenario(root: Path, scenario: str) -> list[str]:
         scrubbed, _ = eg.scrub_and_truncate(f"registrationInfo.token={fake_tok}")
         if fake_tok in scrubbed:
             findings.append("egress chokepoint failed to scrub registrationInfo.token")
-        if len(mcp_tools.FROZEN_TOOL_ALLOWLIST) != 12:
-            findings.append(f"MCP FROZEN_TOOL_ALLOWLIST changed from 12 to {len(mcp_tools.FROZEN_TOOL_ALLOWLIST)}")
+        if len(mcp_tools.FROZEN_TOOL_ALLOWLIST) != 14:
+            findings.append(f"MCP FROZEN_TOOL_ALLOWLIST changed from 14 to {len(mcp_tools.FROZEN_TOOL_ALLOWLIST)}")
         return findings
 
     if scenario == "p3_intune_app_only_refusal_and_soak":
@@ -2422,9 +2422,9 @@ def _check_mcp_frozen_allowlist(root: Path) -> dict[str, Any]:
 
     findings: list[str] = []
     allowlist = mcp_tools.FROZEN_TOOL_ALLOWLIST
-    # ADR 0074 Wave 3 adds avd_workload_model (11 -> 12 frozen-allowlist tools).
-    if len(allowlist) != 12:
-        findings.append(f"FROZEN_TOOL_ALLOWLIST has {len(allowlist)} tools, expected 12")
+    # Phase 1 adds avd_five_plane_posture_get and avd_entity_360_get (12 -> 14 frozen-allowlist tools).
+    if len(allowlist) != 14:
+        findings.append(f"FROZEN_TOOL_ALLOWLIST has {len(allowlist)} tools, expected 14")
     if set(mcp_tools.TOOL_SPECS.keys()) != allowlist:
         findings.append("TOOL_SPECS keys differ from FROZEN_TOOL_ALLOWLIST")
     # ADR 0075 adds avd://missions/latest and avd://missions/{missionId} (5 -> 7 read-only resources).

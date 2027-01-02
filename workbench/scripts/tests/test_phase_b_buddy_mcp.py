@@ -130,7 +130,7 @@ class TestMcpAuthAndMissionProxy(unittest.TestCase):
         self.exp = str(int(self.now + 600))
 
     def test_frozen_tool_allowlist_unchanged(self) -> None:
-        self.assertEqual(len(tools.FROZEN_TOOL_ALLOWLIST), 12)
+        self.assertEqual(len(tools.FROZEN_TOOL_ALLOWLIST), 14)
 
     def test_app_only_tokens_and_roles_only_rejected(self) -> None:
         # idtyp=app rejected even with scp present.
